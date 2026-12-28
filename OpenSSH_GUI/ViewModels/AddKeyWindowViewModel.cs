@@ -68,6 +68,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
         _applicationConfigurationMonitor = applicationConfigurationMonitor;
         _messageBoxProvider = messageBoxProvider;
         _comboBoxFontSize = int.Parse(application.Resources[App.SystemFontSize]?.ToString() ?? "14") - 2;
+        _applicationConfiguration = _applicationConfigurationMonitor.CurrentValue;
         _applicationConfigurationMonitor.OnChange(conf =>
         {
             ApplicationConfiguration = conf;
@@ -75,10 +76,10 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
 
         this.WhenAnyValue(vm => vm.ApplicationConfiguration)
             .ObserveOn(AvaloniaScheduler.Instance)
-            .StartWith(ApplicationConfiguration.Default)
+            .StartWith(ApplicationConfiguration)
             .Subscribe(config =>
             {
-                ChosenPath = config.LookupPaths.FirstOrDefault() ?? string.Empty;
+                ChosenPath = config.LookupPaths.FirstOrDefault() ?? SshConfigFilesExtension.GetBaseSshPath();
             }).DisposeWith(Disposables);
 
         _comboBoxFontSizeHelper = application.GetResourceObservable(App.SystemFontSize)
@@ -163,14 +164,15 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
         ArgumentNullException.ThrowIfNull(_sshKeyManager);
         if (!inputParameter) return;
 
-        var fullNewFilePath = Path.Combine(SshConfigFilesExtension.GetBaseSshPath(), KeyName);
+        var fullNewFilePath = Path.Combine(ChosenPath, KeyName);
         if (File.Exists(fullNewFilePath)) return;
 
         try
         {
             var genParm = new SshKeyGenerateInfo(SelectedKeyType)
             {
-                KeyFormat = KeyFormat
+                KeyFormat = KeyFormat,
+                KeyLength = SelectedKeySize
             };
 
             if (!string.IsNullOrWhiteSpace(Password))

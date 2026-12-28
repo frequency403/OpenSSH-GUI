@@ -21,7 +21,7 @@ public class ApplicationConfiguration
 
     [JsonIgnore]
     public static string ApplicationConfigurationPath { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create),
         AppDomain.CurrentDomain.FriendlyName);
 
     [JsonIgnore]
