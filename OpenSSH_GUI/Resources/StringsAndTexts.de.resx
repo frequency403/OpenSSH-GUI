@@ -404,4 +404,37 @@
 
 Fahren Sie nur fort, wenn Sie diesen Fingerprint überprüft haben. Diesem Host vertrauen und den Schlüssel in known_hosts aufnehmen?</value>
     </data>
+    <data name="EditSshConfigWindowTitle" xml:space="preserve">
+        <value>SSH-Konfiguration bearbeiten</value>
+    </data>
+    <data name="EditSshConfigWindowAlias" xml:space="preserve">
+        <value>Alias (ssh alias)</value>
+    </data>
+    <data name="EditSshConfigWindowHostName" xml:space="preserve">
+        <value>Hostname oder IP</value>
+    </data>
+    <data name="EditSshConfigWindowUser" xml:space="preserve">
+        <value>Benutzer</value>
+    </data>
+    <data name="EditSshConfigWindowPort" xml:space="preserve">
+        <value>Port</value>
+    </data>
+    <data name="EditSshConfigWindowIdentityFile" xml:space="preserve">
+        <value>Privater Schlüssel</value>
+    </data>
+    <data name="EditSshConfigWindowAddHost" xml:space="preserve">
+        <value>Host hinzufügen</value>
+    </data>
+    <data name="EditSshConfigWindowSave" xml:space="preserve">
+        <value>Prüfen, speichern und schließen</value>
+    </data>
+    <data name="EditSshConfigWindowSyntaxError" xml:space="preserve">
+        <value>Syntaxfehler, Datei nicht gespeichert: {0}</value>
+    </data>
+    <data name="EditSshConfigWindowHostExists" xml:space="preserve">
+        <value>Der Host {0} existiert bereits.</value>
+    </data>
+    <data name="EditSshConfigWindowInvalidHost" xml:space="preserve">
+        <value>Bitte einen Alias angeben. Leerzeichen und die Zeichen " ' \ = # sind nicht erlaubt.</value>
+    </data>
 </root>
