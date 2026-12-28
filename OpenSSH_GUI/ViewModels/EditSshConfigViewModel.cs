@@ -1,0 +1,111 @@
+using JetBrains.Annotations;
+using Microsoft.Extensions.Logging;
+using OpenSSH_GUI.Core.Enums;
+using OpenSSH_GUI.Core.Extensions;
+using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.MVVM;
+using OpenSSH_GUI.Core.Services;
+using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.SshConfig.Editing;
+using OpenSSH_GUI.SshConfig.Exceptions;
+using ReactiveUI.SourceGenerators;
+using SshNet.Keygen;
+
+namespace OpenSSH_GUI.ViewModels;
+
+/// <summary>Edits the ssh_config file of the current user as text.</summary>
+[UsedImplicitly]
+public sealed partial class EditSshConfigViewModel(
+    ILogger<EditSshConfigViewModel> logger,
+    ITextConfigFileService fileService,
+    SshKeyManager sshKeyManager) : ViewModelBase
+{
+    [Reactive] private string _configText = string.Empty;
+    [Reactive] private string _errorText = string.Empty;
+
+    /// <summary>The private keys that OpenSSH can use, with an empty entry for no key.</summary>
+    [Reactive] private IReadOnlyList<string> _identityFiles = [string.Empty];
+
+    [Reactive] private string _newHostAlias = string.Empty;
+    [Reactive] private string _newHostIdentityFile = string.Empty;
+    [Reactive] private string _newHostName = string.Empty;
+    [Reactive] private decimal? _newHostPort;
+    [Reactive] private string _newHostUser = string.Empty;
+    private string _originalText = string.Empty;
+
+    /// <summary>The file that is edited.</summary>
+    public string FilePath { get; } = SshConfigFiles.Config.GetPathOfFile();
+
+    /// <inheritdoc />
+    public override async ValueTask InitializeAsync(CancellationToken cancellationToken = default)
+    {
+        _originalText = await fileService.ReadAsync(FilePath, cancellationToken);
+        ConfigText = _originalText;
+        IdentityFiles =
+        [
+            string.Empty,
+            ..sshKeyManager.SshKeys
+                .Where(key => key.Format is SshKeyFormat.OpenSSH && !string.IsNullOrWhiteSpace(key.AbsoluteFilePath))
+                .Select(key => ToConfigPath(key.AbsoluteFilePath!))
+                .Distinct()
+        ];
+        await base.InitializeAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    protected override async Task BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
+    {
+        CloseOnBooleanSubmit = true;
+        if (!inputParameter) return;
+        try
+        {
+            var text = ConfigText.ReplaceLineEndings(SshConfigTextEditor.DetectNewLine(_originalText));
+            if (text == _originalText.ReplaceLineEndings(SshConfigTextEditor.DetectNewLine(_originalText))) return;
+            SshConfigTextEditor.Validate(text, Path.GetDirectoryName(FilePath));
+            await fileService.WriteAsync(FilePath, text, _originalText, cancellationToken);
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error saving SSH config");
+            ErrorText = e is SshConfigParseException
+                ? string.Format(StringsAndTexts.EditSshConfigWindowSyntaxError, e.Message)
+                : e.Message;
+            CloseOnBooleanSubmit = false;
+        }
+    }
+
+    [ReactiveCommand]
+    private void AddHost()
+    {
+        ErrorText = string.Empty;
+        var alias = NewHostAlias.Trim();
+        if (SshConfigTextEditor.ContainsHost(ConfigText, alias))
+        {
+            ErrorText = string.Format(StringsAndTexts.EditSshConfigWindowHostExists, alias);
+            return;
+        }
+
+        try
+        {
+            ConfigText = SshConfigTextEditor.AddHost(
+                ConfigText, new SshHostEntry(alias, NewHostName.Trim(), NewHostUser.Trim(), (int?)NewHostPort, NewHostIdentityFile));
+        }
+        catch (ArgumentException e)
+        {
+            logger.LogWarning(e, "Invalid host entry");
+            ErrorText = StringsAndTexts.EditSshConfigWindowInvalidHost;
+            return;
+        }
+
+        NewHostAlias = NewHostName = NewHostUser = NewHostIdentityFile = string.Empty;
+        NewHostPort = null;
+    }
+
+    private static string ToConfigPath(string path)
+    {
+        var relative = Path.GetRelativePath(SshConfigFilesExtension.GetBaseSshPath(), path);
+        var isInSshDirectory = !Path.IsPathRooted(relative) && !relative.StartsWith("..", StringComparison.Ordinal);
+        var result = isInSshDirectory ? $"~/.ssh/{relative}" : path;
+        return OperatingSystem.IsWindows() ? result.Replace('\\', '/') : result;
+    }
+}

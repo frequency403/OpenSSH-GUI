@@ -1,0 +1,62 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:viewModels="clr-namespace:OpenSSH_GUI.ViewModels"
+        xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"
+        xmlns:controls="clr-namespace:OpenSSH_GUI.Resources.Controls"
+        mc:Ignorable="d"
+        x:Class="OpenSSH_GUI.Views.EditSshConfigWindow"
+        x:DataType="viewModels:EditSshConfigViewModel"
+        Width="900"
+        Height="650"
+        MinWidth="700"
+        MinHeight="450"
+        Title="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowTitle}">
+    <Grid RowDefinitions="Auto Auto * Auto Auto" RowSpacing="10" Margin="10">
+        <TextBlock Grid.Row="0" Text="{Binding FilePath}" Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+
+        <Grid Grid.Row="1" ColumnDefinitions="2* 2* * 130 2* Auto" ColumnSpacing="5">
+            <TextBox Name="NewHostAliasTextBox" Grid.Column="0" Text="{Binding NewHostAlias}"
+                     PlaceholderText="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAlias}" />
+            <TextBox Name="NewHostNameTextBox" Grid.Column="1" Text="{Binding NewHostName}"
+                     PlaceholderText="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowHostName}" />
+            <TextBox Name="NewHostUserTextBox" Grid.Column="2" Text="{Binding NewHostUser}"
+                     PlaceholderText="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowUser}" />
+            <NumericUpDown Name="NewHostPortUpDown" Grid.Column="3" Value="{Binding NewHostPort}"
+                           Minimum="1" Maximum="65535" Increment="1" FormatString="0" ParsingNumberStyle="Integer"
+                           PlaceholderText="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowPort}" />
+            <ComboBox Name="NewHostIdentityFileComboBox" Grid.Column="4" HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding IdentityFiles}" SelectedItem="{Binding NewHostIdentityFile}">
+                <ToolTip.Tip>
+                    <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowIdentityFile}" />
+                </ToolTip.Tip>
+            </ComboBox>
+            <Button Name="AddHostButton" Grid.Column="5" Command="{Binding AddHostCommand}"
+                    Background="{DynamicResource VerifiedBrush}">
+                <ToolTip.Tip>
+                    <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAddHost}" />
+                </ToolTip.Tip>
+                <avalonia:MaterialIcon Kind="Plus" />
+            </Button>
+        </Grid>
+
+        <TextBox Name="ConfigTextBox" Grid.Row="2" Text="{Binding ConfigText}"
+                 AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
+                 VerticalContentAlignment="Top"
+                 FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" />
+
+        <TextBlock Name="ErrorTextBlock" Grid.Row="3" Text="{Binding ErrorText}" TextWrapping="Wrap"
+                   IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                   Foreground="{DynamicResource DangerBrush}" />
+
+        <controls:SubmitButtons Grid.Row="4" Height="35" HorizontalAlignment="Stretch"
+                                BooleanSubmit="{Binding BooleanSubmitCommand}"
+                                AbortButtonTooltip="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowDismissButtonToolTipText}"
+                                SubmitButtonTooltip="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowSave}"
+                                SubmitButtonIconKind="FloppyDisk" />
+    </Grid>
+</Window>
