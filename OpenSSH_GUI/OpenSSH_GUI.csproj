@@ -10,7 +10,8 @@
         <SelfContained>true</SelfContained>
         <ApplicationIcon>../images/openssh-gui.ico</ApplicationIcon>
         <IsPackable>false</IsPackable>
-        <Company>frequency403</Company>
+        <AssemblyTitle>OpenSSH GUI</AssemblyTitle>
+        <Description>GUI for OpenSSH key and configuration management</Description>
         <NeutralLanguage>en</NeutralLanguage>
         <AssemblyOriginatorKeyFile>OpenSSH-GUI.snk</AssemblyOriginatorKeyFile>
         <PublicSign>false</PublicSign>
