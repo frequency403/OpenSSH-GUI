@@ -68,6 +68,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
         _applicationConfigurationMonitor = applicationConfigurationMonitor;
         _messageBoxProvider = messageBoxProvider;
         _comboBoxFontSize = int.Parse(application.Resources[App.SystemFontSize]?.ToString() ?? "14") - 2;
+        _applicationConfiguration = _applicationConfigurationMonitor.CurrentValue;
         _applicationConfigurationMonitor.OnChange(conf =>
         {
             ApplicationConfiguration = conf;
@@ -75,10 +76,10 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
 
         this.WhenAnyValue(vm => vm.ApplicationConfiguration)
             .ObserveOn(AvaloniaScheduler.Instance)
-            .StartWith(ApplicationConfiguration.Default)
+            .StartWith(ApplicationConfiguration)
             .Subscribe(config =>
             {
-                ChosenPath = config.LookupPaths.FirstOrDefault() ?? string.Empty;
+                ChosenPath = config.LookupPaths.FirstOrDefault() ?? SshConfigFilesExtension.GetBaseSshPath();
             }).DisposeWith(Disposables);
 
         _comboBoxFontSizeHelper = application.GetResourceObservable(App.SystemFontSize)
@@ -133,7 +134,10 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
             }).DisposeWith(Disposables);
 
         KeyNameValidationHelper =
-            this.ValidationRule(e => e.KeyName, IsPropertyValid, StringsAndTexts.AddKeyWindowFilenameError)
+            this.ValidationRule(
+                    e => e.KeyName,
+                    this.WhenAnyValue(vm => vm.KeyName, vm => vm.ChosenPath, vm => vm.KeyFormat, IsKeyFileNameAvailable),
+                    StringsAndTexts.AddKeyWindowFilenameError)
                 .DisposeWith(Disposables);
     }
 
@@ -149,11 +153,10 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
 
     public IValidationContext ValidationContext { get; } = new ValidationContext();
 
-    private bool IsPropertyValid(string? arg)
-    {
-        if (string.IsNullOrWhiteSpace(arg)) return false;
-        return !File.Exists(Path.Combine(ChosenPath, arg));
-    }
+    private static bool IsKeyFileNameAvailable(string? keyName, string? directory, SshKeyFormat format) =>
+        !string.IsNullOrWhiteSpace(keyName)
+        && !string.IsNullOrWhiteSpace(directory)
+        && !format.GetKeyFilePaths(Path.Combine(directory, keyName)).Any(File.Exists);
 
     /// <inheritdoc />
     protected override async Task BooleanSubmitAsync(
@@ -161,16 +164,17 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(_sshKeyManager);
+        CloseOnBooleanSubmit = true;
         if (!inputParameter) return;
 
-        var fullNewFilePath = Path.Combine(SshConfigFilesExtension.GetBaseSshPath(), KeyName);
-        if (File.Exists(fullNewFilePath)) return;
+        var fullNewFilePath = Path.Combine(ChosenPath, KeyName);
 
         try
         {
             var genParm = new SshKeyGenerateInfo(SelectedKeyType)
             {
-                KeyFormat = KeyFormat
+                KeyFormat = KeyFormat,
+                KeyLength = SelectedKeySize
             };
 
             if (!string.IsNullOrWhiteSpace(Password))
@@ -182,9 +186,8 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
             if (!string.IsNullOrWhiteSpace(Comment))
                 genParm.Comment = Comment;
 
-            var genResult = await _sshKeyManager.GenerateNewKey(fullNewFilePath, genParm, true);
+            var genResult = await _sshKeyManager.GenerateNewKey(fullNewFilePath, genParm);
             genResult.ThrowIfFailure();
-            CloseOnBooleanSubmit = true;
         }
         catch (Exception e)
         {

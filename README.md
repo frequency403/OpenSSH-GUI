@@ -8,9 +8,21 @@
 ![WinGet Package Version](https://img.shields.io/winget/v/frequency403.OpenSSHGUI?style=plastic&logo=gitforwindows)
 
 
-A cross-platform desktop application for managing SSH keys, known hosts, and authorized keys — built with Avalonia UI, ReactiveUI, and .NET 10.
+**A free, open-source SSH key manager with a GUI for Windows, Linux and macOS.** Generate SSH keys, convert them between OpenSSH and PuTTY (`.ppk`), and edit `known_hosts` and `authorized_keys` without `ssh-keygen` or a text editor. No cloud, no telemetry.
 
-The goal of this project is to give users a modern, keyboard-friendly GUI for everything that usually requires `ssh-keygen` or hand-editing text files. It runs on **Windows**, **Linux**, and **macOS** and works entirely locally — no cloud, no telemetry.
+![OpenSSH GUI main window with a list of SSH keys](images/MainView.png)
+
+## Quick install
+
+| Platform | Command or download |
+|---|---|
+| **Windows** (winget) | `winget install frequency403.OpenSSHGUI` |
+| **Windows** (installer) | `OpenSSH-GUI-<version>-Setup.exe` from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest) |
+| **Arch Linux** (AUR) | `yay -S openssh-gui-bin` or `yay -S openssh-gui-git` |
+| **Linux** (AppImage) | `OpenSSH-GUI-x86_64.AppImage` from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest) |
+| **macOS** | `OpenSSH-GUI-osx-arm64.app.zip` (Apple Silicon) or `OpenSSH-GUI-osx-x64.app.zip` (Intel), see [notes](#macos) |
+
+If OpenSSH GUI is useful to you, a star helps others find it. Questions and ideas are welcome in the [discussions](https://github.com/frequency403/OpenSSH-GUI/discussions).
 
 ---
 
@@ -25,6 +37,7 @@ The goal of this project is to give users a modern, keyboard-friendly GUI for ev
 - Open a **FileInfo** window per key to inspect, rename, delete, convert, or copy the password
 - Edit the local `known_hosts` file; mark individual key entries or whole hosts for deletion
 - Edit the local `authorized_keys` file
+- Edit the local `~/.ssh/config` with a syntax check before saving, a backup and a form to add hosts
 - Connect to a remote SSH server and edit its `known_hosts` and `authorized_keys` in the same UI
 - Quick-connect from pre-configured `~/.ssh/config` host blocks
 - Export public or private key content to the clipboard
@@ -142,7 +155,38 @@ The project is split into four assemblies:
 
 ## Installation
 
-No installer is required. Download the self-contained binary for your platform and run it directly.
+All downloads are self-contained, so no .NET runtime is required. They are on the [releases page](https://github.com/frequency403/OpenSSH-GUI/releases/latest). See [Quick install](#quick-install) for package managers.
+
+### Windows
+
+Install with winget or run the setup file. The setup file is not code-signed, so Windows SmartScreen may show a warning.
+
+### Linux
+
+```bash
+# AppImage
+chmod +x OpenSSH-GUI-x86_64.AppImage
+./OpenSSH-GUI-x86_64.AppImage
+
+# Plain binary
+chmod +x OpenSSH-GUI-linux-x64
+./OpenSSH-GUI-linux-x64
+```
+
+### macOS
+
+Download the app for your Mac, unzip it and move it to `/Applications`:
+
+- Apple Silicon: `OpenSSH-GUI-osx-arm64.app.zip`
+- Intel: `OpenSSH-GUI-osx-x64.app.zip`
+
+The app is not notarized, so macOS blocks it after the download until you remove the quarantine attribute:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/OpenSSH GUI.app"
+```
+
+### Files created on first launch
 
 The application creates the following paths on first launch if they do not exist:
 
@@ -157,8 +201,8 @@ The application creates the following paths on first launch if they do not exist
 
 Application settings are stored as JSON at:
 
-- **Linux / macOS:** `~/.config/OpenSSH_GUI/OpenSSH_GUI.json`
-- **Windows:** `%APPDATA%\OpenSSH_GUI\OpenSSH_GUI.json`
+- **Linux / macOS:** `~/.config/OpenSSH_GUI/openssh_gui.json`
+- **Windows:** `%APPDATA%\OpenSSH_GUI\openssh_gui.json`
 
 The file is created automatically on first run. You can also edit it by hand — changes are picked up at runtime via `IOptionsMonitor`.
 
@@ -207,7 +251,7 @@ dotnet test OpenSSH_GUI.Tests
 
 ## Known Limitations
 
-- SSH config editing (local `~/.ssh/config` and remote `sshd_config`) is not yet implemented (placeholder menu items exist).
+- Editing `sshd_config` and the remote SSH config is not yet implemented (placeholder menu items exist).
 - Remote server operations require the connecting user to have read/write access to `~/.ssh/known_hosts` and `~/.ssh/authorized_keys` on the remote machine.
 
 ---

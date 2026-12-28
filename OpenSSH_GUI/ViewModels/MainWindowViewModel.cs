@@ -113,6 +113,9 @@ public partial class MainWindowViewModel : ViewModelBase
     private Task OpenEditKnownHostsWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<EditKnownHostsWindow, EditKnownHostsWindowViewModel>(cancellationToken);
 
     [ReactiveCommand]
+    private Task OpenEditSshConfigWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<EditSshConfigWindow, EditSshConfigViewModel>(cancellationToken);
+
+    [ReactiveCommand]
     private Task OpenConnectToServerWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<ConnectToServerWindow, ConnectToServerViewModel>(cancellationToken);
 
     [ReactiveCommand]
