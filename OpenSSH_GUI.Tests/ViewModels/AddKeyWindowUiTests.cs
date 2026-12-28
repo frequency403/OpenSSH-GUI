@@ -103,6 +103,29 @@ public sealed class AddKeyWindowUiTests : IDisposable
         SubmitButton(window).IsEffectivelyEnabled.ShouldBeFalse();
     }
 
+    [AvaloniaTheory]
+    [InlineData(SshKeyFormat.PuTTYv3, "id_taken", "id_taken.ppk")]
+    [InlineData(SshKeyFormat.PuTTYv2, "id_taken", "id_taken.ppk")]
+    [InlineData(SshKeyFormat.OpenSSH, "id_taken", "id_taken.pub")]
+    [InlineData(SshKeyFormat.OpenSSH, "id_taken.work", "id_taken")]
+    public async Task Submit_WhenWrittenFileExists_IsDisabledAndKeepsFile(SshKeyFormat format, string keyName, string existingFile)
+    {
+        var existing = Path.Combine(SshDirectory, existingFile);
+        await File.WriteAllTextAsync(existing, "original", TestContext.Current.CancellationToken);
+        var window = await ShowAsync();
+        SetFileName(window, keyName);
+
+        // Changing the format last ensures that the validation also reacts to the format.
+        window.ViewModel!.KeyFormat = format;
+        Dispatcher.UIThread.RunJobs();
+
+        SubmitButton(window).IsEffectivelyEnabled.ShouldBeFalse();
+        var result = await _services.GetRequiredService<SshKeyManager>()
+            .GenerateNewKey(Path.Combine(SshDirectory, keyName), new SshKeyGenerateInfo(SshKeyType.ED25519) { KeyFormat = format });
+        result.IsSuccess.ShouldBeFalse();
+        (await File.ReadAllTextAsync(existing, TestContext.Current.CancellationToken)).ShouldBe("original");
+    }
+
     [AvaloniaFact]
     public async Task Submit_WithNonDefaultKeySize_UsesSelectedKeySize()
     {

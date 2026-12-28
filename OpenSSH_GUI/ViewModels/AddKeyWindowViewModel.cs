@@ -134,7 +134,10 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
             }).DisposeWith(Disposables);
 
         KeyNameValidationHelper =
-            this.ValidationRule(e => e.KeyName, IsPropertyValid, StringsAndTexts.AddKeyWindowFilenameError)
+            this.ValidationRule(
+                    e => e.KeyName,
+                    this.WhenAnyValue(vm => vm.KeyName, vm => vm.ChosenPath, vm => vm.KeyFormat, IsKeyFileNameAvailable),
+                    StringsAndTexts.AddKeyWindowFilenameError)
                 .DisposeWith(Disposables);
     }
 
@@ -150,11 +153,10 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
 
     public IValidationContext ValidationContext { get; } = new ValidationContext();
 
-    private bool IsPropertyValid(string? arg)
-    {
-        if (string.IsNullOrWhiteSpace(arg)) return false;
-        return !File.Exists(Path.Combine(ChosenPath, arg));
-    }
+    private static bool IsKeyFileNameAvailable(string? keyName, string? directory, SshKeyFormat format) =>
+        !string.IsNullOrWhiteSpace(keyName)
+        && !string.IsNullOrWhiteSpace(directory)
+        && !format.GetKeyFilePaths(Path.Combine(directory, keyName)).Any(File.Exists);
 
     /// <inheritdoc />
     protected override async Task BooleanSubmitAsync(
@@ -166,7 +168,6 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
         if (!inputParameter) return;
 
         var fullNewFilePath = Path.Combine(ChosenPath, KeyName);
-        if (File.Exists(fullNewFilePath)) return;
 
         try
         {
@@ -185,7 +186,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
             if (!string.IsNullOrWhiteSpace(Comment))
                 genParm.Comment = Comment;
 
-            var genResult = await _sshKeyManager.GenerateNewKey(fullNewFilePath, genParm, true);
+            var genResult = await _sshKeyManager.GenerateNewKey(fullNewFilePath, genParm);
             genResult.ThrowIfFailure();
         }
         catch (Exception e)
