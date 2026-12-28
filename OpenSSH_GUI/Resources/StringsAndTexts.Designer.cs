@@ -117,6 +117,72 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string EditSshConfigWindowTitle {
+            get {
+                return ResourceManager.GetString("EditSshConfigWindowTitle", resourceCulture);
+            }
+        }
+        
+        public static string EditSshConfigWindowAlias {
+            get {
+                return ResourceManager.GetString("EditSshConfigWindowAlias", resourceCulture);
+            }
+        }
+        
+        public static string EditSshConfigWindowHostName {
+            get {
+                return ResourceManager.GetString("EditSshConfigWindowHostName", resourceCulture);
+            }
+        }
+        
+        public static string EditSshConfigWindowUser {
+            get {
+                return ResourceManager.GetString("EditSshConfigWindowUser", resourceCulture);
+            }
+        }
+        
+        public static string EditSshConfigWindowPort {
+            get {
+                return ResourceManager.GetString("EditSshConfigWindowPort", resourceCulture);
+            }
+        }
+        
+        public static string EditSshConfigWindowIdentityFile {
+            get {
+                return ResourceManager.GetString("EditSshConfigWindowIdentityFile", resourceCulture);
+            }
+        }
+        
+        public static string EditSshConfigWindowAddHost {
+            get {
+                return ResourceManager.GetString("EditSshConfigWindowAddHost", resourceCulture);
+            }
+        }
+        
+        public static string EditSshConfigWindowSave {
+            get {
+                return ResourceManager.GetString("EditSshConfigWindowSave", resourceCulture);
+            }
+        }
+        
+        public static string EditSshConfigWindowSyntaxError {
+            get {
+                return ResourceManager.GetString("EditSshConfigWindowSyntaxError", resourceCulture);
+            }
+        }
+        
+        public static string EditSshConfigWindowHostExists {
+            get {
+                return ResourceManager.GetString("EditSshConfigWindowHostExists", resourceCulture);
+            }
+        }
+        
+        public static string EditSshConfigWindowInvalidHost {
+            get {
+                return ResourceManager.GetString("EditSshConfigWindowInvalidHost", resourceCulture);
+            }
+        }
+        
         public static string Error {
             get {
                 return ResourceManager.GetString("Error", resourceCulture);

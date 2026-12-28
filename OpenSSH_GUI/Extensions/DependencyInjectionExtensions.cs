@@ -45,6 +45,7 @@ public static class DependencyInjectionExtensions
                 services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();
                 services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
                 services.AddSingleton<SshKeyManager>();
+                services.AddSingleton<ITextConfigFileService, TextConfigFileService>();
 
                 services.AddSingleton<Window>(sp => sp.GetRequiredKeyedService<MainWindow>(nameof(MainWindow)));
                 services.AddTransient<IDialogHost>(sp => sp.GetRequiredKeyedService<MainWindow>(nameof(MainWindow)));
@@ -52,6 +53,7 @@ public static class DependencyInjectionExtensions
                 services.RegisterViewWithViewModel<MainWindow, MainWindowViewModel>(ServiceLifetime.Singleton);
                 services.RegisterViewWithViewModel<ExportWindow, ExportWindowViewModel>();
                 services.RegisterViewWithViewModel<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
+                services.RegisterViewWithViewModel<EditSshConfigWindow, EditSshConfigViewModel>();
                 services.RegisterViewWithViewModel<EditAuthorizedKeysWindow, EditAuthorizedKeysViewModel>();
                 services.RegisterViewWithViewModel<ConnectToServerWindow, ConnectToServerViewModel>();
                 services.RegisterViewWithViewModel<AddKeyWindow, AddKeyWindowViewModel>();
