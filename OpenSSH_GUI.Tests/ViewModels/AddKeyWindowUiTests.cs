@@ -1,0 +1,208 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using NSubstitute;
+using OpenSSH_GUI.Core.Configuration;
+using OpenSSH_GUI.Core.Extensions;
+using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.Lib.Keys;
+using OpenSSH_GUI.Core.Resources;
+using OpenSSH_GUI.Core.Services;
+using OpenSSH_GUI.Dialogs.Interfaces;
+using OpenSSH_GUI.ViewModels;
+using OpenSSH_GUI.Views;
+using Renci.SshNet;
+using Shouldly;
+using SshNet.Keygen;
+using Xunit;
+
+namespace OpenSSH_GUI.Tests.ViewModels;
+
+/// <summary>Drives the real <see cref="AddKeyWindow" /> through its controls on the headless platform.</summary>
+public sealed class AddKeyWindowUiTests : IDisposable
+{
+    private static readonly string HomeVariable = OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME";
+    private readonly DirectoryInfo _home = Directory.CreateTempSubdirectory("openssh-gui-ui-");
+    private readonly string? _originalHome = Environment.GetEnvironmentVariable(HomeVariable);
+    private readonly ServiceProvider _services;
+
+    public AddKeyWindowUiTests()
+    {
+        // The app resolves ~/.ssh through this variable, so the real directory is never touched.
+        Environment.SetEnvironmentVariable(HomeVariable, _home.FullName);
+        Directory.CreateDirectory(SshDirectory);
+        Directory.CreateDirectory(OtherDirectory);
+
+        Application.Current!.Resources["SystemFontSize"] = 14;
+        var monitor = Substitute.For<IOptionsMonitor<ApplicationConfiguration>>();
+        monitor.CurrentValue.Returns(CreateConfiguration(SshDirectory, OtherDirectory));
+
+        var icons = new AppIconStore();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(Application.Current!);
+        services.AddSingleton(icons);
+        services.AddSingleton(monitor);
+        services.AddSingleton(Substitute.For<IMessageBoxProvider>());
+        services.AddSingleton(Substitute.For<IDirectoryCrawler>());
+        services.AddSingleton(Substitute.For<IKeyFileBackupService>());
+        services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
+        services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
+        services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();
+        services.AddSingleton<SshKeyManager>();
+        services.AddTransient<SshKeyFile>();
+        services.RegisterViewWithViewModel<AddKeyWindow, AddKeyWindowViewModel>();
+        _services = services.BuildServiceProvider();
+    }
+
+    private string SshDirectory => Path.Combine(_home.FullName, ".ssh");
+    private string OtherDirectory => Path.Combine(_home.FullName, "work-keys");
+
+    public void Dispose()
+    {
+        _services.Dispose();
+        Environment.SetEnvironmentVariable(HomeVariable, _originalHome);
+        _home.Delete(true);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(SshKeyType.RSA)]
+    [InlineData(SshKeyType.ECDSA)]
+    [InlineData(SshKeyType.ED25519)]
+    public async Task Submit_WithDefaultSize_CreatesKeyInSshDirectory(SshKeyType keyType)
+    {
+        var window = await ShowAsync();
+        window.FindControl<ComboBox>("KeyTypesComboBox")!.SelectedItem = keyType;
+        Dispatcher.UIThread.RunJobs();
+        SetFileName(window, "id_ui_default");
+
+        await SubmitAsync(window);
+
+        File.Exists(Path.Combine(SshDirectory, "id_ui_default")).ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task Submit_WithExistingFileName_IsDisabled()
+    {
+        await File.WriteAllTextAsync(Path.Combine(SshDirectory, "id_taken"), "x", TestContext.Current.CancellationToken);
+        var window = await ShowAsync();
+
+        window.ViewModel!.ApplicationConfiguration = CreateConfiguration(SshDirectory);
+        Dispatcher.UIThread.RunJobs();
+        SetFileName(window, "id_taken");
+
+        SubmitButton(window).IsEffectivelyEnabled.ShouldBeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task Submit_WithNonDefaultKeySize_UsesSelectedKeySize()
+    {
+        var window = await ShowAsync();
+        window.FindControl<ComboBox>("KeyTypesComboBox")!.SelectedItem = SshKeyType.ECDSA;
+        Dispatcher.UIThread.RunJobs();
+        var sizes = window.FindControl<ComboBox>("KeySizeComboBox")!;
+        var wanted = sizes.ItemsSource!.Cast<int>().First(size => size != SshKeyGenerateInfo.DefaultEcdsaSshKeyLength);
+        sizes.SelectedItem = wanted;
+        SetFileName(window, "id_ui_size");
+
+        await SubmitAsync(window);
+
+        using var key = new PrivateKeyFile(Path.Combine(SshDirectory, "id_ui_size"));
+        key.Key!.KeyLength.ShouldBe(wanted);
+    }
+
+    [AvaloniaFact]
+    public async Task Submit_WithOtherLookupPath_CreatesKeyInSelectedDirectory()
+    {
+        var window = await ShowAsync();
+        // Set explicitly, so this test only covers the target directory and not the initial configuration.
+        window.ViewModel!.ApplicationConfiguration = CreateConfiguration(SshDirectory, OtherDirectory);
+        Dispatcher.UIThread.RunJobs();
+        window.GetVisualDescendants().OfType<ComboBox>().First().SelectedItem = OtherDirectory;
+        SetFileName(window, "id_ui_path");
+
+        await SubmitAsync(window);
+
+        File.Exists(Path.Combine(OtherDirectory, "id_ui_path")).ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task Submit_WithoutLookupPaths_FallsBackToSshDirectory()
+    {
+        var window = await ShowAsync();
+        window.ViewModel!.ApplicationConfiguration = CreateConfiguration();
+        Dispatcher.UIThread.RunJobs();
+        SetFileName(window, "id_ui_fallback");
+
+        await SubmitAsync(window);
+
+        File.Exists(Path.Combine(SshDirectory, "id_ui_fallback")).ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task Open_WithConfiguredLookupPaths_OffersThemInDropdown()
+    {
+        var window = await ShowAsync();
+
+        var paths = window.GetVisualDescendants().OfType<ComboBox>().First().ItemsSource!.Cast<string>();
+
+        paths.ShouldBe([SshDirectory, OtherDirectory]);
+    }
+
+    private static ApplicationConfiguration CreateConfiguration(params string[] lookupPaths)
+    {
+        var defaults = ApplicationConfiguration.Default;
+        return new ApplicationConfiguration
+        {
+            LookupPaths = lookupPaths,
+            PreferredTheme = defaults.PreferredTheme,
+            LogLevel = defaults.LogLevel,
+            FontSize = defaults.FontSize,
+            LoggerConfiguration = defaults.LoggerConfiguration
+        };
+    }
+
+    private async Task<AddKeyWindow> ShowAsync()
+    {
+        var window = await _services.ResolveViewAsync<AddKeyWindow, AddKeyWindowViewModel>(token: TestContext.Current.CancellationToken);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return window;
+    }
+
+    private static void SetFileName(AddKeyWindow window, string name)
+    {
+        var box = window.FindControl<TextBox>("KeyFileNameTextBox")!;
+        box.Focus();
+        box.SelectAll();
+        window.KeyTextInput(name);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static Button SubmitButton(AddKeyWindow window) =>
+        window.GetVisualDescendants().OfType<Button>().Single(button => button.CommandParameter is true);
+
+    private static async Task SubmitAsync(AddKeyWindow window)
+    {
+        var button = SubmitButton(window);
+        button.IsEffectivelyEnabled.ShouldBeTrue();
+        var center = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(center, MouseButton.Left);
+        window.MouseUp(center, MouseButton.Left);
+        for (var i = 0; i < 200 && window.IsVisible; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+        }
+
+        window.IsVisible.ShouldBeFalse();
+    }
+}
