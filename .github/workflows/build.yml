@@ -140,6 +140,9 @@ jobs:
           # the installer replaces it as the Windows distribution unit
           rm -f "release-assets/OpenSSH-GUI-win-x64.exe"
 
+          # Apple Silicon is distributed as an app bundle only
+          rm -f "release-assets/OpenSSH-GUI-osx-arm64"
+
           cp LICENSE release-assets/LICENSE
 
           # Assert all expected files are present before creating the release.
@@ -148,6 +151,8 @@ jobs:
             "OpenSSH-GUI-linux-x64" \
             "OpenSSH-GUI-${VERSION}-Setup.exe" \
             "OpenSSH-GUI-osx-x64" \
+            "OpenSSH-GUI-osx-x64.app.zip" \
+            "OpenSSH-GUI-osx-arm64.app.zip" \
             "OpenSSH-GUI-x86_64.AppImage" \
             "OpenSSH-GUI-x86_64.AppImage.zsync" \
             "appicon.png" \
