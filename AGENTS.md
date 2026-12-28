@@ -186,7 +186,7 @@ Changes here need tests and careful review.
   - `development`: integration and default work target.
   - `release/vX.Y.Z`: release PRs into `master` (`version-guard.yml` and `auto-tag.yml` only check the `release/` prefix).
   - Feature branches (`feature/...`) get PRs into `development`.
-- **Version:** single source is `<VersionPrefix>` in `Directory.Build.props` (currently `3.2.4`). It is read by `.github/actions/determine-version` (`dotnet msbuild OpenSSH_GUI/OpenSSH_GUI.csproj -getProperty:Version`) and must be plain `X.Y.Z`. `version-guard.yml` runs on PRs into `master` whose head branch starts with `release/` and fails unless the version is greater than master's. Never tag by hand: `auto-tag.yml` tags `vX.Y.Z` when the release PR is merged.
+- **Version:** single source is `<VersionPrefix>` in `Directory.Build.props` (currently `3.4.0`). It is read by `.github/actions/determine-version` (`dotnet msbuild OpenSSH_GUI/OpenSSH_GUI.csproj -getProperty:Version`) and must be plain `X.Y.Z`. `version-guard.yml` runs on PRs into `master` whose head branch starts with `release/` and fails unless the version is greater than master's. Never tag by hand: `auto-tag.yml` tags `vX.Y.Z` when the release PR is merged.
 - **Commits:** free-form imperative summaries (no Conventional Commits). Merged PRs appear as single squash commits titled `<PR title> (#NN)`. Security work uses a `Security: ` prefix; an issue reference may lead the title (e.g. `#37 ...`). Direct commits on `development` are free-form.
 - **PRs:** fill out `.github/PULL_REQUEST_TEMPLATE.md` and reference the issue (`Closes #123`). Keep PRs small and focused. `dotnet build` and `dotnet test` must pass with no new warnings.
 
