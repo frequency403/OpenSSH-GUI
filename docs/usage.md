@@ -1,0 +1,161 @@
+# User guide
+
+- [Installation notes](#installation-notes)
+- [Windows and features](#windows-and-features)
+- [Settings file](#settings-file)
+- [Known limitations](#known-limitations)
+
+## Installation notes
+
+All downloads are self-contained, so no .NET runtime is required.
+
+### Windows
+
+Install with winget or run the setup file. The setup file is not code-signed, so Windows SmartScreen may show a warning.
+
+### Linux
+
+```bash
+# AppImage
+chmod +x OpenSSH-GUI-x86_64.AppImage
+./OpenSSH-GUI-x86_64.AppImage
+
+# Plain binary
+chmod +x OpenSSH-GUI-linux-x64
+./OpenSSH-GUI-linux-x64
+```
+
+### macOS
+
+Download the app for your Mac, unzip it and move it to `/Applications`:
+
+- Apple Silicon: `OpenSSH-GUI-osx-arm64.app.zip`
+- Intel: `OpenSSH-GUI-osx-x64.app.zip`
+
+The app is not notarized, so macOS blocks it after the download until you remove the quarantine attribute:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/OpenSSH GUI.app"
+```
+
+### Files created on first launch
+
+The application creates these paths if they do not exist:
+
+- `~/.ssh/` (mode 700 on Unix)
+- `/etc/ssh/` or `%PROGRAMDATA%\ssh\`, if the user has permission to create it
+- `~/.ssh/known_hosts`, `~/.ssh/authorized_keys` and `~/.ssh/config`
+- `~/.config/OpenSSH_GUI/` or `%APPDATA%\OpenSSH_GUI\` for the settings and log files
+
+## Windows and features
+
+### Main window
+
+![Main window](images/main-window.png)
+
+The main window lists all discovered SSH keys in a table. Each row shows:
+
+- Lock/key icon indicating whether the key is encrypted and whether the passphrase has been provided
+- Key algorithm (RSA, ECDSA, ED25519) and format (OpenSSH / PuTTY)
+- SHA-256 fingerprint; password-protected keys show a **Provide Password** button inline
+- Comment
+- Action buttons: export public key, export private key, open FileInfo window
+
+Hosts from `~/.ssh/config` with an `IdentityFile` are offered for a quick connection.
+
+### SSH config editor
+
+![SSH config editor](images/ssh-config-editor.png)
+
+Open it from the settings icon in the main window. It edits the local `~/.ssh/config` as text, so `Include` lines, comments and formatting stay as they are.
+
+- **Add host:** enter alias, host name, user, port and key. The block is placed before the first `Match` or wildcard `Host` block, because OpenSSH uses the first value it finds.
+- **Save:** the syntax is checked first. On an error the window shows the position and the file is not changed. Unknown keywords are not detected.
+- **Backup:** the previous version is kept as `config.bak`. Saving stops if another program changed the file in the meantime.
+
+### Add new SSH key
+
+![Add Key Window](../images/AddKeyWindow.png)
+
+Fields:
+
+| Field | Notes |
+|---|---|
+| Key filename | Directory dropdown (from lookup paths) + filename text box |
+| Keytype | RSA / ECDSA / ED25519 — default name updates automatically |
+| Bitsize | Populated from the cryptographic legal key sizes for the chosen type; hidden for ED25519 |
+| Password | Optional; leave blank for an unencrypted key |
+| Comment | Defaults to `user@hostname` |
+| Key Format | OpenSSH or PuTTY v2/v3 |
+
+The **Add** button stays disabled until the filename passes validation (non-empty and not already on disk).
+
+### Key details
+
+![FileInfo Window](../images/FileInfoWindow.png)
+![FileInfo Window — password visible](../images/FileInfoWindowPasswordVisible.png)
+
+Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). From here you can:
+
+- **Change password** — prompts for the new passphrase via a secure input dialog
+- **Rename** — moves both halves, prompts for overwrite if a conflict is detected
+- **Delete** — removes all associated files from disk
+- **Convert format** — the SplitButton converts to the default target; the dropdown allows choosing any other available format
+- **Password field** — shows masked passphrase with a toggle-visibility eye button and a copy-to-clipboard button
+
+### Application settings
+
+![Application Settings](../images/ApplicationSettings.png)
+
+| Section | Options |
+|---|---|
+| Log Level | Verbose / Debug / Information / Warning / Error / Fatal |
+| Theme | Default (system) / Dark / Light |
+| Cache Options | Delete log files older than N days; clear whole application cache |
+| Font Size | Numeric up/down; reset button restores the default |
+| Lookup Paths | Add/remove directories the key crawler searches |
+
+### Connect to server
+
+![Connect to Server — empty](../images/ConnectToServerWindowEmpty.png)
+![Connect to Server — connected](../images/ConnectToServerWindowFilled.png)
+
+The connection window supports:
+
+- **Preconfigured connections** — populated automatically from `~/.ssh/config` host blocks that carry an `IdentityFile` directive
+- Manual entry of hostname, username, and either a password or a public key from the recognised key list
+- **Test connection** button — attempts a connection and shows a colour-coded status badge (unknown / success / failed)
+- After a successful test, the **Accept** button becomes active and establishes the session for the rest of the UI
+
+### Edit known_hosts
+
+![Edit known_hosts](../images/EditKnownHostsWindow.png)
+
+Displays every known host in a collapsible list. Each host shows its individual key entries (algorithm + fingerprint). Toggle buttons mark individual keys or entire hosts for deletion on save. A **Remote** tab appears when a server connection is active, allowing the same edits on the server's `known_hosts`.
+
+## Settings file
+
+Application settings are stored as JSON at:
+
+- **Linux / macOS:** `~/.config/OpenSSH_GUI/openssh_gui.json`
+- **Windows:** `%APPDATA%\OpenSSH_GUI\openssh_gui.json`
+
+The file is created automatically on first run. You can also edit it by hand — changes are picked up at runtime via `IOptionsMonitor`.
+
+```json
+{
+  "LookupPaths": [ "/home/user/.ssh" ],
+  "PreferredTheme": "Dark",
+  "LogLevel": "Warning",
+  "FontSize": 14,
+  "LoggerConfiguration": {
+    "LogFileName": "OpenSSH_GUI.log",
+    "LogFilePath": "/home/user/.config/OpenSSH_GUI/log"
+  }
+}
+```
+
+## Known limitations
+
+- Editing `sshd_config` and the remote SSH config is not yet implemented (placeholder menu items exist).
+- Remote server operations require the connecting user to have read/write access to `~/.ssh/known_hosts` and `~/.ssh/authorized_keys` on the remote machine.
