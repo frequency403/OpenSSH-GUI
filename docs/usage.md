@@ -16,6 +16,14 @@ Install with winget or run the setup file. The setup file is not code-signed, so
 ### Linux
 
 ```bash
+# AppImage
+chmod +x OpenSSH-GUI-x86_64.AppImage
+./OpenSSH-GUI-x86_64.AppImage
+
+# Plain binary
+chmod +x OpenSSH-GUI-linux-x64
+./OpenSSH-GUI-linux-x64
+```
 
 ### macOS
 
