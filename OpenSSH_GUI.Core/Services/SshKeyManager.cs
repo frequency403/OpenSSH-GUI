@@ -440,7 +440,8 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     public async ValueTask<KeyManagerOperationResult> GenerateNewKey(string fullFilePath,
         SshKeyGenerateInfo generateParamsInfo, bool overwrite = false)
     {
-        if (File.Exists(fullFilePath) && !overwrite)
+        // The written files can differ from fullFilePath, because the key format determines the extension.
+        if (!overwrite && generateParamsInfo.KeyFormat.GetKeyFilePaths(fullFilePath).Any(File.Exists))
             return KeyManagerOperationResult.Failure(new InvalidOperationException("File already exists"));
         if (!await _semaphoreSlim.WaitAsync(100))
             return KeyManagerOperationResult.FromException(

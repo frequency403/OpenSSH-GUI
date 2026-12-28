@@ -36,5 +36,15 @@ public static class SshKeyFormatExtension
         /// <param name="usePublicFormat">Indicates whether the key is public. Default is true.</param>
         /// <returns>The modified file path with the updated extension.</returns>
         public string ChangeExtension(string path, bool usePublicFormat = true) => Path.ChangeExtension(path, format.GetExtension(usePublicFormat));
+
+        /// <summary>
+        ///     Returns the paths of all files that are written when a key is saved in the specified SSH key format.
+        /// </summary>
+        /// <param name="path">The path to the key file.</param>
+        /// <returns>The distinct private and public key file paths.</returns>
+        public string[] GetKeyFilePaths(string path) => new[]
+        {
+            format.ChangeExtension(path, false), format.ChangeExtension(path)
+        }.Distinct().ToArray();
     }
 }
