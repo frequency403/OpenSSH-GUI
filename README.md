@@ -20,7 +20,7 @@
 | **Windows** (installer) | `OpenSSH-GUI-<version>-Setup.exe` from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest) |
 | **Arch Linux** (AUR) | `yay -S openssh-gui-bin` or `yay -S openssh-gui-git` |
 | **Linux** (AppImage) | `OpenSSH-GUI-x86_64.AppImage` from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest) |
-| **macOS** | See [Installation](#macos) |
+| **macOS** | `OpenSSH-GUI-osx-arm64.app.zip` (Apple Silicon) or `OpenSSH-GUI-osx-x64.app.zip` (Intel), see [notes](#macos) |
 
 If OpenSSH GUI is useful to you, a star helps others find it. Questions and ideas are welcome in the [discussions](https://github.com/frequency403/OpenSSH-GUI/discussions).
 
@@ -175,12 +175,15 @@ chmod +x OpenSSH-GUI-linux-x64
 
 ### macOS
 
-The release contains an Intel binary (`OpenSSH-GUI-osx-x64`). Apple Silicon Macs need Rosetta 2 to run it. The binary is not notarized, so macOS blocks it after the download until you remove the quarantine attribute:
+Download the app for your Mac, unzip it and move it to `/Applications`:
+
+- Apple Silicon: `OpenSSH-GUI-osx-arm64.app.zip`
+- Intel: `OpenSSH-GUI-osx-x64.app.zip`
+
+The app is not notarized, so macOS blocks it after the download until you remove the quarantine attribute:
 
 ```bash
-chmod +x OpenSSH-GUI-osx-x64
-xattr -d com.apple.quarantine OpenSSH-GUI-osx-x64
-./OpenSSH-GUI-osx-x64
+xattr -dr com.apple.quarantine "/Applications/OpenSSH GUI.app"
 ```
 
 ### Files created on first launch
