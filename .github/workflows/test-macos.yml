@@ -1,0 +1,55 @@
+name: Tests (macOS)
+
+# GitHub has few macOS runners, so this workflow only runs when a change can behave differently on macOS,
+# in the release pull request (which updates the manifest) and once per night.
+on:
+  workflow_dispatch:
+
+  schedule:
+    - cron: '37 2 * * *'
+
+  pull_request:
+    paths:
+      - '**/*.csproj'
+      - 'Directory.Packages.props'
+      - 'global.json'
+      - 'OpenSSH_GUI/Program.cs'
+      - 'OpenSSH_GUI/App.axaml.cs'
+      - 'OpenSSH_GUI.Core/Configuration/**'
+      - 'OpenSSH_GUI.Core/Extensions/PathExtensions.cs'
+      - 'OpenSSH_GUI.Core/Extensions/PlatformIdExtensions.cs'
+      - 'OpenSSH_GUI.Core/Extensions/SshConfigFilesExtension.cs'
+      - 'OpenSSH_GUI.Core/Lib/Misc/DirectoryCrawler.cs'
+      - 'OpenSSH_GUI.Core/Services/Hosted/**'
+      - 'OpenSSH_GUI.Core/Services/KeyFileBackupService.cs'
+      - 'OpenSSH_GUI.Core/Services/KeyFileWriterService.cs'
+      - 'OpenSSH_GUI.Core/Services/KnownHostKeyStore.cs'
+      - 'OpenSSH_GUI.Core/Services/TextConfigFileService.cs'
+      - '.release-please-manifest.json'
+      - '.github/workflows/test-macos.yml'
+
+concurrency:
+  group: tests-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: macOS-latest
+    runs-on: macOS-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build OpenSSH_GUI.slnx --configuration Release
+
+      - name: All tests
+        run: dotnet test OpenSSH_GUI.slnx --configuration Release --no-build

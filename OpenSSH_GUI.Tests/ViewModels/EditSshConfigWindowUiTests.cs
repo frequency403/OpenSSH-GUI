@@ -22,6 +22,7 @@ namespace OpenSSH_GUI.Tests.ViewModels;
 
 /// <summary>Drives the real <see cref="EditSshConfigWindow" /> through its controls on the headless platform.</summary>
 [Collection(HomeDirectoryCollection.Name)]
+[Trait("Category", "UI")]
 public sealed class EditSshConfigWindowUiTests : IDisposable
 {
     private static readonly string HomeVariable = OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME";

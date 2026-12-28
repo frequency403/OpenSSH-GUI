@@ -54,7 +54,7 @@ dotnet publish OpenSSH_GUI/OpenSSH_GUI.csproj -c Release -r linux-x64 --output .
 
 CI (`build-and-package.yml`) additionally runs `dotnet restore --runtime <rid>` first and passes `-p:Version=<version>`. All RIDs are cross-published on `ubuntu-latest`. The app is self-contained by default (`<SelfContained>true</SelfContained>` in `OpenSSH_GUI.csproj`). The output `publish/OpenSSH_GUI[.exe]` is renamed to `OpenSSH-GUI-<rid>[.exe]`. Only linux-x64 also produces the AppImage, its `.zsync`, `appicon.png` and the `.desktop` file; both macOS RIDs are also packaged as ad-hoc signed, not notarized `.app` bundles by `.github/actions/build-macos-app`.
 
-There are no test traits or categories; filter by name.
+UI tests that drive real windows carry `[Trait("Category", "UI")]`; use `--filter "Category=UI"` or `--filter "Category!=UI"`.
 
 ## Architecture and key patterns
 
@@ -187,13 +187,16 @@ Changes here need tests and careful review.
   - `release/vX.Y.Z`: release PRs into `master` (`version-guard.yml` and `auto-tag.yml` only check the `release/` prefix).
   - Feature branches (`feature/...`) get PRs into `development`.
 - **Version:** single source is `<VersionPrefix>` in `Directory.Build.props` (currently `3.4.0`). It is read by `.github/actions/determine-version` (`dotnet msbuild OpenSSH_GUI/OpenSSH_GUI.csproj -getProperty:Version`) and must be plain `X.Y.Z`. `version-guard.yml` runs on PRs into `master` whose head branch starts with `release/` and fails unless the version is greater than master's. Never tag by hand: `auto-tag.yml` tags `vX.Y.Z` when the release PR is merged.
-- **Commits:** free-form imperative summaries (no Conventional Commits). Merged PRs appear as single squash commits titled `<PR title> (#NN)`. Security work uses a `Security: ` prefix; an issue reference may lead the title (e.g. `#37 ...`). Direct commits on `development` are free-form.
+- **Commits:** PR titles follow Conventional Commits (`fix: ...`, `feat: ...`, `docs: ...`, `ci: ...`, `build: ...`), checked by `pr-title.yml`. Merged PRs appear as single squash commits titled `<PR title> (#NN)`. Commits inside a PR are free-form.
 - **PRs:** fill out `.github/PULL_REQUEST_TEMPLATE.md` and reference the issue (`Closes #123`). Keep PRs small and focused. `dotnet build` and `dotnet test` must pass with no new warnings.
 
 ## CI and release (`.github/`)
 
 - **Workflows:**
-  - `test.yml` ("Unit Tests"): `pull_request` (opened/reopened/synchronize, any base) and `workflow_call` from `build.yml`. **No push trigger**, so direct pushes are not tested. Matrix: `ubuntu-latest`, `windows-latest`, `macOS-latest`. Runs restore/build/test on `OpenSSH_GUI.slnx` (Release).
+  - `test.yml` ("Tests"): `pull_request` that touches code, and `workflow_call` from `build.yml`. Ubuntu and Windows, unit and UI tests as separate steps.
+  - `test-macos.yml`: all tests on macOS. Runs for platform-specific files (paths are listed in the file, extend the list when you add such code), in the release PR, nightly and on demand. Hosted macOS runners are scarce.
+  - `docs.yml` checks local links in Markdown files, `workflows.yml` runs actionlint, `pr-title.yml` requires Conventional Commit PR titles.
+  - Avoid custom scripts in CI: use built-in features, MSBuild or maintained actions first.
   - `build.yml`: push of a tag matching `v[0-9]*.[0-9]*.[0-9]*` (created by `auto-tag.yml` with `secrets.PAT_TOKEN` so it triggers this workflow). Steps: tests, `build-and-package.yml`, NSIS installer (`installer/OpenSSH-GUI.nsi`), GitHub Release (the raw `OpenSSH-GUI-win-x64.exe` is removed in favor of the installer), then a `repository_dispatch` `deploy` with payload `{tag, version}`.
   - `deploy-release.yml`: `repository_dispatch: deploy`. Publishes AUR `openssh-gui-bin` via composite `.github/actions/deploy-aur` (KSX action plus manual-push fallback), then Winget (`frequency403.OpenSSHGUI`, runs on `ubuntu-slim`).
   - `staging.yml`: any push to `development` that changes `openssh-gui-git/PKGBUILD` republishes the AUR `-git` package (KSX action directly, reusing the push's head commit message). Edit that file deliberately.
