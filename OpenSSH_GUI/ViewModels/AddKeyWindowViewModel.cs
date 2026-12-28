@@ -162,6 +162,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(_sshKeyManager);
+        CloseOnBooleanSubmit = true;
         if (!inputParameter) return;
 
         var fullNewFilePath = Path.Combine(ChosenPath, KeyName);
@@ -186,7 +187,6 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
 
             var genResult = await _sshKeyManager.GenerateNewKey(fullNewFilePath, genParm, true);
             genResult.ThrowIfFailure();
-            CloseOnBooleanSubmit = true;
         }
         catch (Exception e)
         {

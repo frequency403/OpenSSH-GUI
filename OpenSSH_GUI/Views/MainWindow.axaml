@@ -317,7 +317,7 @@
                             </MenuItem>
                             <MenuItem
                                 Header="{x:Static openSshGui:StringsAndTexts.MainWindowSettingsMenuLocalUserSshConfig}"
-                                Command="{Binding ShowNotImplementedMessageBoxCommand}">
+                                Command="{Binding OpenEditSshConfigWindowCommand}">
                                 <MenuItem.Icon>
                                     <materialIcons:MaterialIcon Kind="AccountCogOutline" />
                                 </MenuItem.Icon>

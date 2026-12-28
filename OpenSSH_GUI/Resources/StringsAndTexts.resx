@@ -417,4 +417,37 @@
 
 Only continue if you have verified this fingerprint. Trust this host and add the key to known_hosts?</value>
     </data>
+    <data name="EditSshConfigWindowTitle" xml:space="preserve">
+        <value>Edit SSH config</value>
+    </data>
+    <data name="EditSshConfigWindowAlias" xml:space="preserve">
+        <value>Alias (ssh alias)</value>
+    </data>
+    <data name="EditSshConfigWindowHostName" xml:space="preserve">
+        <value>Host name or IP</value>
+    </data>
+    <data name="EditSshConfigWindowUser" xml:space="preserve">
+        <value>User</value>
+    </data>
+    <data name="EditSshConfigWindowPort" xml:space="preserve">
+        <value>Port</value>
+    </data>
+    <data name="EditSshConfigWindowIdentityFile" xml:space="preserve">
+        <value>Private key</value>
+    </data>
+    <data name="EditSshConfigWindowAddHost" xml:space="preserve">
+        <value>Add host</value>
+    </data>
+    <data name="EditSshConfigWindowSave" xml:space="preserve">
+        <value>Check, save and close</value>
+    </data>
+    <data name="EditSshConfigWindowSyntaxError" xml:space="preserve">
+        <value>Syntax error, file not saved: {0}</value>
+    </data>
+    <data name="EditSshConfigWindowHostExists" xml:space="preserve">
+        <value>The host {0} already exists.</value>
+    </data>
+    <data name="EditSshConfigWindowInvalidHost" xml:space="preserve">
+        <value>Enter an alias. Spaces and the characters " ' \ = # are not allowed.</value>
+    </data>
 </root>

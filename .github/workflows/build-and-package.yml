@@ -29,6 +29,8 @@ jobs:
             asset_extension: '.exe'
           - target: osx-x64
             asset_extension: ''
+          - target: osx-arm64
+            asset_extension: ''
 
     steps:
       - name: Checkout Repository
@@ -126,3 +128,85 @@ jobs:
           name: ${{ steps.rename.outputs.ASSET_NAME }}
           path: ./publish/${{ steps.rename.outputs.ASSET_NAME }}
           if-no-files-found: error
+
+  macos_app:
+    name: macOS app for ${{ matrix.target }}
+    runs-on: macOS-latest
+    timeout-minutes: 20
+    needs: build
+    strategy:
+      fail-fast: true
+      matrix:
+        target: [ osx-arm64, osx-x64 ]
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Download binary
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: ${{ inputs.asset_name_prefix }}-${{ matrix.target }}
+          path: ./publish
+
+      - name: Build app bundle
+        uses: ./.github/actions/build-macos-app
+        with:
+          binary-path: ./publish/${{ inputs.asset_name_prefix }}-${{ matrix.target }}
+          version: ${{ inputs.version }}
+          zip-name: ${{ inputs.asset_name_prefix }}-${{ matrix.target }}.app.zip
+
+      # The runner is arm64, so only this bundle can be started natively.
+      - name: Check startup
+        if: matrix.target == 'osx-arm64'
+        shell: bash
+        run: .github/scripts/smoke-start.sh "OpenSSH GUI.app/Contents/MacOS/OpenSSH_GUI"
+
+      - name: Upload app bundle
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: ${{ inputs.asset_name_prefix }}-${{ matrix.target }}.app.zip
+          path: ${{ inputs.asset_name_prefix }}-${{ matrix.target }}.app.zip
+          if-no-files-found: error
+
+  smoke:
+    name: Startup check for ${{ matrix.asset }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: linux-x64
+          - os: windows-latest
+            asset: win-x64.exe
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Download binary
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: ${{ inputs.asset_name_prefix }}-${{ matrix.asset }}
+          path: ./publish
+
+      - name: Install virtual display
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xdotool libx11-6 libice6 libsm6 libfontconfig1
+
+      - name: Check startup
+        shell: bash
+        env:
+          BINARY: ./publish/${{ inputs.asset_name_prefix }}-${{ matrix.asset }}
+        run: |
+          chmod +x "$BINARY"
+          if [[ "$RUNNER_OS" == "Linux" ]]; then
+            xvfb-run --auto-servernum .github/scripts/smoke-start.sh "$BINARY"
+          else
+            .github/scripts/smoke-start.sh "$BINARY"
+          fi

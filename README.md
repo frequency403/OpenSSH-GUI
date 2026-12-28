@@ -37,6 +37,7 @@ If OpenSSH GUI is useful to you, a star helps others find it. Questions and idea
 - Open a **FileInfo** window per key to inspect, rename, delete, convert, or copy the password
 - Edit the local `known_hosts` file; mark individual key entries or whole hosts for deletion
 - Edit the local `authorized_keys` file
+- Edit the local `~/.ssh/config` with a syntax check before saving, a backup and a form to add hosts
 - Connect to a remote SSH server and edit its `known_hosts` and `authorized_keys` in the same UI
 - Quick-connect from pre-configured `~/.ssh/config` host blocks
 - Export public or private key content to the clipboard
@@ -247,7 +248,7 @@ dotnet test OpenSSH_GUI.Tests
 
 ## Known Limitations
 
-- SSH config editing (local `~/.ssh/config` and remote `sshd_config`) is not yet implemented (placeholder menu items exist).
+- Editing `sshd_config` and the remote SSH config is not yet implemented (placeholder menu items exist).
 - Remote server operations require the connecting user to have read/write access to `~/.ssh/known_hosts` and `~/.ssh/authorized_keys` on the remote machine.
 
 ---

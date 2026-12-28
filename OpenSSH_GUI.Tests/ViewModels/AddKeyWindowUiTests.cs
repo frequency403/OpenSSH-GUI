@@ -27,6 +27,7 @@ using Xunit;
 namespace OpenSSH_GUI.Tests.ViewModels;
 
 /// <summary>Drives the real <see cref="AddKeyWindow" /> through its controls on the headless platform.</summary>
+[Collection(HomeDirectoryCollection.Name)]
 public sealed class AddKeyWindowUiTests : IDisposable
 {
     private static readonly string HomeVariable = OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME";

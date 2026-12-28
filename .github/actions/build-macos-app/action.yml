@@ -1,0 +1,50 @@
+name: 'Build macOS app bundle'
+description: >
+  Packages a self-contained .NET binary into an ad-hoc signed .app bundle and zips it.
+  Must run on macOS. The bundle is not notarized, because that requires an Apple Developer account.
+
+inputs:
+  binary-path:
+    description: 'Path to the compiled binary to package'
+    required: true
+  version:
+    description: 'Application version (no v-prefix)'
+    required: true
+  zip-name:
+    description: 'Filename of the zip archive to create'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Assemble, sign and zip the app bundle
+      shell: bash
+      env:
+        BINARY_PATH: ${{ inputs.binary-path }}
+        VERSION: ${{ inputs.version }}
+        ZIP_NAME: ${{ inputs.zip-name }}
+      run: |
+        set -euo pipefail
+
+        APP="OpenSSH GUI.app"
+        mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+        cp "$BINARY_PATH" "$APP/Contents/MacOS/OpenSSH_GUI"
+        chmod +x "$APP/Contents/MacOS/OpenSSH_GUI"
+        sed "s|@@VERSION@@|${VERSION}|g" macos/Info.plist > "$APP/Contents/Info.plist"
+        plutil -lint "$APP/Contents/Info.plist"
+
+        # The ico contains a 256 px image. sips scales it to the sizes iconutil expects.
+        sips -s format png images/openssh-gui.ico --out icon.png > /dev/null
+        mkdir -p openssh-gui.iconset
+        for SIZE in 16 32 128 256; do
+          sips -z "$SIZE" "$SIZE" icon.png --out "openssh-gui.iconset/icon_${SIZE}x${SIZE}.png" > /dev/null
+          DOUBLE=$((SIZE * 2))
+          sips -z "$DOUBLE" "$DOUBLE" icon.png --out "openssh-gui.iconset/icon_${SIZE}x${SIZE}@2x.png" > /dev/null
+        done
+        iconutil --convert icns openssh-gui.iconset --output "$APP/Contents/Resources/openssh-gui.icns"
+
+        codesign --force --sign - "$APP"
+        codesign --verify --strict --verbose=2 "$APP"
+
+        # ditto keeps the executable bit and the signature intact.
+        ditto -c -k --keepParent "$APP" "$ZIP_NAME"
