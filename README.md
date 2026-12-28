@@ -8,9 +8,21 @@
 ![WinGet Package Version](https://img.shields.io/winget/v/frequency403.OpenSSHGUI?style=plastic&logo=gitforwindows)
 
 
-A cross-platform desktop application for managing SSH keys, known hosts, and authorized keys — built with Avalonia UI, ReactiveUI, and .NET 10.
+**A free, open-source SSH key manager with a GUI for Windows, Linux and macOS.** Generate SSH keys, convert them between OpenSSH and PuTTY (`.ppk`), and edit `known_hosts` and `authorized_keys` without `ssh-keygen` or a text editor. No cloud, no telemetry.
 
-The goal of this project is to give users a modern, keyboard-friendly GUI for everything that usually requires `ssh-keygen` or hand-editing text files. It runs on **Windows**, **Linux**, and **macOS** and works entirely locally — no cloud, no telemetry.
+![OpenSSH GUI main window with a list of SSH keys](images/MainView.png)
+
+## Quick install
+
+| Platform | Command or download |
+|---|---|
+| **Windows** (winget) | `winget install frequency403.OpenSSHGUI` |
+| **Windows** (installer) | `OpenSSH-GUI-<version>-Setup.exe` from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest) |
+| **Arch Linux** (AUR) | `yay -S openssh-gui-bin` or `yay -S openssh-gui-git` |
+| **Linux** (AppImage) | `OpenSSH-GUI-x86_64.AppImage` from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest) |
+| **macOS** | See [Installation](#macos) |
+
+If OpenSSH GUI is useful to you, a star helps others find it. Questions and ideas are welcome in the [discussions](https://github.com/frequency403/OpenSSH-GUI/discussions).
 
 ---
 
@@ -142,7 +154,35 @@ The project is split into four assemblies:
 
 ## Installation
 
-No installer is required. Download the self-contained binary for your platform and run it directly.
+All downloads are self-contained, so no .NET runtime is required. They are on the [releases page](https://github.com/frequency403/OpenSSH-GUI/releases/latest). See [Quick install](#quick-install) for package managers.
+
+### Windows
+
+Install with winget or run the setup file. The setup file is not code-signed, so Windows SmartScreen may show a warning.
+
+### Linux
+
+```bash
+# AppImage
+chmod +x OpenSSH-GUI-x86_64.AppImage
+./OpenSSH-GUI-x86_64.AppImage
+
+# Plain binary
+chmod +x OpenSSH-GUI-linux-x64
+./OpenSSH-GUI-linux-x64
+```
+
+### macOS
+
+The release contains an Intel binary (`OpenSSH-GUI-osx-x64`). Apple Silicon Macs need Rosetta 2 to run it. The binary is not notarized, so macOS blocks it after the download until you remove the quarantine attribute:
+
+```bash
+chmod +x OpenSSH-GUI-osx-x64
+xattr -d com.apple.quarantine OpenSSH-GUI-osx-x64
+./OpenSSH-GUI-osx-x64
+```
+
+### Files created on first launch
 
 The application creates the following paths on first launch if they do not exist:
 
@@ -157,8 +197,8 @@ The application creates the following paths on first launch if they do not exist
 
 Application settings are stored as JSON at:
 
-- **Linux / macOS:** `~/.config/OpenSSH_GUI/OpenSSH_GUI.json`
-- **Windows:** `%APPDATA%\OpenSSH_GUI\OpenSSH_GUI.json`
+- **Linux / macOS:** `~/.config/OpenSSH_GUI/openssh_gui.json`
+- **Windows:** `%APPDATA%\OpenSSH_GUI\openssh_gui.json`
 
 The file is created automatically on first run. You can also edit it by hand — changes are picked up at runtime via `IOptionsMonitor`.
 

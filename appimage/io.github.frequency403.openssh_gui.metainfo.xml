@@ -10,26 +10,33 @@
 
     <description>
         <p>
-            An intuitive graphical interface for OpenSSH, designed for Windows, Linux, and Mac users. Built entirely in
-            C#, this open-source tool simplifies managing SSH connections, keys, and configurations.
+            OpenSSH GUI manages SSH keys and SSH files in one place, without ssh-keygen or a text editor. It works
+            locally, without a cloud service or telemetry.
         </p>
-        <p>
-            Whether you&apos;re a network administrator, developer, or a casual user, OpenSSH-GUI eliminates the
-            complexity of command-line SSH interactions while retaining the power of OpenSSH. Explore a streamlined
-            experience for secure remote access and system management.
-        </p>
-        <p>
-            Empower your workflow today with OpenSSH-GUI.
-        </p>
+        <ul>
+            <li>Generate RSA, ECDSA and ED25519 keys</li>
+            <li>Convert keys between OpenSSH and PuTTY formats</li>
+            <li>Change passphrases, rename and delete keys</li>
+            <li>Edit known_hosts and authorized_keys, locally and on a connected server</li>
+        </ul>
     </description>
+
+    <url type="homepage">https://github.com/frequency403/OpenSSH-GUI</url>
+    <url type="bugtracker">https://github.com/frequency403/OpenSSH-GUI/issues</url>
+    <url type="vcs-browser">https://github.com/frequency403/OpenSSH-GUI</url>
+
+    <developer id="io.github.frequency403">
+        <name>Oliver Schantz</name>
+    </developer>
+    <content_rating type="oars-1.1"/>
 
     <launchable type="desktop-id">io.github.frequency403.openssh_gui.desktop</launchable>
     <screenshots>
         <screenshot type="default">
-            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/master/images/NewMainUI.png</image>
+            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/master/images/MainView.png</image>
         </screenshot>
         <screenshot>
-            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/master/images/MainWindow.png</image>
+            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/master/images/AddKeyWindow.png</image>
         </screenshot>
     </screenshots>
 
