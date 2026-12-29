@@ -1,6 +1,6 @@
 name: opendesktop
 
-# Uploads the AppImage of a release to https://www.opendesktop.org/p/2336361/, which is also the entry in the KDE Store.
+# Uploads the AppImage and the .deb and .rpm packages of a release to https://www.opendesktop.org/p/2336361/, which is also the entry in the KDE Store.
 # Sets the version and takes the release notes as changelog. release.yml calls it.
 on:
   workflow_call:
