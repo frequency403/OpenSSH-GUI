@@ -34,7 +34,7 @@ namespace OpenSSH_GUI.SshConfig.Parsers;
 ///                 <description>Inline comments (<c># …</c>) on directive lines</description>
 ///             </item>
 ///             <item>
-///                 <description>Standalone comment lines and blank lines (preserved for round-trip)</description>
+///                 <description>Standalone comment lines and blank lines</description>
 ///             </item>
 ///         </list>
 ///     </para>
@@ -133,7 +133,6 @@ public static class SshConfigParser
         foreach (var rawLine in content.AsSpan().EnumerateLines())
         {
             lineNumber++;
-            var rawLineStr = rawLine.ToString();
             var trimmed = rawLine.TrimStart();
 
             if (trimmed.IsEmpty)
@@ -145,7 +144,7 @@ public static class SshConfigParser
             if (trimmed[0] == '#')
             {
                 AddToContext(
-                    new SshCommentLine(trimmed.ToString(), lineNumber, rawLineStr),
+                    new SshCommentLine(trimmed.ToString(), lineNumber),
                     globalItems, currentBlock);
                 continue;
             }
@@ -162,7 +161,6 @@ public static class SshConfigParser
                         IsHost = true,
                         HostPatterns = values,
                         LineNumber = lineNumber,
-                        RawHeaderText = rawLineStr,
                         HeaderComment = inlineComment
                     };
                     break;
@@ -174,7 +172,6 @@ public static class SshConfigParser
                         IsHost = false,
                         MatchCriteria = ParseMatchCriteria(values, lineNumber, filePath),
                         LineNumber = lineNumber,
-                        RawHeaderText = rawLineStr,
                         HeaderComment = inlineComment
                     };
                     break;
@@ -198,12 +195,8 @@ public static class SshConfigParser
                     break;
 
                 default:
-                    if (options.ThrowOnUnknownKey && !SshKnownKeys.IsKnownKey(normalizedKey))
-                        throw new SshConfigParseException(
-                            $"Unknown keyword '{key}'.", lineNumber, 1, filePath);
-
                     AddToContext(
-                        new SshConfigEntry(normalizedKey, values, inlineComment, lineNumber, rawLineStr),
+                        new SshConfigEntry(normalizedKey, values, inlineComment, lineNumber),
                         globalItems, currentBlock);
                     break;
             }
@@ -505,12 +498,11 @@ public static class SshConfigParser
         public ImmutableArray<string> HostPatterns { get; init; } = [];
         public ImmutableArray<SshMatchCriterion> MatchCriteria { get; init; } = [];
         public required int LineNumber { get; init; }
-        public required string RawHeaderText { get; init; }
         public string? HeaderComment { get; init; }
         public ImmutableArray<SshLineItem>.Builder Items { get; } = ImmutableArray.CreateBuilder<SshLineItem>();
 
         public SshBlock Build() => IsHost
-            ? new SshHostBlock(HostPatterns, Items.ToImmutable(), LineNumber, RawHeaderText, HeaderComment)
-            : new SshMatchBlock(MatchCriteria, Items.ToImmutable(), LineNumber, RawHeaderText, HeaderComment);
+            ? new SshHostBlock(HostPatterns, Items.ToImmutable(), LineNumber, HeaderComment)
+            : new SshMatchBlock(MatchCriteria, Items.ToImmutable(), LineNumber, HeaderComment);
     }
 }

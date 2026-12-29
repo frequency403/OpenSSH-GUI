@@ -18,8 +18,8 @@ OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH
 | `OpenSSH_GUI/` | The Avalonia app: `Program.cs` (host and bootstrap), `App.axaml(.cs)`, `Views/`, `ViewModels/`, `Services/` (e.g. `HostKeyTrustPrompt`, `ErrorReportPrompt`), `Converters/`, `Extensions/DependencyInjectionExtensions.cs` (app service registrations), `Logging/Enricher/`, `Resources/{Controls,Styles}`, resx strings |
 | `OpenSSH_GUI.Core/` | Domain and services: keys (`Lib/Keys`), host keys and TOFU (`Lib/HostKeys`, `Services/KnownHostKeyStore.cs`, `Services/ServerConnectionService.cs`), `known_hosts`/`authorized_keys` models, `ServerConnection` (SSH.NET + SFTP), configuration, MVVM base classes (`MVVM/`, `Resources/Wrapper/WindowBase.cs`), DI helpers (`Extensions/DependencyInjectionExtensions.cs`) |
 | `OpenSSH_GUI.Dialogs/` | Modal dialogs: `IMessageBoxProvider`/`MessageBoxProvider`, `MessageBoxDialog`, `SecureInputDialog`, `ValidatedInputDialog`, `ErrorReportDialog`. Plain Avalonia windows, no ViewModels, no ReactiveUI |
-| `OpenSSH_GUI.SshConfig/` | Pure library, no Avalonia dependency: `ssh_config(5)` parser and serializer (with `Include`), `SshWildcardMatcher`, `SshTokenExpander`, `SshConfigFileService`, and the `AddSshConfig(...)` configuration provider |
-| `OpenSSH_GUI.Tests/` | xUnit v3 tests for Core and SshConfig, plus a trivial headless smoke test |
+| `OpenSSH_GUI.SshConfig/` | Reads and edits `ssh_config(5)` for the app, no Avalonia dependency: parser (with `Include`), `SshConfigTextEditor`, `SshWildcardMatcher`, and the `AddSshConfig(...)` configuration provider. It is not a library for others, so it only holds what the app calls |
+| `OpenSSH_GUI.Tests/` | xUnit v3 tests for Core, SshConfig, the dialogs and most windows |
 
 Reference graph: App → Core → (Dialogs, SshConfig). Tests reference all four.
 
@@ -139,7 +139,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 - **Async:** pass `CancellationToken` through; use `IAsyncEnumerable` with `[EnumeratorCancellation]`. `ValueTask` is used in `SshKeyManager`, the generator, `InitializeAsync` and `ResolveViewAsync`; dialog (`IMessageBoxProvider`), config (`IMutableConfiguration<T>`), trust-prompt (`IHostKeyTrustPrompt`) interfaces and `BooleanSubmitAsync` use `Task`. Match the signature of the interface you implement.
 - **Code style** follows `OpenSSH_GUI.sln.DotSettings` (no `.editorconfig`): expression bodies where possible; `string.Empty` instead of `""`; no `this.`; remove redundant parentheses; joined attribute lists (`[A, B]`); wrap limit 182; object and collection initializers always chopped.
 - **Documentation:** `OpenSSH_GUI.SshConfig` sets `GenerateDocumentationFile=true`, so missing public XML docs are flagged there. Dialogs carries XML docs by convention only. Keep both documented.
-- **SshConfig:** document-model types (`SshConfigDocument`, `SshBlock` and subtypes, `SshLineItem` and subtypes, `SshHostSettings`, `SshMatchCriterion`) are immutable records using `ImmutableArray`, with static `Create` factories on the concrete block and line types. `SshConfiguration` is a mutable bindable class (`Global`, `Hosts`, `Blocks` as `List<>`). Option records (`SshConfigParserOptions`, `SshSerializerOptions`) have `Default` presets. Lookup tables use `FrozenSet`/`FrozenDictionary`. The parser resolves `Include` and drops the line, so never save a parsed user config: `SshConfigTextEditor` edits the text instead and `ITextConfigFileService` writes it. Parser, serializer, text editor, wildcard matcher, token expander and `SshConfigFileService` are static and not in DI.
+- **SshConfig:** document-model types (`SshConfigDocument`, `SshBlock` and subtypes, `SshLineItem` and subtypes, `SshHostSettings`, `SshMatchCriterion`) are immutable records using `ImmutableArray`. `SshConfiguration` is a mutable bindable class (`Global`, `Hosts`, `Blocks` as `List<>`). `SshConfigParserOptions` has a `Default` preset. Lookup tables use `FrozenSet`/`FrozenDictionary`. The parser resolves `Include` and drops the line, so never save a parsed user config: `SshConfigTextEditor` edits the text instead and `ITextConfigFileService` writes it. Parser, text editor and wildcard matcher are static and not in DI.
 
 ## Security-sensitive areas and invariants (do not break)
 
@@ -155,7 +155,7 @@ Changes here need tests and careful review.
    - Keep `HostKeyInfo.GetKnownHostsName` canonicalization (lowercase host, `[host]:port` when port ≠ 22), matching OpenSSH.
 2. **Local file permissions** (`Services/KeyFileWriterService.cs`, `KnownHostKeyStore`, `KnownHostsFile`, `Services/Hosted/FileSystemAnalyzer.cs`, `SshConfigFilesExtension.ValidateDirectories`):
    - Private keys: `FileMode.CreateNew` (or `Create` only when overwrite is explicit), `FileShare.None`, `0600` on Unix applied on **both** create and overwrite.
-   - Never write key material with `File.WriteAllText` or similar. `SshConfigSerializer` writes with `File.WriteAllText(Async)` (umask-default mode, no atomic replace); never use it for key files.
+   - Never write key material with `File.WriteAllText` or similar.
    - New files in `~/.ssh` get `0600`, the directory `0700`. Existing file modes are never changed.
    - At startup `FileSystemAnalyzer` creates missing `authorized_keys`, `known_hosts` and `config`, never `sshd_config`.
    - `KnownHostsFile` and `AuthorizedKeysFile` are parsed for display only. To save, `ApplyTo` changes the current text of the file, so comments, markers, options and unknown lines survive. Never write these files from the parsed objects.
@@ -179,8 +179,13 @@ Changes here need tests and careful review.
 ## Testing guidelines
 
 - **Location:** `OpenSSH_GUI.Tests/`, folders mirror the source (`Core/Extensions`, `Core/Lib/Keys`, `Core/MVVM`, `Core/Services`, `SshConfig/`, `ViewModels/`). Namespaces like `OpenSSH_GUI.Tests.Core.Services`. Note: `Core/Extensions/ServiceCollectionExtensionsTests.cs` holds class `DependencyInjectionExtensionsTests`.
-- **Preferred conventions for new tests:** classes `<TypeUnderTest>Tests`, `public sealed class`; methods `Method_Scenario_ExpectedResult`. Existing tests mostly use plain `public class` (only `KeyFileWriterServiceTests`, `KnownHostKeyStoreTests`, `SshKeyManagerPasswordTests` are sealed) and some `X_Tests` method names.
-- **Attributes:** `[AvaloniaFact]` / `[AvaloniaTheory]` (`OpenSSH_GUI.Tests.Headless`) run the test on the dispatcher. They are required for anything touching Avalonia or ReactiveUI schedulers; existing tests use them even for pure logic. Plain `[Fact]`/`[Theory]` are fine for pure logic (as in `KeyFileWriterServiceTests`, `KnownHostKeyStoreTests`). Data via `[InlineData]`; `[AvaloniaTheory]` only supports serializable data.
+- **Purpose:** a test must be able to fail because of a mistake that a user would notice.
+  - Test behavior that the app uses, on a general level. Do not restate a declaration: no tests for property assignment, record equality, constructors, enum values or a copied `switch`, and none for methods of .NET or a package.
+  - Code that only tests call is removed together with its tests.
+  - Compare with exact values, for keys with the output of `ssh-keygen`. `ShouldNotBeEmpty` alone proves nothing, and neither does an expected value computed like the code under test.
+  - No fixed delays and no limits on elapsed time. Wait for the condition, with a generous upper limit. Find controls by `Name`, not by their position. Write only to a temporary directory.
+- **Preferred conventions for new tests:** classes `<TypeUnderTest>Tests`, `public sealed class`; methods `Method_Scenario_ExpectedResult`. Some older classes are not sealed.
+- **Attributes:** `[AvaloniaFact]` / `[AvaloniaTheory]` (`OpenSSH_GUI.Tests.Headless`) run the test on the dispatcher. They are required for anything touching Avalonia or ReactiveUI schedulers. Use plain `[Fact]`/`[Theory]` for pure logic. Data via `[InlineData]`; `[AvaloniaTheory]` only supports serializable data.
 - **Headless bootstrap:** `OpenSSH_GUI.Tests/App.axaml.cs` (`[assembly: AvaloniaTestApplication(typeof(TestAppBuilder))]`, `UseReactiveUI` + `UseHeadless`). `AvaloniaTestIsolation(PerAssembly)` is required because `AvaloniaScheduler.Instance` keeps the first dispatcher. `ReactiveUiInitFixture.cs` starts it before the first test, so tests without a window also find ReactiveUI initialized.
 - **Assertions:** Shouldly (`ShouldBe`, `Should.ThrowAsync`); mocks with NSubstitute; loggers via `NullLogger<T>.Instance`.
 - **File system:** use `Directory.CreateTempSubdirectory(...)` and delete it in `Dispose()`. Never touch the real `~/.ssh`; `KnownHostKeyStore` has a `(logger, path)` constructor for tests.
@@ -189,8 +194,8 @@ Changes here need tests and careful review.
 - **Fixtures:** `OpenSSH_GUI.Tests/Assets/Testfiles/`, embedded as `OpenSSH_GUI.Tests.Assets.Testfiles.<file>`.
 - **Real keys:** generate with SshNet.Keygen (`SshKey.Generate`); see `BasicSshKeyFileInformationTests`, `SshKeyManagerPasswordTests`.
 - **Cross-platform:** CI runs tests on Ubuntu, Windows and macOS; tests must pass on all three.
-- **Real programs:** `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests` start `sshd` as the current user with a temporary directory. They are skipped where the program is missing.
-- **Coverage gaps:** no tests for the main, settings and key details windows (`ViewModels/_SmokeTests.cs` is only a clipboard round-trip on a bare `Window`). Add tests when you change these areas.
+- **Real programs:** `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests` start `sshd` as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
+- **Coverage gaps:** no tests for the main, settings and key details windows. Add tests when you change these areas.
 
 ## Branches, versioning, commits and PRs
 

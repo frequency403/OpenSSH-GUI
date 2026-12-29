@@ -147,8 +147,9 @@ public sealed class KnownHostKeyStoreTests : IDisposable
     [Fact]
     public void HostKeyInfo_FingerprintMatchesOpenSshNotation()
     {
-        var expected = "SHA256:" + Convert.ToBase64String(SHA256.HashData(Ed25519Key)).TrimEnd('=');
+        // ssh-keygen -lf for this key
+        var key = Convert.FromBase64String("AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl");
 
-        new HostKeyInfo("example.com", 22, Ed25519Key).FingerprintSha256.ShouldBe(expected);
+        new HostKeyInfo("github.com", 22, key).FingerprintSha256.ShouldBe("SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU");
     }
 }

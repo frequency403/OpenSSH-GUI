@@ -8,38 +8,19 @@ namespace OpenSSH_GUI.SshConfig.Models;
 /// </summary>
 public abstract record SshLineItem
 {
-    private protected SshLineItem(int lineNumber, string rawText)
-    {
-        LineNumber = lineNumber;
-        RawText = rawText;
-    }
+    private protected SshLineItem(int lineNumber) => LineNumber = lineNumber;
 
-    /// <summary>Gets the 1-based line number in the originating source file, or <c>0</c> for programmatically created items.</summary>
+    /// <summary>Gets the 1-based line number in the originating source file.</summary>
     public int LineNumber { get; init; }
-
-    /// <summary>
-    ///     Gets the original, unmodified text of the line (without the line terminator).
-    ///     <para>
-    ///         When this is <see cref="string.Empty" />, the serializer regenerates the line from structured data
-    ///         regardless of the current <c>RoundTrip</c> setting.
-    ///         To force regeneration of a modified entry during round-trip serialization,
-    ///         use <see langword="with" /> <c>{ RawText = string.Empty }</c>.
-    ///     </para>
-    /// </summary>
-    public string RawText { get; init; }
 }
 
 /// <summary>
-///     Represents a blank line, preserved so that round-trip serialization can reproduce
-///     the original whitespace layout of the configuration file.
+///     Represents a blank line.
 /// </summary>
 public sealed record SshBlankLine : SshLineItem
 {
     /// <param name="lineNumber">1-based source line number.</param>
-    public SshBlankLine(int lineNumber) : base(lineNumber, string.Empty) { }
-
-    /// <summary>Creates a blank line not associated with any source position.</summary>
-    public static SshBlankLine Create() => new(0);
+    public SshBlankLine(int lineNumber) : base(lineNumber) { }
 }
 
 /// <summary>
@@ -49,26 +30,14 @@ public sealed record SshCommentLine : SshLineItem
 {
     /// <param name="comment">Comment text (must begin with <c>#</c>).</param>
     /// <param name="lineNumber">1-based source line number.</param>
-    /// <param name="rawText">Original line text.</param>
-    public SshCommentLine(string comment, int lineNumber, string rawText)
-        : base(lineNumber, rawText) => Comment = comment;
+    public SshCommentLine(string comment, int lineNumber)
+        : base(lineNumber) => Comment = comment;
 
     /// <summary>
     ///     Gets the full comment text, including the leading <c>#</c> character
     ///     and any original indentation that was part of the raw line.
     /// </summary>
     public string Comment { get; }
-
-    /// <summary>
-    ///     Creates a new <see cref="SshCommentLine" /> not associated with any source position,
-    ///     suitable for programmatic document construction.
-    /// </summary>
-    /// <param name="text">Comment text. A leading <c># </c> is prepended if absent.</param>
-    public static SshCommentLine Create(string text)
-    {
-        var comment = text.StartsWith('#') ? text : $"# {text}";
-        return new SshCommentLine(comment, 0, string.Empty);
-    }
 }
 
 /// <summary>
@@ -93,14 +62,12 @@ public sealed record SshConfigEntry : SshLineItem
     /// <param name="values">Parsed value tokens.</param>
     /// <param name="inlineComment">Optional trailing comment (including <c>#</c>).</param>
     /// <param name="lineNumber">1-based source line number.</param>
-    /// <param name="rawText">Original line text.</param>
     public SshConfigEntry(
         string key,
         ImmutableArray<string> values,
         string? inlineComment,
-        int lineNumber,
-        string rawText)
-        : base(lineNumber, rawText)
+        int lineNumber)
+        : base(lineNumber)
     {
         Key = key;
         Values = values;
@@ -128,13 +95,4 @@ public sealed record SshConfigEntry : SshLineItem
     ///     or <see langword="null" /> if <see cref="Values" /> is empty.
     /// </summary>
     public string? Value => Values.IsDefaultOrEmpty ? null : Values[0];
-
-    /// <summary>
-    ///     Creates a new <see cref="SshConfigEntry" /> with no source location,
-    ///     suitable for programmatic document construction.
-    ///     The key is automatically normalised via <see cref="SshKnownKeys.Normalize" />.
-    /// </summary>
-    /// <param name="key">Configuration keyword (case-insensitive).</param>
-    /// <param name="values">One or more value tokens.</param>
-    public static SshConfigEntry Create(string key, params string[] values) => new(SshKnownKeys.Normalize(key), [..values], null, 0, string.Empty);
 }

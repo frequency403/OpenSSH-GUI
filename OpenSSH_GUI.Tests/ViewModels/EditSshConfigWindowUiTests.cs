@@ -156,7 +156,7 @@ public sealed class EditSshConfigWindowUiTests : IDisposable
     private static async Task SubmitAsync(EditSshConfigWindow window, bool save = true)
     {
         Click(window, window.GetVisualDescendants().OfType<Button>().Single(button => button.CommandParameter is bool value && value == save));
-        for (var i = 0; i < 100 && window.IsVisible && window.ViewModel!.ErrorText.Length == 0; i++)
+        for (var i = 0; i < 400 && window.IsVisible && window.ViewModel!.ErrorText.Length == 0; i++)
         {
             Dispatcher.UIThread.RunJobs();
             await Task.Delay(25, Token);

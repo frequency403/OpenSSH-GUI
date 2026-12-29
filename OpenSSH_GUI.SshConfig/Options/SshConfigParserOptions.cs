@@ -34,14 +34,6 @@ public sealed record SshConfigParserOptions
     public bool ExpandTilde { get; init; } = true;
 
     /// <summary>
-    ///     Gets a value indicating whether encountering an unrecognised keyword causes a
-    ///     <see cref="SshConfigParseException" /> to be thrown.
-    ///     When <see langword="false" />, unknown keywords are silently accepted and stored verbatim.
-    ///     Defaults to <see langword="false" />.
-    /// </summary>
-    public bool ThrowOnUnknownKey { get; init; }
-
-    /// <summary>
     ///     Optional callback invoked when an included file cannot be read due to
     ///     insufficient permissions or an I/O error. Receives the file path and the
     ///     causing exception. When <see langword="null" />, inaccessible files are
@@ -51,12 +43,4 @@ public sealed record SshConfigParserOptions
 
     /// <summary>Gets the default options instance.</summary>
     public static SshConfigParserOptions Default { get; } = new();
-
-    /// <summary>
-    ///     Gets a strict options instance that throws on any unrecognised keyword.
-    /// </summary>
-    public static SshConfigParserOptions Strict { get; } = new()
-    {
-        ThrowOnUnknownKey = true
-    };
 }

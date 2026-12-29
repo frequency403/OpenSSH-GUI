@@ -23,7 +23,7 @@
                            Foreground="{DynamicResource DangerBrush}" FontSize="12" />
             </controls:HeaderedItem.SideHeader>
             <UniformGrid Columns="0" ColumnSpacing="10" Rows="1">
-                <ComboBox IsEditable="False"
+                <ComboBox Name="LookupPathComboBox" IsEditable="False"
                           HorizontalAlignment="Stretch"
                           FontSize="{Binding ComboBoxFontSize}"
                           ItemsSource="{Binding ApplicationConfiguration.LookupPaths}"

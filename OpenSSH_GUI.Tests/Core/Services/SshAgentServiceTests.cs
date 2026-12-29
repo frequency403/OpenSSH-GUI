@@ -136,7 +136,8 @@ public sealed class SshAgentServiceTests : IDisposable
         }
 
         _agent = Process.Start(new ProcessStartInfo("ssh-agent", ["-D", "-a", SocketPath]) { RedirectStandardOutput = true })!;
-        for (var i = 0; i < 100 && !File.Exists(SocketPath); i++) await Task.Delay(50, Token);
+        for (var i = 0; i < 200 && !File.Exists(SocketPath); i++) await Task.Delay(50, Token);
+        File.Exists(SocketPath).ShouldBeTrue("ssh-agent did not start.");
         return new SshAgentService(NullLogger<SshAgentService>.Instance, SocketPath);
     }
 }

@@ -23,13 +23,13 @@ public sealed class SshKeyManagerPasswordTests : IDisposable
 
     public void Dispose() { Directory.Delete(_directory, true); }
 
-    private static SshKeyManager CreateManager()
+    private static SshKeyManager CreateManager(IDirectoryCrawler? crawler = null)
     {
         var backupService = Substitute.For<IKeyFileBackupService>();
         backupService.BackupFiles(Arg.Any<FileInfo[]>()).Returns([]);
         return new SshKeyManager(
             NullLogger<SshKeyManager>.Instance,
-            Substitute.For<IDirectoryCrawler>(),
+            crawler ?? Substitute.For<IDirectoryCrawler>(),
             Substitute.For<ISshKeyFactory>(),
             Substitute.For<ISshKeyGenerator>(),
             new KeyFileWriterService(NullLogger<KeyFileWriterService>.Instance),
@@ -50,6 +50,18 @@ public sealed class SshKeyManagerPasswordTests : IDisposable
         else
             key.Load(SshKeyFileSource.FromDisk(path), Encoding.UTF8.GetBytes(passphrase));
         return key;
+    }
+
+    [AvaloniaFact]
+    public async Task RerunSearchAsync_WhileASearchIsRunning_FailsInsteadOfWaiting()
+    {
+        var crawler = Substitute.For<IDirectoryCrawler>();
+        crawler.IsSearching.Returns(true);
+        using var manager = CreateManager(crawler);
+
+        (await manager.RerunSearchAsync(TestContext.Current.CancellationToken)).IsFailure.ShouldBeTrue();
+
+        crawler.DidNotReceive().GetPossibleKeyFilesOnDiskAsyncEnumerable(Arg.Any<CancellationToken>());
     }
 
     [AvaloniaTheory]

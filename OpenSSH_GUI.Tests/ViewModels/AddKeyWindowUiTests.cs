@@ -151,7 +151,7 @@ public sealed class AddKeyWindowUiTests : IDisposable
         // Set explicitly, so this test only covers the target directory and not the initial configuration.
         window.ViewModel!.ApplicationConfiguration = CreateConfiguration(SshDirectory, OtherDirectory);
         Dispatcher.UIThread.RunJobs();
-        window.GetVisualDescendants().OfType<ComboBox>().First().SelectedItem = OtherDirectory;
+        window.FindControl<ComboBox>("LookupPathComboBox")!.SelectedItem = OtherDirectory;
         SetFileName(window, "id_ui_path");
 
         await SubmitAsync(window);
@@ -177,7 +177,7 @@ public sealed class AddKeyWindowUiTests : IDisposable
     {
         var window = await ShowAsync();
 
-        var paths = window.GetVisualDescendants().OfType<ComboBox>().First().ItemsSource!.Cast<string>();
+        var paths = window.FindControl<ComboBox>("LookupPathComboBox")!.ItemsSource!.Cast<string>();
 
         paths.ShouldBe([SshDirectory, OtherDirectory]);
     }

@@ -36,7 +36,7 @@ public sealed class SecureInputDialogTests
         dialog.KeyTextInput("a");
 
         Press(dialog, PhysicalKey.V, RawInputModifiers.Control);
-        await SettleAsync();
+        await WaitForLengthAsync(input, 26);
 
         input.Text.ShouldBe(new string('●', 26));
         (await ConfirmAsync(dialog, result)).ShouldBe("afrom the password manager");
@@ -45,11 +45,11 @@ public sealed class SecureInputDialogTests
     [AvaloniaFact]
     public async Task Pasted_WithLineBreak_IgnoresIt()
     {
-        var (dialog, _, result) = Show();
+        var (dialog, input, result) = Show();
         await dialog.Clipboard!.SetTextAsync("secret\r\n");
 
         Press(dialog, PhysicalKey.V, RawInputModifiers.Control);
-        await SettleAsync();
+        await WaitForLengthAsync(input, 6);
 
         (await ConfirmAsync(dialog, result)).ShouldBe("secret");
     }
@@ -147,13 +147,16 @@ public sealed class SecureInputDialogTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static async Task SettleAsync()
+    /// <summary>The text box reads the clipboard asynchronously.</summary>
+    private static async Task WaitForLengthAsync(TextBox input, int length)
     {
-        for (var i = 0; i < 5; i++)
+        for (var i = 0; i < 500 && input.Text?.Length != length; i++)
         {
             await Task.Delay(10, Token);
             Dispatcher.UIThread.RunJobs();
         }
+
+        input.Text?.Length.ShouldBe(length);
     }
 
     private static async Task<string> ConfirmAsync(Window dialog, Task<SecureInputResult?> result)

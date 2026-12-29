@@ -1,10 +1,9 @@
-using System.Collections.Immutable;
 using OpenSSH_GUI.SshConfig.Models;
 
 namespace OpenSSH_GUI.SshConfig.Extensions;
 
 /// <summary>
-///     Extension methods for <see cref="SshHostBlock" /> to convert to and from <see cref="SshHostSettings" />.
+///     Reads <see cref="SshHostSettings" /> from the blocks and entries of a parsed configuration.
 /// </summary>
 public static class SshHostBlockExtensions
 {
@@ -74,125 +73,5 @@ public static class SshHostBlockExtensions
             localForwards.ToArray(),
             otherEntries.ToArray()
         );
-    }
-
-    /// <summary>
-    ///     Creates a new <see cref="SshHostBlock" /> by applying the provided <paramref name="settings" />
-    ///     to the existing block, replacing any existing mapped entries.
-    /// </summary>
-    /// <param name="block">The original block.</param>
-    /// <param name="settings">The new settings to apply.</param>
-    /// <returns>A new <see cref="SshHostBlock" /> with the updated settings.</returns>
-    public static SshHostBlock WithSettings(this SshHostBlock block, SshHostSettings settings)
-    {
-        var newItems = ImmutableArray.CreateBuilder<SshLineItem>();
-
-        // We want to preserve the order and non-entry items (comments, blanks)
-        // But we also want to replace existing entries that are now in settings.
-
-        var handledKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "HostName",
-            "User",
-            "Port",
-            "IdentityFile",
-            "ProxyJump",
-            "LocalForward"
-        };
-
-        var addedHostName = settings.HostName == null;
-        var addedUser = settings.User == null;
-        var addedPort = settings.Port == null;
-        var addedProxyJump = settings.ProxyJump == null;
-        var addedIdentityFiles = settings.IdentityFiles == null || settings.IdentityFiles.Length == 0;
-        var addedLocalForwards = settings.LocalForwards == null || settings.LocalForwards.Length == 0;
-
-        foreach (var item in block.Items)
-            if (item is SshConfigEntry entry && handledKeys.Contains(entry.Key))
-                switch (entry.Key.ToLowerInvariant())
-                {
-                    case "hostname":
-                        if (!addedHostName)
-                        {
-                            newItems.Add(SshConfigEntry.Create("HostName", settings.HostName!));
-                            addedHostName = true;
-                        }
-
-                        break;
-                    case "user":
-                        if (!addedUser)
-                        {
-                            newItems.Add(SshConfigEntry.Create("User", settings.User!));
-                            addedUser = true;
-                        }
-
-                        break;
-                    case "port":
-                        if (!addedPort)
-                        {
-                            newItems.Add(SshConfigEntry.Create("Port", settings.Port.ToString()!));
-                            addedPort = true;
-                        }
-
-                        break;
-                    case "identityfile":
-                        if (!addedIdentityFiles && settings.IdentityFiles != null)
-                        {
-                            foreach (var id in settings.IdentityFiles)
-                                newItems.Add(SshConfigEntry.Create("IdentityFile", id));
-                            addedIdentityFiles = true;
-                        }
-
-                        break;
-                    case "proxyjump":
-                        if (!addedProxyJump)
-                        {
-                            newItems.Add(SshConfigEntry.Create("ProxyJump", settings.ProxyJump!));
-                            addedProxyJump = true;
-                        }
-
-                        break;
-                    case "localforward":
-                        if (!addedLocalForwards && settings.LocalForwards != null)
-                        {
-                            foreach (var lf in settings.LocalForwards)
-                                newItems.Add(SshConfigEntry.Create("LocalForward", lf.Split(' ')));
-                            addedLocalForwards = true;
-                        }
-
-                        break;
-                }
-            else if (item is SshConfigEntry otherEntry && settings.OtherEntries is { Length: > 0 } &&
-                     settings.OtherEntries.Contains(otherEntry) || item is not SshConfigEntry)
-                newItems.Add(item);
-
-        // Add any settings that weren't in the original block
-        if (!addedHostName) newItems.Add(SshConfigEntry.Create("HostName", settings.HostName!));
-        if (!addedUser) newItems.Add(SshConfigEntry.Create("User", settings.User!));
-        if (!addedPort) newItems.Add(SshConfigEntry.Create("Port", settings.Port.ToString()!));
-        if (!addedProxyJump) newItems.Add(SshConfigEntry.Create("ProxyJump", settings.ProxyJump!));
-        if (!addedIdentityFiles && settings.IdentityFiles != null)
-            foreach (var id in settings.IdentityFiles)
-                newItems.Add(SshConfigEntry.Create("IdentityFile", id));
-        if (!addedLocalForwards && settings.LocalForwards != null)
-            foreach (var lf in settings.LocalForwards)
-                newItems.Add(SshConfigEntry.Create("LocalForward", lf.Split(' ')));
-
-        // Add new other entries that weren't there
-        if (settings.OtherEntries is not { Length: > 0 })
-            return block with
-            {
-                Items = newItems.ToImmutable(),
-                RawHeaderText = string.Empty
-            };
-        foreach (var oe in settings.OtherEntries)
-            if (!newItems.Contains(oe))
-                newItems.Add(oe);
-
-        return block with
-        {
-            Items = newItems.ToImmutable(),
-            RawHeaderText = string.Empty
-        };
     }
 }
