@@ -223,7 +223,8 @@ jobs:
       - name: Install, upgrade and uninstall
         run: dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter-trait "Category=Package"
 
-  # Not part of the release. The Microsoft Store signs the package, so the certificate here is only for the test.
+  # Not part of the GitHub release, release.yml submits it to the Store.
+  # The Microsoft Store signs the package, so the certificate here is only for the test.
   store:
     name: Microsoft Store package
     runs-on: windows-latest

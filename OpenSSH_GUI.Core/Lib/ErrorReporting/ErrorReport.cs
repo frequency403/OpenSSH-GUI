@@ -37,13 +37,13 @@ public sealed class ErrorReport
     /// <returns>The address, and whether the stack trace was shortened to keep it below <see cref="MaximumUrlLength" />.</returns>
     public (Uri Uri, bool IsShortened) GetIssueUri(string sourceUrl)
     {
-        // The names are the ids of the fields in .github/ISSUE_TEMPLATE/bug-report.yml.
+        // The names are the ids of the fields in .github/ISSUE_TEMPLATE/bug-report.yml. GitHub ignores dropdowns here.
         var url = $"{sourceUrl}/issues/new?template=bug-report.yml" +
                   $"&version={Uri.EscapeDataString(_environment.ApplicationVersion)}" +
                   $"&platform={Uri.EscapeDataString(_environment.Platform)}" +
                   $"&os_version={Uri.EscapeDataString($"{_environment.OperatingSystemVersion}, {_environment.Architecture}")}";
-        if (GetInstallationOption(_environment.Installation) is { } option)
-            url += $"&installation_method={Uri.EscapeDataString(option)}";
+        if (GetInstallationName(_environment.Installation) is { } installation)
+            url += $"&installation_method={Uri.EscapeDataString(installation)}";
         url += "&logs=";
 
         var available = MaximumUrlLength - url.Length;
@@ -83,13 +83,12 @@ public sealed class ErrorReport
         return result;
     }
 
-    /// <summary>Returns the option of the field "installation_method" in bug-report.yml.</summary>
-    private static string? GetInstallationOption(InstallationType installation) => installation switch
+    private static string? GetInstallationName(InstallationType installation) => installation switch
     {
         InstallationType.MicrosoftStore => "Microsoft Store",
         InstallationType.AppImage => "AppImage",
-        InstallationType.Aur => "AUR (Arch Linux)",
-        // The setup file can come from winget or from the release page.
+        InstallationType.Aur => "AUR",
+        InstallationType.WindowsSetup => "Windows setup or winget",
         _ => null
     };
 
@@ -99,8 +98,8 @@ public sealed class ErrorReport
         builder.Append("Version: ").Append(_environment.ApplicationVersion).Append('\n');
         builder.Append("Operating system: ").Append(_environment.OperatingSystemVersion).Append('\n');
         builder.Append("Architecture: ").Append(_environment.Architecture);
-        if (_environment.Installation is not InstallationType.Unknown)
-            builder.Append("\nInstallation: ").Append(GetInstallationOption(_environment.Installation) ?? "Windows setup or winget");
+        if (GetInstallationName(_environment.Installation) is { } installation)
+            builder.Append("\nInstallation: ").Append(installation);
 
         for (var i = 0; i < _exceptions.Count; i++)
         {

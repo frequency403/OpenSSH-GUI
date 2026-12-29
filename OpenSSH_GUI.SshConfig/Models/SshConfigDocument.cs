@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using OpenSSH_GUI.SshConfig.Editing;
 using OpenSSH_GUI.SshConfig.Parsers;
 
 namespace OpenSSH_GUI.SshConfig.Models;
@@ -14,8 +15,8 @@ namespace OpenSSH_GUI.SshConfig.Models;
 ///     </para>
 ///     <para>
 ///         All <c>Include</c> directives are resolved during parsing; the resulting document is flat
-///         and contains no references to external files.  Round-trip serialization therefore cannot
-///         reproduce the original <c>Include</c> lines.
+///         and contains no references to external files.  To change a configuration file, edit its text
+///         with <see cref="SshConfigTextEditor" />.
 ///     </para>
 ///     <para>
 ///         OpenSSH evaluates blocks top-to-bottom and the first match wins; the order of

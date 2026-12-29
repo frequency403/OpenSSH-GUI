@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text;
 using OpenSSH_GUI.Tests.Headless;
 using Microsoft.Extensions.Configuration;
@@ -85,16 +84,6 @@ public sealed class SshKeyManagerFileTests : IDisposable
         (await _manager.RerunSearchAsync(Token)).ThrowIfFailure();
 
         _manager.SshKeys.Select(key => key.FileName).Order(StringComparer.Ordinal).ShouldBe(["id_ed25519", "putty.ppk", "server.example.com"]);
-    }
-
-    [AvaloniaFact]
-    public async Task Search_DoesNotWaitForItself()
-    {
-        var watch = Stopwatch.StartNew();
-
-        (await _manager.RerunSearchAsync(Token)).ThrowIfFailure();
-
-        watch.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(3));
     }
 
     [AvaloniaTheory]

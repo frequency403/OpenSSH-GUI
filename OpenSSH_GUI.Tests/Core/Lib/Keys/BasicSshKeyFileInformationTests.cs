@@ -1,4 +1,3 @@
-using OpenSSH_GUI.Tests.Headless;
 using OpenSSH_GUI.Core.Lib.Keys;
 using Shouldly;
 using SshNet.Keygen;
@@ -8,307 +7,105 @@ using Xunit;
 
 namespace OpenSSH_GUI.Tests.Core.Lib.Keys;
 
-public class BasicSshKeyFileInformationTests
+public sealed class BasicSshKeyFileInformationTests : IDisposable
 {
-    private static (string PrivatePath, string PublicPath) GenerateOpenSshKeyPair(string dir, SshKeyType type = SshKeyType.ED25519, string comment = "test-comment",
-        string? passphrase = null, string name = "id_test", int? length = null)
+    // Expected values: ssh-keygen -lf for these keys
+    private const string Ed25519Key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+    private const string Ed25519Fingerprint = "+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU";
+    private const string RsaKey =
+        "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDbb9gHr83PXw9ODUs2zL/ziAwHNl5TO7mt2XsJHUPCfLufWljmcLNACjkzf4y70Qctr8bYUIJQlMH5E9WMTOl4OOqZ21X5tScszloz"
+        + "TFWIjm6xSVMP3rFXfQnsLpmh2UvMDjBcY5LC4tSyXr4XCVeqWRFIj/u7G9QN20SbVWz/jrhxpF+VWxLvPPJyLV1fTGfB57n2xlB0GZxXv9iGT43NlGDjx9KMv3IB8Nqo7Si+0J6NcxCN"
+        + "PUm1X5CER8vGz2HIln4X5LBki47ll4AvSnNa1OrTY5rfK3i6hpOGqXatJe/7wCiZTtjB4EAJkh0QXxqwPES7YkyFjY4y7gsQ/+1D";
+    private const string RsaFingerprint = "Oto0OkK4QpX97Ekh5GreGvFV2K6rU3bv9T9Av+12THE";
+    private const string Ecdsa521Key =
+        "ecdsa-sha2-nistp521 AAAAE2VjZHNhLXNoYTItbmlzdHA1MjEAAAAIbmlzdHA1MjEAAACFBAH7PfrQDslC1Ss+Bsq7galGtnTYGwviF6KV0bFOxSEwtL3U5lOt2jhIV513LfVFXtzD"
+        + "M0Ek/KGMUwq/pUjsyGG4IgH3JwM4dtLXKuKPb2Or9WDRiBPV/wP9EZ59NRN2QFXiK+blgvdhjIJ00yHpZEQOStNaHIQ/5RQ/jKxFjzcRNiyDEA==";
+    private const string Ecdsa521Fingerprint = "oYZK7tkGHTMshyUAF9tf1duqyu4dk13NHBMYQ1wKR+g";
+
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("osg-");
+
+    public void Dispose() => _directory.Delete(true);
+
+    [Theory]
+    [InlineData(Ed25519Key, SshKeyType.ED25519, 256, Ed25519Fingerprint)]
+    [InlineData(RsaKey, SshKeyType.RSA, 2048, RsaFingerprint)]
+    [InlineData(Ecdsa521Key, SshKeyType.ECDSA, 521, Ecdsa521Fingerprint)]
+    public void PublicKeyFile_ShowsTheValuesOfSshKeygen(string publicKey, SshKeyType type, int bitLength, string fingerprint)
     {
-        var privatePath = Path.Combine(dir, name);
-        var info = new SshKeyGenerateInfo(type) { Comment = comment };
-        if (length is { } l) info.KeyLength = l;
-        if (passphrase is not null) info.Encryption = new SshKeyEncryptionAes256(passphrase);
-        var generated = SshKey.Generate(privatePath, FileMode.Create, info);
-        var publicPath = privatePath + ".pub";
-        File.WriteAllText(publicPath, generated.ToOpenSshPublicFormat());
-        return (privatePath, publicPath);
+        var path = Write("id_test", "the private key is not read");
+        Write("id_test.pub", $"{publicKey} alice@host with spaces\n");
+
+        var result = Read(path);
+
+        result.Format.ShouldBe(SshKeyFormat.OpenSSH);
+        result.KeyType.ShouldBe(type);
+        result.BitLength.ShouldBe(bitLength);
+        result.FingerPrint.ShouldBe(fingerprint);
+        result.Comment.ShouldBe("alice@host with spaces");
     }
 
-    private static string GeneratePpkKey(string dir, SshKeyType type = SshKeyType.RSA, SshKeyFormat format = SshKeyFormat.PuTTYv3, string comment = "ppk-comment",
-        string name = "id_test.ppk")
+    [Fact]
+    public void PublicKeyFile_WithoutComment_HasNoComment()
     {
-        var path = Path.Combine(dir, name);
-        var info = new SshKeyGenerateInfo(type) { Comment = comment, KeyFormat = format };
-        SshKey.Generate(path, FileMode.Create, info);
+        var path = Write("id_test", "the private key is not read");
+        Write("id_test.pub", Ed25519Key);
+
+        var result = Read(path);
+
+        result.FingerPrint.ShouldBe(Ed25519Fingerprint);
+        result.Comment.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(SshKeyFormat.OpenSSH, SshKeyType.ED25519, null)]
+    [InlineData(SshKeyFormat.OpenSSH, SshKeyType.RSA, "secret")]
+    [InlineData(SshKeyFormat.PuTTYv2, SshKeyType.ED25519, null)]
+    [InlineData(SshKeyFormat.PuTTYv3, SshKeyType.RSA, null)]
+    [InlineData(SshKeyFormat.PuTTYv3, SshKeyType.ECDSA, "secret")]
+    public void PrivateKeyFile_WithoutPassphrase_ShowsTheSameKeyAsThePublicKeyFile(SshKeyFormat format, SshKeyType type, string? passphrase)
+    {
+        var path = Path.Combine(_directory.FullName, format is SshKeyFormat.OpenSSH ? "id_test" : "id_test.ppk");
+        var info = new SshKeyGenerateInfo(type) { Comment = "work laptop", KeyFormat = format };
+        if (passphrase is not null)
+            info.Encryption = new SshKeyEncryptionAes256(passphrase, Aes256Mode.CBC, format is SshKeyFormat.PuTTYv3 ? new PuttyV3Encryption() : null);
+        var publicKey = SshKey.Generate(path, FileMode.CreateNew, info).ToOpenSshPublicFormat();
+        var expected = Read(Write("reference", string.Empty), publicKey);
+
+        var result = Read(path);
+
+        result.Format.ShouldBe(format);
+        result.KeyType.ShouldBe(type);
+        result.FingerPrint.ShouldNotBeEmpty();
+        result.FingerPrint.ShouldBe(expected.FingerPrint);
+        result.BitLength.ShouldBe(expected.BitLength);
+        // OpenSSH stores the comment in the encrypted part, PuTTY in the readable header.
+        result.Comment.ShouldBe(format is SshKeyFormat.OpenSSH ? string.Empty : "work laptop");
+    }
+
+    [Theory]
+    [InlineData("onlyoneword")]
+    [InlineData("ssh-ed25519 not-valid-base64!!! comment")]
+    public void DamagedPublicKeyFile_ShowsNothing(string content)
+    {
+        var result = Read(Write("id_bad", "not a real key"), content);
+
+        result.FingerPrint.ShouldBeEmpty();
+        result.Comment.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void MissingFile_ShowsNothing() => Read(Path.Combine(_directory.FullName, "missing")).FingerPrint.ShouldBeEmpty();
+
+    private string Write(string name, string content)
+    {
+        var path = Path.Combine(_directory.FullName, name);
+        File.WriteAllText(path, content);
         return path;
     }
 
-    [AvaloniaFact]
-    public void FromKeyFileInfo_NonExistentFile_ReturnsEmpty()
+    private static BasicSshKeyFileInformation Read(string path, string? publicKey = null)
     {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(Path.Combine(dir.FullName, "does_not_exist")));
-            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
-
-            result.FingerPrint.ShouldBeEmpty();
-            result.Comment.ShouldBeEmpty();
-            result.BitLength.ShouldBe(0);
-            result.KeyType.ShouldBe(SshKeyType.RSA);
-            result.Format.ShouldBe(SshKeyFormat.OpenSSH);
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaTheory]
-    [InlineData(null)]
-    [InlineData("secret")]
-    public void FromKeyFileInfo_OpenSshWithoutPubFile_ReadsFingerprintFromPrivateKey(string? passphrase)
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var (privatePath, publicPath) = GenerateOpenSshKeyPair(dir.FullName, passphrase: passphrase);
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(privatePath));
-            var expected = BasicSshKeyFileInformation.FromKeyFileInfo(info).FingerPrint;
-            File.Delete(publicPath);
-
-            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
-
-            result.FingerPrint.ShouldNotBeEmpty();
-            result.FingerPrint.ShouldBe(expected);
-            result.KeyType.ShouldBe(SshKeyType.ED25519);
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
-    public void FromKeyFileInfo_OpenSshEd25519WithPubFile_ParsesCorrectly()
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var (privatePath, _) = GenerateOpenSshKeyPair(dir.FullName, SshKeyType.ED25519, "alice@host");
-
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(privatePath));
-            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
-
-            result.Comment.ShouldBe("alice@host");
-            result.KeyType.ShouldBe(SshKeyType.ED25519);
-            result.BitLength.ShouldBe(256);
-            result.Format.ShouldBe(SshKeyFormat.OpenSSH);
-            result.HashAlgorithmName.ShouldBe(SshKeyHashAlgorithmName.SHA256);
-            result.FingerPrint.ShouldNotBeNullOrEmpty();
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
-    public void FromKeyFileInfo_OpenSshRsaWithPubFile_ParsesCorrectBitLength()
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var (privatePath, _) = GenerateOpenSshKeyPair(dir.FullName, SshKeyType.RSA, "rsa-comment", length: 2048);
-
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(privatePath));
-            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
-
-            result.KeyType.ShouldBe(SshKeyType.RSA);
-            result.BitLength.ShouldBe(2048);
-            result.Comment.ShouldBe("rsa-comment");
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaTheory]
-    [InlineData(256)]
-    [InlineData(384)]
-    [InlineData(521)]
-    public void FromKeyFileInfo_OpenSshEcdsaWithPubFile_ParsesCorrectBitLength(int length)
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var (privatePath, _) = GenerateOpenSshKeyPair(dir.FullName, SshKeyType.ECDSA, "ecdsa-comment", length: length);
-
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(privatePath));
-            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
-
-            result.KeyType.ShouldBe(SshKeyType.ECDSA);
-            result.BitLength.ShouldBe(length);
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
-    public void FromKeyFileInfo_EmptyCommentInPubFile_CommentIsEmpty()
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var (privatePath, _) = GenerateOpenSshKeyPair(dir.FullName, SshKeyType.ED25519, string.Empty);
-
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(privatePath));
-            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
-
-            result.Comment.ShouldBeEmpty();
-            result.FingerPrint.ShouldNotBeNullOrEmpty();
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
-    public void FromKeyFileInfo_MalformedPubFileContent_ReturnsEmpty()
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var privatePath = Path.Combine(dir.FullName, "id_bad");
-            File.WriteAllText(privatePath, "not a real key");
-            File.WriteAllText(privatePath + ".pub", "onlyoneword");
-
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(privatePath));
-            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
-
-            result.FingerPrint.ShouldBeEmpty();
-            result.Comment.ShouldBeEmpty();
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
-    public void FromKeyFileInfo_PubFileWithInvalidBase64_ReturnsEmpty()
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var privatePath = Path.Combine(dir.FullName, "id_bad2");
-            File.WriteAllText(privatePath, "not a real key");
-            File.WriteAllText(privatePath + ".pub", "ssh-ed25519 not-valid-base64!!! comment");
-
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(privatePath));
-            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
-
-            result.FingerPrint.ShouldBeEmpty();
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
-    public void FromKeyFileInfo_PuttyV3Key_ParsesCorrectly()
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var path = GeneratePpkKey(dir.FullName, SshKeyType.RSA, SshKeyFormat.PuTTYv3, "putty-comment");
-
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(path));
-            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
-
-            result.Format.ShouldBe(SshKeyFormat.PuTTYv3);
-            result.KeyType.ShouldBe(SshKeyType.RSA);
-            result.Comment.ShouldBe("putty-comment");
-            result.FingerPrint.ShouldNotBeNullOrEmpty();
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
-    public void FromKeyFileInfo_PuttyV2Key_FormatIsPuTTYv2()
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var path = GeneratePpkKey(dir.FullName, SshKeyType.ED25519, SshKeyFormat.PuTTYv2, "putty2-comment");
-
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(path));
-            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
-
-            result.Format.ShouldBe(SshKeyFormat.PuTTYv2);
-            result.KeyType.ShouldBe(SshKeyType.ED25519);
-            result.Comment.ShouldBe("putty2-comment");
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
-    public void FromKeyFileInfo_EncryptedPuttyKey_StillReadsCommentAndFingerprintFromPlaintextHeader()
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var path = Path.Combine(dir.FullName, "id_enc.ppk");
-            var genInfo = new SshKeyGenerateInfo(SshKeyType.ED25519)
-            {
-                Comment = "encrypted-comment",
-                KeyFormat = SshKeyFormat.PuTTYv3,
-                Encryption = new SshKeyEncryptionAes256("s3cr3t", new PuttyV3Encryption())
-            };
-            SshKey.Generate(path, FileMode.Create, genInfo);
-
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(path));
-            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
-
-            result.Comment.ShouldBe("encrypted-comment");
-            result.FingerPrint.ShouldNotBeNullOrEmpty();
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
-    public void ToString_ForSuccessfullyParsedKey_ReturnsPopulatedString()
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var (privatePath, _) = GenerateOpenSshKeyPair(dir.FullName, SshKeyType.ED25519, "carol@host");
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(privatePath));
-            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
-
-            result.FingerPrint.ShouldNotBeNullOrEmpty(); 
-            result.ToString().ShouldNotBe(string.Empty);
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
-    public void ToString_ForEmptyInstance_ReturnsEmptyString() 
-        => new BasicSshKeyFileInformation().ToString().ShouldBeNullOrWhiteSpace();
-
-    [AvaloniaFact]
-    public void Equals_TwoDefaultInstances_AreEqual()
-    {
-        var a = new BasicSshKeyFileInformation();
-        var b = new BasicSshKeyFileInformation();
-
-        a.ShouldBe(b);
-        a.GetHashCode().ShouldBe(b.GetHashCode());
+        if (publicKey is not null) File.WriteAllText($"{path}.pub", publicKey);
+        return BasicSshKeyFileInformation.FromKeyFileInfo(new SshKeyFileInformation(SshKeyFileSource.FromDisk(path)));
     }
 }

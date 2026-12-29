@@ -27,22 +27,4 @@ public sealed record SshHostSettings(
     ///     Required for the configuration binder.
     /// </summary>
     public SshHostSettings() : this([]) { }
-
-    /// <summary>
-    ///     Gets an empty <see cref="SshHostSettings" /> instance.
-    /// </summary>
-    public static SshHostSettings Empty { get; } = new([]);
-
-    /// <summary>
-    ///     Returns a value indicating whether all properties are null or empty.
-    /// </summary>
-    public bool IsEmpty =>
-        Patterns.Length == 0 &&
-        HostName == null &&
-        User == null &&
-        Port == null &&
-        (IdentityFiles == null || IdentityFiles.Length == 0) &&
-        ProxyJump == null &&
-        (LocalForwards == null || LocalForwards.Length == 0) &&
-        (OtherEntries == null || OtherEntries.Length == 0);
 }

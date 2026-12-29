@@ -153,51 +153,9 @@ public static class SshKnownKeys
         }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    ///     Keywords that support multiple occurrences within the same block with additive semantics
-    ///     (i.e. later occurrences accumulate rather than override earlier ones).
-    /// </summary>
-    private static readonly FrozenSet<string> MultiOccurrenceKeys =
-        FrozenSet.Create(
-            StringComparer.OrdinalIgnoreCase,
-            "CertificateFile",
-            "DynamicForward",
-            "IdentityFile",
-            "LocalForward",
-            "RemoteForward");
-
-    /// <summary>
-    ///     Keywords that accept multiple space-separated value tokens on a single directive line.
-    /// </summary>
-    private static readonly FrozenSet<string> MultiTokenKeys =
-        FrozenSet.Create(
-            StringComparer.OrdinalIgnoreCase,
-            "SendEnv",
-            "SetEnv",
-            "Host",
-            "Match");
-
-    /// <summary>
     ///     Returns the canonical casing for <paramref name="key" /> as used by OpenSSH,
     ///     or returns <paramref name="key" /> unchanged if it is not a recognised keyword.
     /// </summary>
     /// <param name="key">A configuration keyword in any casing.</param>
     public static string Normalize(string key) => CanonicalKeys.GetValueOrDefault(key, key);
-
-    /// <summary>
-    ///     Returns <see langword="true" /> when <paramref name="key" /> supports multiple occurrences
-    ///     within the same block with additive (accumulative) semantics.
-    /// </summary>
-    public static bool IsMultiOccurrenceKey(string key) => MultiOccurrenceKeys.Contains(key);
-
-    /// <summary>
-    ///     Returns <see langword="true" /> when <paramref name="key" /> accepts multiple
-    ///     space-separated value tokens on a single directive line.
-    /// </summary>
-    public static bool IsMultiTokenKey(string key) => MultiTokenKeys.Contains(key);
-
-    /// <summary>
-    ///     Returns <see langword="true" /> when <paramref name="key" /> is a recognised
-    ///     <c>ssh_config(5)</c> client keyword.
-    /// </summary>
-    public static bool IsKnownKey(string key) => CanonicalKeys.ContainsKey(key);
 }

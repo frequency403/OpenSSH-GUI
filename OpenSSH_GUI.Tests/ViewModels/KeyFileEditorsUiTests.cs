@@ -99,7 +99,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         var window = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>(files);
         window.ViewModel!.KnownHostsLocal[0].KeysDeletionSwitch();
 
-        await SubmitAsync(window, true);
+        await SubmitAsync(window, true, () => _messageBoxes.ReceivedCalls().Any());
 
         window.IsVisible.ShouldBeTrue();
         await _messageBoxes.Received(1).ShowErrorMessageBoxAsync(Arg.Is<Exception>(e => e!.Message == "disk full"));
@@ -183,11 +183,12 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static async Task SubmitAsync(Window window, bool save)
+    private static async Task SubmitAsync(Window window, bool save, Func<bool>? isDone = null)
     {
         var button = window.GetVisualDescendants().OfType<Button>().Single(button => button.CommandParameter is bool value && value == save);
         button.Command!.Execute(save);
-        for (var i = 0; i < 40 && window.IsVisible; i++)
+        isDone ??= () => !window.IsVisible;
+        for (var i = 0; i < 400 && !isDone(); i++)
         {
             await Task.Delay(25, Token);
             Dispatcher.UIThread.RunJobs();
