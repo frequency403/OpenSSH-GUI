@@ -65,8 +65,9 @@ jobs:
       - name: Verify appimagetool
         run: sha256sum --check --strict packaging/appimagetool.sha256
 
-      - name: Install appimagetool
-        run: sudo install appimagetool-x86_64.AppImage /usr/local/bin/
+      # PupNet starts it from the working directory.
+      - name: Allow execution
+        run: chmod +x appimagetool-x86_64.AppImage
 
       - name: Restore PupNet
         run: dotnet tool restore
