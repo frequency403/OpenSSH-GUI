@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.8.0](https://github.com/frequency403/OpenSSH-GUI/compare/v3.7.0...v3.8.0) (2026-12-29)
+
+
+### Features
+
+* upload a public key to the connected server ([#110](https://github.com/frequency403/OpenSSH-GUI/issues/110)) ([9209127](https://github.com/frequency403/OpenSSH-GUI/commit/920912731aee005038eb0479a9d56b31cbb201d5))
+
 ## [3.7.0](https://github.com/frequency403/OpenSSH-GUI/compare/v3.6.0...v3.7.0) (2026-12-29)
 
 
