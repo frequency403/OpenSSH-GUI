@@ -2,8 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform;
 using Avalonia.Threading;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +12,6 @@ using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
-using OpenSSH_GUI.Core.Resources;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
@@ -22,8 +19,6 @@ using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using Renci.SshNet;
 using Serilog.Core;
-using SkiaSharp;
-using Svg.Skia;
 
 namespace OpenSSH_GUI;
 
@@ -38,25 +33,11 @@ internal class DoubleToleranceComparer(double epsilon) : IEqualityComparer<doubl
 public class App(
     ILogger<App> logger,
     IServiceProvider serviceProvider,
-    AppIconStore iconStore,
     IHostApplicationLifetime hostApplicationLifetime) : Application
 {
-    private const string RessourceUri = "avares://OpenSSH_GUI/Assets/openssh-gui{0}.svg";
-    private const string Underline = "_";
     internal const string SystemFontSize = "SystemFontSize";
     private const string MaterialIconSize = "MaterialIconSize";
     private static readonly MultipleDisposable Disposables = new();
-
-    private static readonly Dictionary<int, int> IconSizes = new()
-    {
-        { 16, 16 },
-        { 32, 32 },
-        { 48, 48 },
-        { 64, 64 },
-        { 128, 128 },
-        { 256, 256 },
-        { 512, 512 }
-    };
 
     public override void Initialize()
     {
@@ -73,60 +54,6 @@ public class App(
         {
             base.OnFrameworkInitializationCompleted();
             SshNetLoggingConfiguration.InitializeLogging(serviceProvider.GetRequiredService<ILoggerFactory>());
-            try
-            {
-                foreach (var variant in new[]
-                         {
-                             ThemeVariant.Light, ThemeVariant.Dark
-                         })
-                {
-                    foreach (var (width, height) in IconSizes)
-                    {
-                        await using var svgStream = AssetLoader.Open(
-                            new Uri(
-                                string.Format(RessourceUri, variant is ThemeVariant.Light ? "-light" : string.Empty)));
-                        var memoryStream = new MemoryStream();
-                        using var svg = new SKSvg();
-                        svg.Load(svgStream);
-                        var bitmap = new SKBitmap(width, height, true);
-                        using (var canvas = new SKCanvas(bitmap))
-                        {
-                            if (Math.Min(
-                                    width / (svg.Picture?.CullRect.Width ?? width),
-                                    height / (svg.Picture?.CullRect.Height ?? height)) is var scale and > 0)
-                                canvas.Scale(scale);
-                            canvas.Clear(SKColors.Transparent);
-                            canvas.DrawPicture(svg.Picture);
-                        }
-
-                        using (var data = SKImage.FromBitmap(bitmap))
-                        {
-                            if (data != null)
-                            {
-                                using var dataToEncode = data.Encode(SKEncodedImageFormat.Png, 100);
-                                if (dataToEncode is null) continue;
-                                memoryStream.Write(dataToEncode.AsSpan());
-                                memoryStream.Seek(0, SeekOrigin.Begin);
-                            }
-                        }
-
-                        var bm = new Bitmap(memoryStream);
-                        var bitmapKey = string.Join(Underline, nameof(Bitmap), width, variant).ToLower();
-                        iconStore.AddBitmap(bitmapKey, bm);
-                    }
-
-                    var iconKey = string.Join(Underline, nameof(WindowIcon), 32, variant).ToLower();
-                    var bitmapRef = iconStore.GetBitmap(string.Join(Underline, nameof(Bitmap), 32, variant).ToLower());
-                    if (bitmapRef is not null)
-                        iconStore.AddWindowIcon(iconKey, new WindowIcon(bitmapRef));
-                }
-            }
-            catch (Exception e)
-            {
-                logger.LogError(e, "Error creating app icons");
-                throw;
-            }
-            iconStore.Freeze();
             Dispatcher.UIThread.UnhandledException += (_, args) =>
             {
                 serviceProvider.GetRequiredService<ExceptionHandler>().OnNext(args.Exception);

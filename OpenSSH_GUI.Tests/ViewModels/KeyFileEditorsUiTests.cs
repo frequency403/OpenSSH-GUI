@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using OpenSSH_GUI.Tests.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -10,7 +11,6 @@ using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.MVVM;
-using OpenSSH_GUI.Core.Resources;
 using OpenSSH_GUI.Core.Resources.Wrapper;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
@@ -64,6 +64,35 @@ public sealed class KeyFileEditorsUiTests : IDisposable
 
         window.IsVisible.ShouldBeFalse();
         (await File.ReadAllTextAsync(path, Token)).ShouldBe(expected);
+    }
+
+    [AvaloniaFact]
+    public async Task KnownHosts_ManyHosts_CreatesVisibleHostsOnlyAndKeepsTheirState()
+    {
+        await WriteAsync("known_hosts", string.Concat(Enumerable.Range(0, 300).Select(i => $"host{i:000} ssh-ed25519 {Key}\n")));
+        var window = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
+        var list = window.FindControl<ItemsControl>("KnownHostsLocalControl")!;
+        Expander[] Shown() => [..list.GetVisualDescendants().OfType<Expander>().Where(expander => expander.IsEffectivelyVisible)];
+        Shown().Length.ShouldBeInRange(1, 60);
+
+        var first = Shown().Single(expander => ReferenceEquals(expander.DataContext, window.ViewModel!.KnownHostsLocal[0]));
+        first.IsExpanded = true;
+        window.ViewModel!.KnownHostsLocal[1].KeysDeletionSwitch();
+
+        list.ScrollIntoView(299);
+        Dispatcher.UIThread.RunJobs();
+        Shown().Select(expander => expander.DataContext).ShouldContain(window.ViewModel.KnownHostsLocal[299]);
+        Shown().ShouldAllBe(expander => !expander.IsExpanded);
+        window.GetVisualDescendants().OfType<ToggleButton>().Where(button => button.Classes.Contains("whole-host"))
+            .ShouldAllBe(button => button.IsChecked == false || !button.IsEffectivelyVisible);
+
+        list.ScrollIntoView(0);
+        Dispatcher.UIThread.RunJobs();
+        Shown().Where(expander => expander.IsExpanded).Select(expander => expander.DataContext)
+            .ShouldBe([window.ViewModel.KnownHostsLocal[0]]);
+        Shown().Single(expander => ReferenceEquals(expander.DataContext, window.ViewModel.KnownHostsLocal[1]))
+            .GetVisualDescendants().OfType<ToggleButton>().Single(button => button.Classes.Contains("whole-host")).IsChecked.ShouldBe(true);
+        window.Close();
     }
 
     [AvaloniaFact]
@@ -147,7 +176,6 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(Application.Current!);
-        services.AddSingleton(new AppIconStore());
         services.AddSingleton(_messageBoxes);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
             .AddSshConfig(Path.Combine(_home.FullName, ".ssh", "config"), true, false).Build());

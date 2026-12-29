@@ -7,6 +7,9 @@ namespace OpenSSH_GUI.Core.Lib.KnownHosts;
 /// <summary>A host in the <c>known_hosts</c> file with all its keys.</summary>
 public partial record KnownHost : ReactiveRecord
 {
+    /// <summary>Whether the keys of the host are shown.</summary>
+    [Reactive] private bool _isExpanded;
+
     /// <summary>Whether <see cref="KeysDeletionSwitch" /> marked all keys.</summary>
     [Reactive] private bool _switchToggled;
 
