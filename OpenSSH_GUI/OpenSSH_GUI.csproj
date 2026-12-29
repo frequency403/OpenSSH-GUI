@@ -20,6 +20,7 @@
         <PackageReference Include="Avalonia" />
         <PackageReference Include="Dotnet.Bundle" PrivateAssets="all"/>
         <PackageReference Include="Avalonia.Controls.DataGrid"/>
+        <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Condition="'$(Configuration)' == 'Debug'"/>
         <PackageReference Include="Avalonia.Desktop"/>
         <PackageReference Include="Avalonia.Themes.Fluent"/>
         <PackageReference Include="Avalonia.Fonts.Inter"/>
