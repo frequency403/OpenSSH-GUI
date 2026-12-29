@@ -17,17 +17,28 @@ jobs:
   release-please:
     name: release-please
     runs-on: ubuntu-latest
+    # Only this environment has the secrets, and only main may use it. It is not a deployment.
+    environment: { name: release, deployment: false }
     timeout-minutes: 10
     outputs:
       created: ${{ steps.release.outputs.release_created }}
       tag: ${{ steps.release.outputs.tag_name }}
       version: ${{ steps.release.outputs.version }}
     steps:
+      # Pull requests created with GITHUB_TOKEN do not start other workflows. This token expires after one hour.
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+
       - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         id: release
         with:
-          # Pull requests created with GITHUB_TOKEN do not start other workflows.
-          token: ${{ secrets.PAT_TOKEN }}
+          token: ${{ steps.app.outputs.token }}
 
   package:
     name: Package
@@ -86,6 +97,7 @@ jobs:
     name: AUR (${{ matrix.package }})
     needs: [ release-please, publish ]
     runs-on: ubuntu-latest
+    environment: { name: release, deployment: false }
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -110,6 +122,7 @@ jobs:
     name: winget
     needs: [ release-please, publish ]
     runs-on: ubuntu-slim
+    environment: { name: release, deployment: false }
     timeout-minutes: 10
     steps:
       - uses: vedantmgoyal9/winget-releaser@a8fff44b123f115ce4c21543edf8b677376fc7e0 # main # zizmor: ignore[ref-version-mismatch] the branch has moved on
@@ -128,6 +141,7 @@ jobs:
     needs: [ release-please, publish ]
     if: vars.MICROSOFT_STORE_ID != ''
     runs-on: windows-latest
+    environment: { name: release, deployment: false }
     timeout-minutes: 15
     env:
       STORE_ID: ${{ vars.MICROSOFT_STORE_ID }}

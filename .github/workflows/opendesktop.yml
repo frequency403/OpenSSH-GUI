@@ -35,6 +35,8 @@ jobs:
   upload:
     name: Upload
     runs-on: ubuntu-latest
+    # The caller passes the secrets by name, but their values come from this environment.
+    environment: { name: release, deployment: false }
     timeout-minutes: 15
     steps:
       # The store has no API for uploads. The action uses its web forms, so it needs the password of the account.
