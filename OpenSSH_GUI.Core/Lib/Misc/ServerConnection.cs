@@ -198,9 +198,10 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         var bytes = new UTF8Encoding(false).GetBytes(content);
 
         // On Windows a new file would lose the access rights of the old one. A write-protected file must stay unchanged.
-        var overwrite = existing is not null && (!isUnix || !existing.OwnerCanWrite);
-        if (overwrite || !await TryReplaceRemoteFileAsync(existing, path, bytes, isUnix, token))
-            await OverwriteRemoteFileAsync(path, bytes, token);
+        if (existing is not null && isUnix && existing.OwnerCanWrite && await TryReplaceRemoteFileAsync(existing, bytes, token)) return;
+
+        await OverwriteRemoteFileAsync(path, bytes, token);
+        if (existing is null && isUnix) FileTransferConnection.ChangePermissions(path, RemoteSshFileMode);
     }
 
     /// <summary>
@@ -210,11 +211,9 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     /// <returns>
     ///     <see langword="false" /> if the server does not allow to create or rename files here. The old file is unchanged then.
     /// </returns>
-    private async ValueTask<bool> TryReplaceRemoteFileAsync(ISftpFile? existing, string path, byte[] bytes, bool isUnix,
-        CancellationToken token)
+    private async ValueTask<bool> TryReplaceRemoteFileAsync(ISftpFile existing, byte[] bytes, CancellationToken token)
     {
-        var target = existing?.FullName ?? path;
-        var temporary = $"{target}.{Guid.NewGuid():N}.tmp";
+        var temporary = $"{existing.FullName}.{Guid.NewGuid():N}.tmp";
         var renamed = false;
         try
         {
@@ -224,18 +223,10 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
                 await remoteFile.WriteAsync(bytes, token);
             }
 
-            if (isUnix)
-            {
-                // The new file belongs to the login user. Another owner can only be kept by writing into the old file.
-                if (existing is not null && (await FileTransferConnection.GetAttributesAsync(temporary, token)).UserId != existing.UserId)
-                    return false;
-                FileTransferConnection.ChangePermissions(temporary, existing is null ? RemoteSshFileMode : GetMode(existing));
-            }
-
-            if (existing is null)
-                await FileTransferConnection.RenameFileAsync(temporary, target, token);
-            else
-                FileTransferConnection.RenameFile(temporary, target, true);
+            // The new file belongs to the login user. Another owner can only be kept by writing into the old file.
+            if ((await FileTransferConnection.GetAttributesAsync(temporary, token)).UserId != existing.UserId) return false;
+            FileTransferConnection.ChangePermissions(temporary, GetMode(existing));
+            FileTransferConnection.RenameFile(temporary, existing.FullName, true);
             renamed = true;
             return true;
         }
@@ -250,7 +241,7 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     }
 
     /// <summary>
-    ///     Writes into the existing file and shortens it only at the end, so it is never empty when the transfer is interrupted.
+    ///     Writes into the existing file, or creates it, and shortens it only at the end, so it is never empty when the transfer is interrupted.
     /// </summary>
     private async ValueTask OverwriteRemoteFileAsync(string path, byte[] bytes, CancellationToken token)
     {

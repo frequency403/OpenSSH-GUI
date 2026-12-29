@@ -145,6 +145,20 @@ public sealed class ServerConnectionServiceTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task AuthorizedKeys_ServerDoesNotRename_WritesIntoTheFile()
+    {
+        await ConnectAsync(await StartServerAsync("-P posix-rename,rename"));
+        var path = Path.Combine(RemoteSshDirectory, "authorized_keys");
+        await File.WriteAllTextAsync(path, "# keep\n", Token);
+        var newKey = LoadKey(ClientKeyPath).AuthorizedKey;
+
+        await AddRemoteKeyAsync(newKey);
+
+        (await File.ReadAllTextAsync(path, Token)).ShouldBe($"# keep\n{newKey.Line}\n");
+        Directory.GetFiles(RemoteSshDirectory).ShouldHaveSingleItem();
+    }
+
+    [AvaloniaFact]
     public async Task AuthorizedKeys_DirectoryIsReadOnly_WritesIntoTheFile()
     {
         Assert.SkipWhen(Environment.IsPrivilegedProcess, "Access rights do not apply to root.");
@@ -256,7 +270,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
         return key;
     }
 
-    private async Task<string> StartServerAsync()
+    private async Task<string> StartServerAsync(string sftpOptions = "")
     {
         // In the CI a missing server must fail, otherwise nobody notices that these tests no longer run.
         Assert.SkipUnless(OperatingSystem.IsLinux() && (File.Exists(Sshd) || Environment.GetEnvironmentVariable("CI") is not null), "Needs sshd on Linux.");
@@ -281,7 +295,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
                  PidFile none
                  StrictModes no
                  UsePAM no
-                 Subsystem sftp internal-sftp -d {Path.Combine(_directory.FullName, "home")}
+                 Subsystem sftp internal-sftp -d {Path.Combine(_directory.FullName, "home")} {sftpOptions}
                  """, Token);
             _server?.Dispose();
             _server = Process.Start(new ProcessStartInfo(Sshd, ["-D", "-f", config]))!;
