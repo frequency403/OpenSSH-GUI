@@ -14,7 +14,6 @@ using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Keys;
-using OpenSSH_GUI.Core.Resources;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.ViewModels;
@@ -47,11 +46,9 @@ public sealed class AddKeyWindowUiTests : IDisposable
         var monitor = Substitute.For<IOptionsMonitor<ApplicationConfiguration>>();
         monitor.CurrentValue.Returns(CreateConfiguration(SshDirectory, OtherDirectory));
 
-        var icons = new AppIconStore();
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(Application.Current!);
-        services.AddSingleton(icons);
         services.AddSingleton(monitor);
         services.AddSingleton(Substitute.For<IMessageBoxProvider>());
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());

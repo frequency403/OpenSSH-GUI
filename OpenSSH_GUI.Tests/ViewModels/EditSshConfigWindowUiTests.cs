@@ -10,7 +10,6 @@ using NSubstitute;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Keys;
-using OpenSSH_GUI.Core.Resources;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
@@ -38,7 +37,6 @@ public sealed class EditSshConfigWindowUiTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(Application.Current!);
-        services.AddSingleton(new AppIconStore());
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();

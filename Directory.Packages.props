@@ -41,7 +41,6 @@
     <PackageVersion Include="SshNet.Agent" Version="2026.0.0" />
     <PackageVersion Include="SshNet.Keygen" Version="2026.0.0" />
     <PackageVersion Include="SshNet.PuttyKeyFile" Version="2024.2.0.3" />
-    <PackageVersion Include="Svg.Controls.Skia.Avalonia" Version="12.2.0.2" />
     <PackageVersion Include="System.Reactive" Version="7.0.0" />
     <PackageVersion Include="Xaml.Behaviors.Avalonia" Version="12.2.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />

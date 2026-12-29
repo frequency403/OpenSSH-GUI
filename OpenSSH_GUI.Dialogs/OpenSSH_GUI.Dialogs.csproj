@@ -7,6 +7,5 @@
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Material.Icons" />
     <PackageReference Include="Material.Icons.Avalonia" />
-    <PackageReference Include="Svg.Controls.Skia.Avalonia" />
   </ItemGroup>
 </Project>
