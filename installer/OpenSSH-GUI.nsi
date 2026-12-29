@@ -1,7 +1,7 @@
 ; ============================================================
 ;  OpenSSH-GUI — NSIS Installer Script
 ;  Build from the repository root:
-;  makensis -NOCD -DSOURCE_EXE=path/to/app.exe installer/OpenSSH-GUI.nsi
+;  makensis -INPUTCHARSET UTF8 -NOCD -DSOURCE_EXE=path/to/app.exe installer/OpenSSH-GUI.nsi
 ; ============================================================
 
 
@@ -16,8 +16,9 @@
 Name             "${APP_NAME} ${APP_VERSION}"
 OutFile          "OpenSSH-GUI-Setup.exe"
 InstallDir       "${INSTALL_DIR}"
-InstallDirRegKey HKLM "Software\OpenSSH-GUI" "Install_Dir"
+InstallDirRegKey HKLM "${REG_KEY}" "InstallLocation"
 RequestExecutionLevel admin
+ManifestDPIAware true
 SetCompressor /SOLID lzma
 
 ; ── File metadata ─────────────────────────────────────────
@@ -35,15 +36,15 @@ Icon    "images/openssh-gui.ico"
 
 ; ── MUI2 ──────────────────────────────────────────────────
 !include "MUI2.nsh"
+!include "LogicLib.nsh"
 
 !define MUI_ABORTWARNING
 !define MUI_ICON   "images/openssh-gui.ico"
 !define MUI_UNICON "images/openssh-gui.ico"
 
-!define MUI_WELCOMEPAGE_TITLE     "Installing ${APP_NAME} ${APP_VERSION}"
-!define MUI_WELCOMEPAGE_TEXT      "This wizard will install ${APP_NAME} on your computer.$\r$\n$\r$\nClick Next to continue."
-!define MUI_FINISHPAGE_RUN        "$INSTDIR\${EXE_NAME}"
-!define MUI_FINISHPAGE_RUN_TEXT   "Launch ${APP_NAME}"
+; Explorer starts the application without the administrator rights of the setup.
+!define MUI_FINISHPAGE_RUN            "$WINDIR\explorer.exe"
+!define MUI_FINISHPAGE_RUN_PARAMETERS "$\"$INSTDIR\${EXE_NAME}$\""
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
@@ -54,15 +55,43 @@ Icon    "images/openssh-gui.ico"
 !insertmacro MUI_UNPAGE_INSTFILES
 
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "German"
+
+LangString APP_IS_RUNNING ${LANG_ENGLISH} "${APP_NAME} is running. Close it and try again."
+LangString APP_IS_RUNNING ${LANG_GERMAN}  "${APP_NAME} wird ausgeführt. Beenden Sie das Programm und versuchen Sie es erneut."
+
+; A running application cannot be replaced or deleted. A silent setup stops with exit code 2 in this case.
+!macro STOP_WHILE_APP_IS_RUNNING
+  ${Do}
+    ${IfNot} ${FileExists} "$INSTDIR\${EXE_NAME}"
+      ${ExitDo}
+    ${EndIf}
+    ClearErrors
+    FileOpen $0 "$INSTDIR\${EXE_NAME}" a
+    ${IfNot} ${Errors}
+      FileClose $0
+      ${ExitDo}
+    ${EndIf}
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(APP_IS_RUNNING)" /SD IDCANCEL IDRETRY +2
+    Abort
+  ${Loop}
+!macroend
 
 ; ── Install ───────────────────────────────────────────────
 Section "Install" SEC_MAIN
+  !insertmacro STOP_WHILE_APP_IS_RUNNING
   SetOutPath "$INSTDIR"
 
   ; Artifact rename: build-time name → final EXE name
   File "/oname=${EXE_NAME}" "${SOURCE_EXE}"
 
-  ; Start Menu
+  ; Version 3.4.1 and earlier created the shortcuts only for the user who ran the setup.
+  Delete "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk"
+  Delete "$SMPROGRAMS\${APP_NAME}\Uninstall.lnk"
+  RMDir  "$SMPROGRAMS\${APP_NAME}"
+
+  ; Start Menu of all users
+  SetShellVarContext all
   CreateDirectory "$SMPROGRAMS\${APP_NAME}"
   CreateShortcut  "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" \
     "$INSTDIR\${EXE_NAME}" "" "$INSTDIR\${EXE_NAME}" 0
@@ -75,8 +104,10 @@ Section "Install" SEC_MAIN
   WriteRegStr   HKLM "${REG_KEY}" "DisplayName"          "${APP_NAME}"
   WriteRegStr   HKLM "${REG_KEY}" "DisplayVersion"       "${APP_VERSION}"
   WriteRegStr   HKLM "${REG_KEY}" "Publisher"            "${PUBLISHER}"
+  WriteRegStr   HKLM "${REG_KEY}" "DisplayIcon"          "$INSTDIR\${EXE_NAME}"
+  WriteRegStr   HKLM "${REG_KEY}" "URLInfoAbout"         "https://github.com/frequency403/OpenSSH-GUI"
   WriteRegStr   HKLM "${REG_KEY}" "InstallLocation"      "$INSTDIR"
-  WriteRegStr   HKLM "${REG_KEY}" "UninstallString"      '"$INSTDIR\uninstall.exe" /S'
+  WriteRegStr   HKLM "${REG_KEY}" "UninstallString"      '"$INSTDIR\uninstall.exe"'
   WriteRegStr   HKLM "${REG_KEY}" "QuietUninstallString" '"$INSTDIR\uninstall.exe" /S'
   WriteRegDWORD HKLM "${REG_KEY}" "NoModify"             1
   WriteRegDWORD HKLM "${REG_KEY}" "NoRepair"             1
@@ -84,6 +115,9 @@ SectionEnd
 
 ; ── Uninstall ─────────────────────────────────────────────
 Section "Uninstall"
+  !insertmacro STOP_WHILE_APP_IS_RUNNING
+  SetShellVarContext all
+
   Delete "$INSTDIR\${EXE_NAME}"
   Delete "$INSTDIR\uninstall.exe"
   RMDir  "$INSTDIR"
@@ -93,5 +127,4 @@ Section "Uninstall"
   RMDir  "$SMPROGRAMS\${APP_NAME}"
 
   DeleteRegKey HKLM "${REG_KEY}"
-  DeleteRegKey HKLM "Software\OpenSSH-GUI"
 SectionEnd
