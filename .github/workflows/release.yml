@@ -150,3 +150,14 @@ jobs:
       - name: Submit
         if: steps.pending.outputs.submission == ''
         run: msstore publish OpenSSH-GUI-x64.msix --appId $env:STORE_ID --replacePackages
+
+  opendesktop:
+    name: opendesktop
+    needs: [ release-please, publish ]
+    uses: ./.github/workflows/opendesktop.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag }}
+      dry-run: true # until a dry run with the secrets has succeeded
+    secrets:
+      OPENDESKTOP_USERNAME: ${{ secrets.OPENDESKTOP_USERNAME }}
+      OPENDESKTOP_PASSWORD: ${{ secrets.OPENDESKTOP_PASSWORD }}

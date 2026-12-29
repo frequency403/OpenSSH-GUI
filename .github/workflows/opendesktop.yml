@@ -1,0 +1,49 @@
+name: opendesktop
+
+# Uploads the AppImage of a release to https://www.opendesktop.org/p/2336361/, which is also the entry in the KDE Store.
+# Sets the version and takes the release notes as changelog. release.yml calls it.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      dry-run:
+        type: boolean
+        required: true
+    secrets:
+      OPENDESKTOP_USERNAME:
+        required: false
+      OPENDESKTOP_PASSWORD:
+        required: false
+
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the release, or "latest"
+        type: string
+        default: latest
+      dry-run:
+        description: Only show what would change
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    name: Upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # The store has no API for uploads. The action uses its web forms, so it needs the password of the account.
+      - uses: LabyStudio/opendesktop-publish@8edb732beee8c525ce397567b11a79f26b4df2ef # v1.1.2
+        with:
+          product-id: 2336361
+          username: ${{ secrets.OPENDESKTOP_USERNAME }}
+          password: ${{ secrets.OPENDESKTOP_PASSWORD }}
+          release: ${{ inputs.tag }}
+          archive-previous: replaced
+          skip-existing: false # it compares name and size, and the name of the AppImage has no version
+          dry-run: ${{ inputs.dry-run }}
