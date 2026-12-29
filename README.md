@@ -15,17 +15,19 @@
 |---|---|
 | **Windows** | `winget install frequency403.OpenSSHGUI` or the [setup file](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-Setup.exe) |
 | **Arch Linux** | `yay -S openssh-gui-bin` |
-| **Debian, Ubuntu** | [`.deb` package](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-x86_64.deb), then `sudo apt install ./OpenSSH-GUI-x86_64.deb` |
-| **Fedora** | [`.rpm` package](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-x86_64.rpm), then `sudo dnf install ./OpenSSH-GUI-x86_64.rpm` |
+| **Debian, Ubuntu** | [package repository](docs/usage.md#linux) with updates through apt, or the [`.deb` package](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-x86_64.deb) |
+| **Fedora** | [package repository](docs/usage.md#linux) with updates through dnf, or the [`.rpm` package](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-x86_64.rpm) |
 | **Other Linux** | [AppImage](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-x86_64.AppImage), see the [installation notes](docs/usage.md#linux) |
 | **macOS** | `.app.zip` from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest) (`osx-arm64` for Apple Silicon, `osx-x64` for Intel) |
 
 The Windows setup is not code-signed and the macOS app is not notarized, so both systems show a warning. See the [installation notes](docs/usage.md#installation-notes). You can [check that a download was built from this repository](docs/usage.md#verify-a-download).
 
+Package repository hosting is graciously provided by [Cloudsmith](https://cloudsmith.com).
+
 ## Features
 
 - **Keys:** generate RSA, ECDSA and ED25519 keys, change passphrases, rename, delete and export
-- **Server setup:** upload a public key to the connected server and test the login, like `ssh-copy-id`
+- **Server setup:** upload a public key to the connected server and test the login, like `ssh-copy-id` (from version 3.8.0)
 - **PuTTY:** convert keys between OpenSSH and `.ppk` (v2 and v3)
 - **SSH config:** edit `~/.ssh/config` with a form for new hosts, a syntax check and a backup
 - **SSH agent:** see which keys the agent holds, add and remove them
