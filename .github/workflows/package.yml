@@ -1,0 +1,165 @@
+name: Package
+on:
+  workflow_call:
+  workflow_dispatch:
+
+  pull_request:
+    paths:
+      - '**/*.csproj'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'global.json'
+      - 'OpenSSH_GUI/Program.cs'
+      - 'OpenSSH_GUI/App.axaml*'
+      - 'images/**'
+      - 'installer/**'
+      - 'packaging/**'
+      - '.config/dotnet-tools.json'
+      - '.github/workflows/package.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  binaries:
+    name: ${{ matrix.rid }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        rid: [ win-x64, linux-x64, osx-x64, osx-arm64 ]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+
+      # The macOS app bundles are also created here, see packaging/Package.targets.
+      - name: Package
+        run: dotnet build OpenSSH_GUI --configuration Release --runtime ${{ matrix.rid }} -t:Package
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: package-${{ matrix.rid }}
+          path: artifacts/OpenSSH-GUI-*
+          if-no-files-found: error
+
+  appimage:
+    name: AppImage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: 1 # hosted runners have no FUSE
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+
+      - name: Download appimagetool
+        run: gh release download 1.9.1 --repo AppImage/appimagetool --pattern appimagetool-x86_64.AppImage
+
+      - name: Verify appimagetool
+        run: sha256sum --check --strict packaging/appimagetool.sha256
+
+      - name: Install appimagetool
+        run: sudo install appimagetool-x86_64.AppImage /usr/local/bin/
+
+      - name: Restore PupNet
+        run: dotnet tool restore
+
+      - name: Package
+        run: dotnet pupnet packaging/openssh-gui.pupnet.conf --runtime linux-x64 --kind appimage --output OpenSSH-GUI-x86_64.AppImage --skip-yes
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: package-appimage
+          path: artifacts/OpenSSH-GUI-x86_64.AppImage
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: package-appimage-zsync
+          path: OpenSSH-GUI-x86_64.AppImage.zsync
+          if-no-files-found: error
+
+  installer:
+    name: Windows installer
+    needs: binaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: package-win-x64
+          path: artifacts
+
+      - name: Install NSIS
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends nsis
+
+      - name: Package
+        run: makensis -NOCD -DSOURCE_EXE=artifacts/OpenSSH-GUI-win-x64.exe installer/OpenSSH-GUI.nsi
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: package-installer
+          path: OpenSSH-GUI-*-Setup.exe
+          if-no-files-found: error
+
+  start-linux:
+    name: Start ${{ matrix.file }}
+    needs: [ binaries, appimage ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - artifact: package-linux-x64
+            file: OpenSSH-GUI-linux-x64
+          - artifact: package-appimage
+            file: OpenSSH-GUI-x86_64.AppImage
+    env:
+      APPIMAGE_EXTRACT_AND_RUN: 1
+      OPENSSH_GUI_BINARY: ${{ github.workspace }}/artifacts/${{ matrix.file }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: ${{ matrix.artifact }}
+          path: artifacts
+
+      - name: Start the application
+        run: xvfb-run --auto-servernum dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter "Category=Package"
+
+  start-windows:
+    name: Start OpenSSH-GUI-win-x64.exe
+    needs: binaries
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      OPENSSH_GUI_BINARY: ${{ github.workspace }}/artifacts/OpenSSH-GUI-win-x64.exe
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: package-win-x64
+          path: artifacts
+
+      - name: Start the application
+        run: dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter "Category=Package"

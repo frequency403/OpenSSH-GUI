@@ -1,0 +1,35 @@
+<Project>
+    <!--
+        Creates the release files for one runtime:
+          dotnet build OpenSSH_GUI -c Release -r <rid> -t:Package
+        win-x64, linux-x64, osx-x64: the single-file executable
+        osx-x64, osx-arm64:          the zipped .app bundle
+        The file names are used by the AUR package, winget and AM. Do not change them.
+    -->
+    <PropertyGroup>
+        <PackageOutputDirectory>$(MSBuildThisFileDirectory)../artifacts/</PackageOutputDirectory>
+        <PackageFileName>OpenSSH-GUI-$(RuntimeIdentifier)</PackageFileName>
+        <PackageIsMac Condition="$(RuntimeIdentifier.StartsWith('osx'))">true</PackageIsMac>
+        <PackageStagingDirectory>$(MSBuildThisFileDirectory)../artifacts/$(RuntimeIdentifier)/</PackageStagingDirectory>
+    </PropertyGroup>
+
+    <Target Name="PackageExecutable" DependsOnTargets="Publish" Condition="'$(RuntimeIdentifier)' != 'osx-arm64'">
+        <Copy SourceFiles="$(PublishDir)$(AssemblyName)$(_NativeExecutableExtension)"
+              DestinationFiles="$(PackageOutputDirectory)$(PackageFileName)$(_NativeExecutableExtension)"/>
+    </Target>
+
+    <Target Name="PackageMacApp" DependsOnTargets="BundleApp" Condition="'$(PackageIsMac)' == 'true'">
+        <PropertyGroup>
+            <MacAppName>$(CFBundleDisplayName).app</MacAppName>
+        </PropertyGroup>
+        <ItemGroup>
+            <MacAppFile Include="$(PublishDir)$(MacAppName)/**/*" Exclude="$(PublishDir)$(MacAppName)/**/*.pdb;$(PublishDir)$(MacAppName)/**/*.xml"/>
+        </ItemGroup>
+        <RemoveDir Directories="$(PackageStagingDirectory)"/>
+        <Copy SourceFiles="@(MacAppFile)" DestinationFiles="@(MacAppFile->'$(PackageStagingDirectory)$(MacAppName)/%(RecursiveDir)%(Filename)%(Extension)')"/>
+        <Copy SourceFiles="$(MSBuildThisFileDirectory)$(CFBundleIconFile)" DestinationFolder="$(PackageStagingDirectory)$(MacAppName)/Contents/Resources"/>
+        <ZipDirectory SourceDirectory="$(PackageStagingDirectory)" DestinationFile="$(PackageOutputDirectory)$(PackageFileName).app.zip" Overwrite="true"/>
+    </Target>
+
+    <Target Name="Package" DependsOnTargets="PackageExecutable;PackageMacApp"/>
+</Project>

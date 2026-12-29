@@ -7,10 +7,13 @@
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <UseAppHost>true</UseAppHost>
         <PublishReadyToRun>true</PublishReadyToRun>
+        <PublishSingleFile>true</PublishSingleFile>
+        <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
         <SelfContained>true</SelfContained>
         <ApplicationIcon>../images/openssh-gui.ico</ApplicationIcon>
         <IsPackable>false</IsPackable>
-        <Company>frequency403</Company>
+        <AssemblyTitle>OpenSSH GUI</AssemblyTitle>
+        <Description>GUI for OpenSSH key and configuration management</Description>
         <NeutralLanguage>en</NeutralLanguage>
         <AssemblyOriginatorKeyFile>OpenSSH-GUI.snk</AssemblyOriginatorKeyFile>
         <PublicSign>false</PublicSign>
@@ -18,6 +21,7 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Avalonia" />
+        <PackageReference Include="Dotnet.Bundle" PrivateAssets="all"/>
         <PackageReference Include="Avalonia.Controls.DataGrid"/>
         <PackageReference Include="Avalonia.Desktop"/>
         <PackageReference Include="Avalonia.Themes.Fluent"/>
@@ -42,7 +46,6 @@
         <AvaloniaResource Include="../images/**/*">
             <Link>Assets/%(Filename)%(Extension)</Link>
         </AvaloniaResource>
-        <None Include="..\openssh-gui.desktop" CopyToPublishDirectory="PreserveNewest"/>
     </ItemGroup>
     <ItemGroup>
         <EmbeddedResource Update="Resources/StringsAndTexts.resx">
@@ -62,17 +65,18 @@
         </Compile>
     </ItemGroup>
     <PropertyGroup>
-        <!-- OSX Settings -->
+        <!-- macOS bundle settings, used by Dotnet.Bundle -->
         <CFBundleName>OpenSSH GUI</CFBundleName>
         <!-- Also defines .app file name -->
         <CFBundleDisplayName>OpenSSH GUI</CFBundleDisplayName>
-        <CFBundleIdentifier>frequency403.opensshgui</CFBundleIdentifier>
-        <CFBundleVersion>1.0.0</CFBundleVersion>
+        <CFBundleIdentifier>io.github.frequency403.openssh-gui</CFBundleIdentifier>
+        <CFBundleVersion>$(VersionPrefix)</CFBundleVersion>
+        <CFBundleShortVersionString>$(VersionPrefix)</CFBundleShortVersionString>
         <CFBundlePackageType>APPL</CFBundlePackageType>
-        <CFBundleExecutable>OpenSSHGui</CFBundleExecutable>
-        <CFBundleIconFile>OpenSSHGui.icns</CFBundleIconFile>
-        <!-- Will be copied from output directory -->
+        <CFBundleExecutable>OpenSSH_GUI</CFBundleExecutable>
+        <CFBundleIconFile>openssh-gui.icns</CFBundleIconFile>
         <NSPrincipalClass>NSApplication</NSPrincipalClass>
         <NSHighResolutionCapable>true</NSHighResolutionCapable>
     </PropertyGroup>
+    <Import Project="..\packaging\Package.targets"/>
 </Project>

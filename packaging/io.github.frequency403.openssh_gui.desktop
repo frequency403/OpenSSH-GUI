@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=OpenSSH GUI
+Comment=A graphical user interface for OpenSSH key management
+Icon=openssh-gui
+Exec=openssh-gui
+Categories=System;Security

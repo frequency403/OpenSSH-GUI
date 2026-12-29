@@ -63,37 +63,13 @@ jobs:
           name: OpenSSH-GUI-win-x64.exe
           path: ./publish
 
-      - name: Install build dependencies
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends \
-            nsis \
-            librsvg2-bin \
-            imagemagick
-
-      - name: Convert SVG to multi-resolution ICO
-        run: |
-          set -euo pipefail
-          for SIZE in 16 32 48 64 128 256; do
-            rsvg-convert -w "$SIZE" -h "$SIZE" \
-              images/openssh-gui.svg -o "/tmp/icon-${SIZE}.png"
-          done
-          convert \
-            /tmp/icon-16.png  /tmp/icon-32.png  /tmp/icon-48.png \
-            /tmp/icon-64.png  /tmp/icon-128.png /tmp/icon-256.png \
-            installer-icon.ico
-
-      - name: Substitute installer variables
-        env:
-          VERSION: ${{ needs.prepare.outputs.version }}
-        run: |
-          sed \
-            -e "s|@@VERSION@@|${VERSION}|g" \
-            -e "s|@@SOURCE_EXE@@|publish/OpenSSH-GUI-win-x64.exe|g" \
-            installer/OpenSSH-GUI.nsi > installer.nsi
+      - name: Install NSIS
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends nsis
 
       - name: Build installer
-        run: makensis installer.nsi
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: makensis -NOCD "-DAPP_VERSION=$VERSION" -DSOURCE_EXE=publish/OpenSSH-GUI-win-x64.exe installer/OpenSSH-GUI.nsi
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7

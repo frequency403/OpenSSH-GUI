@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=${APP_FRIENDLY_NAME}
+Comment=${APP_SHORT_SUMMARY}
+Icon=${APP_ID}
+Exec=${INSTALL_EXEC}
+TryExec=${INSTALL_EXEC}
+Categories=System;Security;
+Keywords=SSH;OpenSSH;Key;PuTTY;
+Terminal=false
+StartupWMClass=OpenSSH_GUI
