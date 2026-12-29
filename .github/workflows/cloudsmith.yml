@@ -1,6 +1,6 @@
 name: Cloudsmith
 
-# Uploads the .deb and .rpm packages of a release to the package repository https://broadcasts.cloudsmith.com/frequency403/openssh-gui,
+# Uploads the .deb and .rpm packages of a release to the package repository https://broadcasts.cloudsmith.com/frequency403/opensshgui,
 # from which apt and dnf install and update the application. release.yml calls it.
 on:
   workflow_call:
@@ -30,7 +30,7 @@ jobs:
     environment: { name: release, deployment: false }
     timeout-minutes: 15
     env:
-      REPOSITORY: ${{ vars.CLOUDSMITH_WORKSPACE }}/openssh-gui/any-distro/any-version
+      REPOSITORY: ${{ vars.CLOUDSMITH_WORKSPACE }}/opensshgui/any-distro/any-version
     steps:
       - uses: cloudsmith-io/cloudsmith-cli-action@588ab68e633b5d891e63f9135ec265c053f2fedf # v3.5.1
         with:
