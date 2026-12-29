@@ -1131,6 +1131,36 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string MainWindowImportKeyToolTip {
+            get {
+                return ResourceManager.GetString("MainWindowImportKeyToolTip", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowImportKeyTitle {
+            get {
+                return ResourceManager.GetString("MainWindowImportKeyTitle", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowImportKeyNotAPrivateKey {
+            get {
+                return ResourceManager.GetString("MainWindowImportKeyNotAPrivateKey", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowImportKeyFailed {
+            get {
+                return ResourceManager.GetString("MainWindowImportKeyFailed", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowImportKeyNameNotAvailable {
+            get {
+                return ResourceManager.GetString("MainWindowImportKeyNameNotAvailable", resourceCulture);
+            }
+        }
+        
         public static string MainWindowUploadKeyTitle {
             get {
                 return ResourceManager.GetString("MainWindowUploadKeyTitle", resourceCulture);

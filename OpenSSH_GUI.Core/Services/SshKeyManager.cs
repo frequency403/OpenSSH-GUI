@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Security.Cryptography;
 using System.Text;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
@@ -412,6 +413,83 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     }
 
     /// <summary>
+    ///     Copies a private key, and the public key next to it, into a directory and adds it to the managed collection.
+    ///     The content and the format stay the same, so a locked key needs no passphrase. The source files are not changed.
+    /// </summary>
+    /// <param name="sourcePath">The private key file.</param>
+    /// <param name="directory">The existing directory for the copy.</param>
+    /// <param name="newFileName">The name of the copy, or <see langword="null" /> for the name of the source.</param>
+    /// <param name="token">A cancellation token.</param>
+    /// <returns>
+    ///     The key in the collection, also if it was already there. A conflict means that another file has the name or that
+    ///     the search would ignore it. An <see cref="InvalidDataException" /> means that the file is not a private key.
+    /// </returns>
+    public async ValueTask<KeyManagerOperationResult<SshKeyFile>> ImportKeyAsync(string sourcePath, string directory,
+        string? newFileName = null, CancellationToken token = default)
+    {
+        if (await TryBeginOperationAsync(token) is { } notStarted) return notStarted.WithValue<SshKeyFile>(null!);
+        var writtenFiles = new List<string>();
+        byte[] content = [];
+        SshKeyFile? key = null;
+        try
+        {
+            sourcePath = Path.GetFullPath(sourcePath);
+            if (FindKey(sourcePath) is { } listedKey) return KeyManagerOperationResult.Success(listedKey);
+            if (!File.Exists(sourcePath) || PrivateKeyHeader.Read(sourcePath) is not { } format)
+                throw new InvalidDataException($"{sourcePath} is not a private key.");
+
+            newFileName ??= Path.GetFileName(sourcePath);
+            if (newFileName != Path.GetFileName(newFileName) || newFileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                throw new ArgumentException($"{newFileName} is not a valid file name.", nameof(newFileName));
+
+            content = await File.ReadAllBytesAsync(sourcePath, token);
+            var targetPath = format.ChangeExtension(Path.Combine(Path.GetFullPath(directory), newFileName), false);
+            if (FindKey(targetPath) is { } existingKey && File.Exists(targetPath))
+            {
+                var existingContent = await File.ReadAllBytesAsync(targetPath, token);
+                if (content.SequenceEqual(existingContent)) return KeyManagerOperationResult.Success(existingKey);
+            }
+
+            if (DirectoryCrawler.IsIgnoredName(Path.GetFileName(targetPath)) || format.GetKeyFilePaths(targetPath).Any(Path.Exists))
+                return KeyManagerOperationResult.Conflict(new IOException($"The name {newFileName} is not available.")).WithValue<SshKeyFile>(null!);
+
+            // Latin-1 maps every byte to one character, so the copy is identical.
+            var publicKeyPath = Path.WithOpenSshPublicKeyExtension(sourcePath);
+            if (format is SshKeyFormat.OpenSSH && File.Exists(publicKeyPath))
+                await CopyAsync(await File.ReadAllBytesAsync(publicKeyPath, token), format.ChangeExtension(targetPath));
+            await CopyAsync(content, targetPath);
+
+            key = _keyFactory.Create();
+            await key.LoadAsync(SshKeyFileSource.FromDisk(targetPath));
+            _sshKeysInternal.Add(key);
+            Log(LogLevel.Debug, "Imported key {source} as {target}", sourcePath, targetPath);
+            return KeyManagerOperationResult.Success(key);
+        }
+        catch (Exception e)
+        {
+            Log(LogLevel.Error, e, "Error importing key {source}", sourcePath);
+            key?.Dispose();
+            // None of these files existed before.
+            foreach (var writtenFile in writtenFiles) File.Delete(writtenFile);
+            return KeyManagerOperationResult.FromException(e).WithValue<SshKeyFile>(null!);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(content);
+            // There is no backup to keep, because the import changes no existing file.
+            EndOperation(false);
+        }
+
+        async Task CopyAsync(byte[] bytes, string path)
+        {
+            await _keyFileWriterService.WriteToFile(path, Encoding.Latin1.GetString(bytes), encoding: Encoding.Latin1);
+            writtenFiles.Add(path);
+        }
+    }
+
+    private SshKeyFile? FindKey(string path) => _sshKeysInternal.FirstOrDefault(key => Path.FileSystemComparer.Equals(key.AbsoluteFilePath, path));
+
+    /// <summary>
     ///     Triggers a re-search for SSH keys on disk and rebuilds the managed collection.
     /// </summary>
     /// <param name="token">A cancellation token.</param>
@@ -446,9 +524,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
 
     private async Task AddKeyAsync(SshKeyFileSource keyFileSource)
     {
-        if (_sshKeysInternal.Any(k =>
-                Path.FileSystemComparer.Equals(k.AbsoluteFilePath, keyFileSource.AbsolutePath)))
-            return;
+        if (FindKey(keyFileSource.AbsolutePath) is not null) return;
         var key = _keyFactory.Create();
         try
         {

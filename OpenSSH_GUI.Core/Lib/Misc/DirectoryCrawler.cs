@@ -1,5 +1,4 @@
 ﻿using System.Runtime.CompilerServices;
-using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Configuration;
@@ -22,6 +21,12 @@ public sealed class DirectoryCrawler(ILogger<DirectoryCrawler> logger, IConfigur
     private readonly List<SshKeyFileSource> _keyFileSources = [];
 
     public bool IsSearching { get; private set; }
+
+    /// <summary>Whether the search leaves out files with this name: backup copies, public keys and the files of OpenSSH.</summary>
+    public static bool IsIgnoredName(string fileName) =>
+        ImportantFileNames.Contains(fileName, StringComparer.OrdinalIgnoreCase)
+        || IgnoredExtensions.Contains(Path.GetExtension(fileName), StringComparer.OrdinalIgnoreCase)
+        || fileName.EndsWith('~');
 
     /// <summary>
     ///     Asynchronously enumerates possible SSH key file sources from both
@@ -101,8 +106,7 @@ public sealed class DirectoryCrawler(ILogger<DirectoryCrawler> logger, IConfigur
                              {
                                  IgnoreInaccessible = true,
                                  RecurseSubdirectories = false
-                             }).Where(e => !ImportantFileNames.Any(ifn =>
-                             ifn.Equals(e.Name, StringComparison.OrdinalIgnoreCase)))
+                             }).Where(e => !IsIgnoredName(e.Name))
                          .Where(e => !_keyFileSources.Any(k =>
                              Path.FileSystemComparer.Equals(k.AbsolutePath, e.FullName)))
                          .Where(IsPrivateKey)
@@ -118,18 +122,13 @@ public sealed class DirectoryCrawler(ILogger<DirectoryCrawler> logger, IConfigur
 
     /// <summary>
     ///     Recognizes a private key by its first line, because the file name can contain dots, as in "server.example.com".
-    ///     Backup copies are left out.
     /// </summary>
     private bool IsPrivateKey(FileInfo file)
     {
-        if (IgnoredExtensions.Contains(file.Extension, StringComparer.OrdinalIgnoreCase) || file.Name.EndsWith('~')) return false;
         if (Path.IsPuTTYKey(file.Name)) return true;
         try
         {
-            using var stream = file.OpenRead();
-            Span<byte> buffer = stackalloc byte[64];
-            var start = Encoding.ASCII.GetString(buffer[..stream.ReadAtLeast(buffer, buffer.Length, false)]);
-            return start.TrimStart().StartsWith("-----BEGIN ", StringComparison.Ordinal) && start.Contains("PRIVATE KEY-----", StringComparison.Ordinal);
+            return PrivateKeyHeader.Read(file.FullName) is not null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

@@ -11,6 +11,7 @@ using OpenSSH_GUI.Core.Services;
 using Renci.SshNet;
 using Shouldly;
 using SshNet.Keygen;
+using SshNet.Keygen.Extensions;
 using SshNet.Keygen.SshKeyEncryption;
 using Xunit;
 
@@ -376,6 +377,91 @@ public sealed class SshKeyManagerFileTests : IDisposable
         key.NeedsPassword.ShouldBeTrue();
     }
 
+    [AvaloniaTheory]
+    [InlineData(SshKeyFormat.OpenSSH, "server.example.com", new[] { "server.example.com", "server.example.com.pub" })]
+    [InlineData(SshKeyFormat.PuTTYv2, "server.ppk", new[] { "server.ppk" })]
+    [InlineData(SshKeyFormat.PuTTYv3, "server.txt", new[] { "server.txt.ppk" })]
+    public async Task Import_LockedKey_CopiesTheFilesUnchangedForTheOwnerOnly(SshKeyFormat format, string sourceName, string[] expected)
+    {
+        var source = await CreateSourceAsync(sourceName, format, "secret");
+        var content = await File.ReadAllBytesAsync(source, Token);
+
+        var result = await _manager.ImportKeyAsync(source, SshDirectory, token: Token);
+
+        result.ThrowIfFailure();
+        Files().ShouldBe(expected);
+        (await File.ReadAllBytesAsync(FilePath(expected[0]), Token)).ShouldBe(content);
+        (await File.ReadAllBytesAsync(source, Token)).ShouldBe(content);
+        _manager.SshKeys.ShouldHaveSingleItem().ShouldBeSameAs(result.ResultValue);
+        (await _manager.SshKeys[0].SetPasswordAsync(Encoding.UTF8.GetBytes("secret"))).ShouldBeTrue();
+        Directory.GetDirectories(SshDirectory).ShouldBeEmpty();
+        if (!OperatingSystem.IsWindows()) File.GetUnixFileMode(FilePath(expected[0])).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+
+        (await _manager.RerunSearchAsync(Token)).ThrowIfFailure();
+        _manager.SshKeys.ShouldHaveSingleItem().FileName.ShouldBe(expected[0]);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("id_test")]
+    [InlineData("config")]
+    [InlineData("id_new.bak")]
+    public async Task Import_NameIsNotAvailable_ChangesNothingUntilAnotherNameIsGiven(string name)
+    {
+        await CreateAsync("id_test");
+        var content = await File.ReadAllBytesAsync(FilePath("id_test"), Token);
+        var source = await CreateSourceAsync(name);
+
+        (await _manager.ImportKeyAsync(source, SshDirectory, token: Token)).IsConflict.ShouldBeTrue();
+        Files().ShouldBe(["id_test", "id_test.pub"]);
+
+        (await _manager.ImportKeyAsync(source, SshDirectory, "id_other", Token)).ThrowIfFailure();
+        Files().ShouldBe(["id_other", "id_other.pub", "id_test", "id_test.pub"]);
+        (await File.ReadAllBytesAsync(FilePath("id_test"), Token)).ShouldBe(content);
+    }
+
+    [AvaloniaFact]
+    public async Task Import_ForeignPublicKeyHasTheName_IsNotOverwritten()
+    {
+        await File.WriteAllTextAsync(FilePath("id_test.pub"), "foreign", Token);
+        var source = await CreateSourceAsync("id_test");
+
+        (await _manager.ImportKeyAsync(source, SshDirectory, token: Token)).IsConflict.ShouldBeTrue();
+
+        Files().ShouldBe(["id_test.pub"]);
+        (await File.ReadAllTextAsync(FilePath("id_test.pub"), Token)).ShouldBe("foreign");
+    }
+
+    [AvaloniaFact]
+    public async Task Import_SameKeyAgain_ReturnsTheListedKey()
+    {
+        var source = await CreateSourceAsync("id_test");
+        var first = await _manager.ImportKeyAsync(source, SshDirectory, token: Token);
+
+        var copy = await _manager.ImportKeyAsync(source, SshDirectory, token: Token);
+        var listed = await _manager.ImportKeyAsync(FilePath("id_test"), SshDirectory, token: Token);
+
+        copy.ResultValue.ShouldBeSameAs(first.ResultValue.ShouldNotBeNull());
+        listed.ResultValue.ShouldBeSameAs(first.ResultValue);
+        _manager.SshKeys.ShouldHaveSingleItem();
+        Files().ShouldBe(["id_test", "id_test.pub"]);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("notes.txt", "some text")]
+    [InlineData("damaged", "-----BEGIN OPENSSH PRIVATE KEY-----\nAAAA\n-----END OPENSSH PRIVATE KEY-----\n")]
+    public async Task Import_NoUsableKey_LeavesNoFiles(string name, string content)
+    {
+        var source = Path.Combine(_home.FullName, name);
+        await File.WriteAllTextAsync(source, content, Token);
+        await File.WriteAllTextAsync($"{source}.pub", "ssh-ed25519 AAAA", Token);
+
+        (await _manager.ImportKeyAsync(source, SshDirectory, token: Token)).IsFailure.ShouldBeTrue();
+
+        Files().ShouldBeEmpty();
+        Directory.GetDirectories(SshDirectory).ShouldBeEmpty();
+        _manager.SshKeys.ShouldBeEmpty();
+    }
+
     private string FilePath(string name) => Path.Combine(SshDirectory, name);
 
     private string[] Files() => [..new DirectoryInfo(SshDirectory).GetFiles().Select(file => file.Name).Order(StringComparer.Ordinal)];
@@ -387,5 +473,20 @@ public sealed class SshKeyManagerFileTests : IDisposable
             info.Encryption = new SshKeyEncryptionAes256(passphrase, Aes256Mode.CBC, format is SshKeyFormat.PuTTYv3 ? new PuttyV3Encryption() : null);
         (await _manager.GenerateNewKey(FilePath(name), info)).ThrowIfFailure();
         return _manager.SshKeys[^1];
+    }
+
+    /// <summary>Creates a key outside of the directories that are searched, under exactly this name.</summary>
+    private async Task<string> CreateSourceAsync(string name, SshKeyFormat format = SshKeyFormat.OpenSSH, string? passphrase = null)
+    {
+        var directory = _home.CreateSubdirectory("Downloads").FullName;
+        var info = new SshKeyGenerateInfo(SshKeyType.ED25519) { KeyFormat = format };
+        if (passphrase is not null)
+            info.Encryption = new SshKeyEncryptionAes256(passphrase, Aes256Mode.CBC, format is SshKeyFormat.PuTTYv3 ? new PuttyV3Encryption() : null);
+        using var stream = new MemoryStream();
+        var key = SshKey.Generate(stream, info);
+        var path = Path.Combine(directory, name);
+        await File.WriteAllTextAsync(path, format is SshKeyFormat.OpenSSH ? key.ToOpenSshFormat(info.Encryption) : key.ToPuttyFormat(info.Encryption, format), Token);
+        if (format is SshKeyFormat.OpenSSH) await File.WriteAllTextAsync($"{path}.pub", key.ToOpenSshPublicFormat(), Token);
+        return path;
     }
 }

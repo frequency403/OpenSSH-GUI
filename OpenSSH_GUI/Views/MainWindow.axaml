@@ -73,7 +73,8 @@
 
         <!-- Key List -->
 
-        <DataGrid Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Grid.RowSpan="2"
+        <DataGrid Name="KeyList" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Grid.RowSpan="2"
+                  SelectedItem="{Binding SelectedKey}"
                   IsReadOnly="True"
                   CanUserReorderColumns="False"
                   CanUserResizeColumns="True"
@@ -191,6 +192,19 @@
                 <StackPanel Orientation="Horizontal">
                     <materialIcons:MaterialIcon Kind="KeyAdd" />
                 </StackPanel>
+            </Button>
+
+            <!-- Import Keys -->
+
+            <Button Name="ImportKeyButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowImportKeyToolTip}"
+                    Command="{Binding PickKeysToImportCommand}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    Background="{DynamicResource VerifiedBrush}">
+                <ToolTip.Tip>
+                    <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowImportKeyToolTip}" />
+                </ToolTip.Tip>
+                <materialIcons:MaterialIcon Kind="Import" />
             </Button>
 
             <!-- Open Edit Known Host Window  -->
@@ -418,6 +432,13 @@
                     <materialIcons:MaterialIcon Kind="InformationSlabCircleOutline" />
                 </Button>
             </UniformGrid>
+        </Border>
+
+        <!-- Shown while files are dragged over the window -->
+
+        <Border Name="DropHint" Grid.Row="0" Grid.Column="0" Grid.RowSpan="3" Grid.ColumnSpan="3" IsVisible="False" IsHitTestVisible="False"
+                Background="{DynamicResource OverlayBrush}" BorderBrush="{DynamicResource PrimaryBrush}" BorderThickness="2" CornerRadius="5">
+            <materialIcons:MaterialIcon Kind="Import" Width="64" Height="64" Foreground="{DynamicResource PrimaryBrush}" />
         </Border>
     </Grid>
 </Window>
