@@ -158,6 +158,10 @@ The connection window supports:
 - **Test connection** button — attempts a connection and shows a colour-coded status badge (unknown / success / failed)
 - After a successful test, the **Accept** button becomes active and establishes the session for the rest of the UI
 
+If `known_hosts` does not contain the key of the server, the application shows its fingerprint and asks. A warning at the top means that another key type is already known for this host.
+
+Servers that only support outdated algorithms (key exchange with SHA-1, CBC ciphers or host key signatures with SHA-1) cannot be reached. The OpenSSH client does not offer them either. The error message names the algorithm.
+
 ### Edit known_hosts
 
 ![Edit known_hosts](images/known-hosts.png)

@@ -155,7 +155,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
             throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
 
         // Trust on first use: the user has to confirm the fingerprint before the key is stored.
-        if (!await _hostKeyTrustPrompt.ConfirmUnknownHostKeyAsync(rejectedKey.HostKey))
+        if (!await _hostKeyTrustPrompt.ConfirmUnknownHostKeyAsync(rejectedKey.HostKey, GetKnownKeyTypes(connectionCredentials)))
             throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
 
         _knownHostKeyStore.Add(rejectedKey.HostKey);
@@ -183,7 +183,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
                 if (status is HostKeyVerificationStatus.Trusted) return true;
                 rejectedKey ??= new RejectedHostKey(hostKey, status);
                 return false;
-            });
+            }, GetKnownKeyTypes(connectionCredentials));
 
         try
         {
@@ -201,6 +201,9 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
             return (null, false, rejectedKey);
         }
     }
+
+    private IReadOnlyList<string> GetKnownKeyTypes(ConnectionCredentials credentials) =>
+        _knownHostKeyStore.GetKeyTypes(HostKeyInfo.GetKnownHostsName(credentials.Hostname, credentials.Port));
 
     private void DisposeCurrentConnection()
     {

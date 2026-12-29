@@ -16,9 +16,12 @@ internal sealed class SshTestServer(Process process, string address) : IDisposab
     public string Address { get; } = address;
     public int ProcessId => process.Id;
 
+    /// <summary>Ends the server together with all connections.</summary>
+    public void Kill() => process.Kill(true);
+
     public void Dispose()
     {
-        if (!process.HasExited) process.Kill(true);
+        if (!process.HasExited) Kill();
         process.WaitForExit();
         process.Dispose();
     }
@@ -30,7 +33,8 @@ internal sealed class SshTestServer(Process process, string address) : IDisposab
         File.Exists(Sshd).ShouldBeTrue($"{Sshd} is missing.");
     }
 
-    public static async Task<SshTestServer> StartAsync(DirectoryInfo directory, string hostKeyPath, string authorizedKeys, string sftpOptions = "")
+    public static async Task<SshTestServer> StartAsync(DirectoryInfo directory, string hostKeyPath, string authorizedKeys, string sftpOptions = "",
+        string serverOptions = "")
     {
         if (Environment.IsPrivilegedProcess) Directory.CreateDirectory("/run/sshd");
 
@@ -49,6 +53,7 @@ internal sealed class SshTestServer(Process process, string address) : IDisposab
                  PidFile none
                  StrictModes no
                  UsePAM no
+                 {serverOptions}
                  Subsystem sftp internal-sftp -d {Path.Combine(directory.FullName, "home")} {sftpOptions}
                  """, Token);
             var process = Process.Start(new ProcessStartInfo(Sshd, ["-D", "-f", config]))!;

@@ -43,7 +43,7 @@ public sealed class InstallKeyWindowUiTests : IDisposable
         Directory.CreateDirectory(LocalPath(".ssh"));
         Directory.CreateDirectory(RemotePath(".ssh"));
         var prompt = Substitute.For<IHostKeyTrustPrompt>();
-        prompt.ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>()).Returns(true);
+        prompt.ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>(), Arg.Any<IReadOnlyList<string>>()).Returns(true);
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(Application.Current!);

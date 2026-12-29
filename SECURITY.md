@@ -39,15 +39,16 @@ Send to: [frequency403@proton.me](mailto:frequency403@proton.me)
 - Manage SSH keys stored **locally** on your machine
 - Parse key metadata **without transmitting data**
 - Integrate with system SSH agent (ssh-agent/agent)
+- Connect to servers that you choose. A login password goes only to that server, inside the encrypted SSH connection
 
 **Does NOT:**
 - Store keys in cloud/storage servers
-- Transmit keys or credentials over network
+- Transmit private keys or passphrases over the network
 - Replace OpenSSH security model
 - Handle SSH server-side security
 
 **Scope:**  
-This tool operates on the **client side only**. Network-level SSH security remains governed by the underlying OpenSSH implementation.
+This tool operates on the **client side only**. Connections use the SSH.NET library, limited to the algorithms of the current OpenSSH client.
 
 ---
 
