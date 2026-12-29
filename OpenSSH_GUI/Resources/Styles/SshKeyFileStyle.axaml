@@ -135,7 +135,9 @@
                     </StackPanel>
                     <StackPanel IsVisible="{Binding !Password.IsValid}">
                         <avalonia:MaterialIcon Kind="EncryptionOffOutline"
-                                               Foreground="{DynamicResource DisconnectedBrush}"
+                                               AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowKeyWithoutPassphrase}"
+                                               ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowKeyWithoutPassphrase}"
+                                               Foreground="{DynamicResource WarningBrush}"
                                                IsVisible="{Binding !NeedsPassword}" />
                         <avalonia:MaterialIcon Kind="EncryptionOutline"
                                                Foreground="{DynamicResource CodeForegroundBrush}"
@@ -153,6 +155,14 @@
                                            Foreground="{DynamicResource VerifiedBrush}" />
                 </Border>
                 <TextBlock Padding="5" Text="{Binding KeyType}" HorizontalAlignment="Center" />
+                <avalonia:MaterialIcon Name="ShortRsaKeyIcon" Kind="AlertOutline" VerticalAlignment="Center"
+                                       AutomationProperties.Name="{Binding KeyLength, StringFormat={x:Static openSshGui:StringsAndTexts.MainWindowShortRsaKey}}"
+                                       Foreground="{DynamicResource WarningBrush}"
+                                       IsVisible="{Binding IsShortRsaKey}">
+                    <ToolTip.Tip>
+                        <TextBlock Text="{Binding KeyLength, StringFormat={x:Static openSshGui:StringsAndTexts.MainWindowShortRsaKey}}" />
+                    </ToolTip.Tip>
+                </avalonia:MaterialIcon>
             </StackPanel>
         </Grid>
     </DataTemplate>

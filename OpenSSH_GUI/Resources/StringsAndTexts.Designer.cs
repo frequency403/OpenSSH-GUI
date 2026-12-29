@@ -1172,5 +1172,41 @@ namespace OpenSSH_GUI.Resources {
                 return ResourceManager.GetString("MainWindowUploadKeyLoginFailedWindows", resourceCulture);
             }
         }
+        
+        public static string MainWindowRestrictPermissions {
+            get {
+                return ResourceManager.GetString("MainWindowRestrictPermissions", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowRestrictPermissionsTitle {
+            get {
+                return ResourceManager.GetString("MainWindowRestrictPermissionsTitle", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowRestrictPermissionsQuestion {
+            get {
+                return ResourceManager.GetString("MainWindowRestrictPermissionsQuestion", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowRestrictPermissionsElevationQuestion {
+            get {
+                return ResourceManager.GetString("MainWindowRestrictPermissionsElevationQuestion", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowKeyWithoutPassphrase {
+            get {
+                return ResourceManager.GetString("MainWindowKeyWithoutPassphrase", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowShortRsaKey {
+            get {
+                return ResourceManager.GetString("MainWindowShortRsaKey", resourceCulture);
+            }
+        }
     }
 }

@@ -160,7 +160,9 @@ Changes here need tests and careful review.
 2. **Local file permissions** (`Services/KeyFileWriterService.cs`, `KnownHostKeyStore`, `KnownHostsFile`, `Services/Hosted/FileSystemAnalyzer.cs`, `SshConfigFilesExtension.ValidateDirectories`):
    - Private keys: written completely to a temporary file (`FileMode.CreateNew`, `FileShare.None`, `0600` on Unix) next to the target, which then replaces the target. An existing file is only replaced when overwrite is explicit, and never truncated.
    - Never write key material with `File.WriteAllText` or similar.
-   - New files in `~/.ssh` get `0600`, the directory `0700`. Existing file modes are never changed.
+   - New files in `~/.ssh` get `0600`, the directory `0700`. Permissions of existing files are only changed by `SshKeyManager.RestrictPermissionsAsync`, after a click and a confirmation for this one file. A private key that is written again (new password, new format) gets `0600` on Unix.
+   - `KeyFilePermissions` follows the check of OpenSSH: on Unix no access for group and others, on Windows only the current account, SYSTEM and Administrators. On Unix it only removes rights. It is also allowed for locked keys and keys from `ssh_config`, because content and name stay the same; for the same reason there is no backup.
+   - `FileOwnershipService` is the only place that requests elevated rights (UAC, `pkexec`, `osascript`), after a second confirmation. It elevates one program of the operating system that changes the owner of one file, never the application. Pass the path as an argument, never as part of a script or shell command.
    - At startup `FileSystemAnalyzer` creates missing `authorized_keys`, `known_hosts` and `config`, never `sshd_config`.
    - `KnownHostsFile` and `AuthorizedKeysFile` are parsed for display only. To save, `ApplyTo` changes the current text of the file, so comments, markers, options and unknown lines survive. Never write these files from the parsed objects.
 3. **Passphrase handling:**
@@ -176,7 +178,7 @@ Changes here need tests and careful review.
    - `TryBeginOperationAsync` acquires the semaphore first, `EndOperation` releases it last. Backups and checks for existing files outside of the semaphore can destroy the key of a parallel operation.
    - Known gap: `GenerateNewKey` has no operation log or backup.
    - Backups are `FileInfo.CopyTo` copies named `<file>.bak` in `~/.ssh/<AppDomain FriendlyName>/<guid>/` (directories `0700`), next to `operation_log.log`. Every operation has its own directory, because other instances can run at the same time. Do not log key material. After a success the directory of this operation is deleted best-effort; cleanup exceptions are swallowed. After an error it stays, and later operations never delete it, because it can contain the only copy of a key.
-5. **Config-provided keys:** keys from `ssh_config` `IdentityFile` (`SshKeyFileSource.FromConfig`, `ProvidedByConfig`) stay read-only in the UI (`FileChangesAllowed`, `CanChangeFileName`).
+5. **Config-provided keys:** keys from `ssh_config` `IdentityFile` (`SshKeyFileSource.FromConfig`, `ProvidedByConfig`) stay read-only in the UI (`FileChangesAllowed`, `CanChangeFileName`). The exception are their file permissions, see 2.
 6. **SFTP and remote files** (`ServerConnection`):
    - Remote paths are relative to the SFTP home directory (`.ssh/<file>`).
    - `RemoteSshDirectoryMode = 700` and `RemoteSshFileMode = 600` are SSH.NET "decimal-octal" literals. **Do not change them to `0x1C0` or other octal forms.** They are applied only when the server OS is Unix/MacOSX and only on newly created entries; existing remote modes are left unchanged.
@@ -206,7 +208,7 @@ Changes here need tests and careful review.
 - **Real keys:** generate with SshNet.Keygen (`SshKey.Generate`); see `BasicSshKeyFileInformationTests`, `SshKeyManagerPasswordTests`.
 - **Cross-platform:** CI runs tests on Ubuntu, Windows and macOS; tests must pass on all three.
 - **Real programs:** `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests` and `UploadKeyUiTests` start `sshd` (`SshTestServer`) as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
-- **Coverage gaps:** no tests for the key details window, and only the names of controls, the options menu and the row of a locked key are tested in the main and settings windows. Add tests when you change these areas.
+- **Coverage gaps:** no tests for the key details window, and only the names of controls, the options menu, the row of a locked key and the hints in the key list are tested in the main and settings windows. Add tests when you change these areas.
 
 ## Branches, versioning, commits and PRs
 
@@ -274,7 +276,7 @@ Changes here need tests and careful review.
 - Write key files without `CreateNew`/`0600`, or loosen directory modes (`0700`).
 - Pass passphrases to external processes, log them, or keep them in long-lived strings.
 - Skip backup and restore, the semaphore, or the operation log in new or changed mutating key operations.
-- Allow edits to `ProvidedByConfig` keys.
+- Allow edits to `ProvidedByConfig` keys, except for their file permissions.
 - "Fix" the SFTP `700`/`600` decimal-octal constants, or interpolate data into remote shell commands.
 - Add `Version=` to `PackageReference`s, add a ViewLocator or routing, or `new` up services inside classes.
 - Tag releases or bump versions manually, or rename release assets without updating every consumer.
