@@ -23,7 +23,15 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
 
     private const short RemoteSshFileMode = 600;
 
+    private static readonly TimeSpan KeepAliveInterval = TimeSpan.FromSeconds(10);
+
+    /// <summary>The limit for a single SFTP request. Without it a dead connection would block a window forever.</summary>
+    private static readonly TimeSpan FileTransferTimeout = TimeSpan.FromSeconds(30);
+
     private readonly MultipleDisposable _disposables = new();
+
+    /// <summary>The context that connected, usually the UI thread. SSH.NET reports a lost connection on another thread.</summary>
+    private SynchronizationContext? _synchronizationContext;
 
     [ObservableAsProperty]
     public partial string ConnectionString { get; }
@@ -44,9 +52,15 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         var connectionInfo = ConnectionCredentials.GetConnectionInfo();
         ClientConnection = new SshClient(connectionInfo)
         {
-            KeepAliveInterval = TimeSpan.FromSeconds(10)
+            KeepAliveInterval = KeepAliveInterval
         };
-        FileTransferConnection = new SftpClient(connectionInfo);
+        FileTransferConnection = new SftpClient(connectionInfo)
+        {
+            KeepAliveInterval = KeepAliveInterval,
+            OperationTimeout = FileTransferTimeout
+        };
+        ClientConnection.ErrorOccurred += OnErrorOccurred;
+        FileTransferConnection.ErrorOccurred += OnErrorOccurred;
 
         // Without a validator every host key would be accepted - reject unless explicitly verified.
         hostKeyValidator ??= _ => false;
@@ -89,6 +103,8 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     /// <inheritdoc />
     public void Dispose()
     {
+        ClientConnection.ErrorOccurred -= OnErrorOccurred;
+        FileTransferConnection.ErrorOccurred -= OnErrorOccurred;
         _disposables.Dispose();
         FileTransferConnection.Dispose();
         ClientConnection.Dispose();
@@ -103,10 +119,12 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     ///     during the key exchange when it returns <c>false</c>.
     /// </param>
     public static ServerConnection WithCredentials(ConnectionCredentials credentials,
-        Func<HostKeyInfo, bool> hostKeyValidator) => new(credentials, hostKeyValidator);
+        Func<HostKeyInfo, bool> hostKeyValidator) =>
+        new(credentials, hostKeyValidator);
 
     public async ValueTask<bool> ConnectToServerAsync(CancellationToken token = default)
     {
+        _synchronizationContext = SynchronizationContext.Current;
         await ClientConnection.ConnectAsync(token);
         if (ClientConnection.IsConnected)
             await FileTransferConnection.ConnectAsync(token);
@@ -115,6 +133,16 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         ServerOs = await GetServerOsAsync(token);
         ConnectionTime = DateTime.Now;
         return ServerOs != PlatformID.Other && IsConnected;
+    }
+
+    /// <summary>
+    ///     The server ended the connection, or it was lost. SSH.NET raises the event before it updates
+    ///     <see cref="BaseClient.IsConnected" />. The error of a single request does not get here.
+    /// </summary>
+    private void OnErrorOccurred(object? sender, ExceptionEventArgs args)
+    {
+        if (_synchronizationContext is { } context) context.Post(_ => IsConnected = false, null);
+        else IsConnected = false;
     }
 
     public ValueTask<bool> DisconnectFromServerAsync(CancellationToken token = default)
