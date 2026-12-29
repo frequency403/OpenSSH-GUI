@@ -1,0 +1,16 @@
+title: OpenSSH GUI
+description: Free, open-source SSH key manager with a GUI for Windows, Linux and macOS. Convert PuTTY .ppk keys and edit ~/.ssh/config, known_hosts and authorized_keys.
+url: https://frequency403.github.io
+baseurl: /OpenSSH-GUI
+lang: en
+repo: https://github.com/frequency403/OpenSSH-GUI
+image: /assets/main-window.png
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+      image: /assets/main-window.png

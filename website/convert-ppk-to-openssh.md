@@ -1,0 +1,65 @@
+---
+title: Convert a PuTTY .ppk key to OpenSSH
+description: Convert a .ppk private key to the OpenSSH format on Windows, Linux and macOS, with a GUI or with puttygen on the command line.
+permalink: /convert-ppk-to-openssh/
+guide: true
+---
+
+# Convert a PuTTY .ppk key to OpenSSH
+
+PuTTY and WinSCP store private keys as `.ppk` files. The `ssh` command, Git and VS Code need the OpenSSH format. Converting changes only the file format. The key stays the same, so you do not have to change anything on your servers.
+
+## With OpenSSH GUI
+
+These steps are the same on Windows, Linux and macOS.
+
+1. **Back up the `.ppk` file.** OpenSSH GUI replaces it with the converted files. Keep a copy if you still use PuTTY or WinSCP.
+2. **Check for a key with the same name.** `server.ppk` becomes `server` and `server.pub`. Version 3.4.0 and earlier overwrite existing files with these names without asking.
+3. **Copy the `.ppk` file to your `.ssh` folder** and start OpenSSH GUI. You can also add another folder in the application settings under "Lookup Paths".
+4. **Enter the passphrase**, if the key has one. Click "Provide Password" in its row.
+5. **Open the key details** with the purple button at the end of the row.
+6. **Click the wide button next to "Current: PuTTYv3".** It converts the key to OpenSSH. The arrow beside it lists the other formats.
+
+![Key details of a .ppk file with the convert button next to the current format]({{ '/assets/key-details.png' | relative_url }}){: width="400" height="375"}
+
+The passphrase stays the same.
+
+## With puttygen on Linux or macOS
+
+Install the command-line version of puttygen. On Debian and Ubuntu:
+
+```
+sudo apt install putty-tools
+```
+
+On macOS with Homebrew:
+
+```
+brew install putty
+```
+
+Then create the private and the public key:
+
+```
+puttygen server.ppk -O private-openssh -o ~/.ssh/server
+puttygen server.ppk -O public-openssh -o ~/.ssh/server.pub
+chmod 600 ~/.ssh/server
+```
+
+This keeps the `.ppk` file.
+
+## With PuTTYgen on Windows
+
+1. Start PuTTYgen, click "Load" and select the `.ppk` file.
+2. Open the "Conversions" menu and choose "Export OpenSSH key".
+3. Save the file without an extension in `C:\Users\<your name>\.ssh`.
+
+## Test the converted key
+
+```
+ssh -i ~/.ssh/server user@example.com
+```
+
+If `ssh` reports "Load key: invalid format", it is reading the `.ppk` file or a public key. Select the converted private key, which has no extension.
+
+To use the key without `-i`, [add the server to your SSH config]({{ '/ssh-config-windows/' | relative_url }}).

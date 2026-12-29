@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="{{ '/assets/icon.svg' | relative_url }}" type="image/svg+xml">
+  <link rel="preload" href="{{ '/assets/fonts/schibsted-grotesk-latin-wght-normal.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ '/assets/style.css' | relative_url }}">
+  {% seo %}
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-name" href="{{ '/' | relative_url }}">OpenSSH GUI</a>
+    <nav aria-label="Main">
+      <a href="{{ '/#guides' | relative_url }}">Guides</a>
+      <a href="{{ '/#install' | relative_url }}">Install</a>
+      <a href="{{ site.repo }}">GitHub</a>
+    </nav>
+  </header>
+  {% if page.guide %}
+  <main class="guide">
+    {{ content }}
+    <aside class="get-app">
+      <h2>Get OpenSSH GUI</h2>
+      <p>Free and open source for Windows, Linux and macOS. It works locally, without an account or telemetry.</p>
+      <p><a class="button" href="{{ '/#install' | relative_url }}">Install OpenSSH GUI</a></p>
+    </aside>
+  </main>
+  {% else %}
+  <main>{{ content }}</main>
+  {% endif %}
+  <footer class="site-footer">
+    <p>OpenSSH GUI is free software under the <a href="{{ site.repo }}/blob/main/LICENSE">MIT License</a>. It is not affiliated with the OpenSSH or PuTTY projects.</p>
+    <p><a href="{{ site.repo }}/issues">Report a problem</a> <a href="{{ site.repo }}/discussions">Ask a question</a> <a href="{{ site.repo }}/blob/main/docs/usage.md">User guide</a></p>
+  </footer>
+</body>
+</html>
