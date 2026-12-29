@@ -1,5 +1,38 @@
 # Changelog
 
+## [3.7.0](https://github.com/frequency403/OpenSSH-GUI/compare/v3.6.0...v3.7.0) (2026-12-29)
+
+
+### Features
+
+* hide the passphrase of a new key and preselect Ed25519 ([a4ee00c](https://github.com/frequency403/OpenSSH-GUI/commit/a4ee00cc0590e4582ff289e363f9b075522632e5))
+* make all windows usable with the keyboard and screen readers ([90c2e69](https://github.com/frequency403/OpenSSH-GUI/commit/90c2e691e5c55afeaeedd0834aadde65cc1303a4))
+* name the deletion buttons of the known hosts window for screen readers ([bb14743](https://github.com/frequency403/OpenSSH-GUI/commit/bb1474383e845b260e80df6f8bbdf54ee64610ee))
+* provide .deb and .rpm packages for Debian, Ubuntu and Fedora ([9128303](https://github.com/frequency403/OpenSSH-GUI/commit/9128303fc9ed7f79d288ebb5e6f83f9872abc8f0))
+* show the file name of all keys and the fingerprint of locked keys in the key list ([432bef9](https://github.com/frequency403/OpenSSH-GUI/commit/432bef9a2c3f64aa13e273e24be2126b7ab540f3))
+
+
+### Bug Fixes
+
+* ask servers for the known host key type first and drop outdated algorithms ([b35d1f6](https://github.com/frequency403/OpenSSH-GUI/commit/b35d1f699c878a2c6788905e974e62ba84f8036e))
+* clear the passphrases of keys that left the key list ([98b8e13](https://github.com/frequency403/OpenSSH-GUI/commit/98b8e13c38d595730f9824b5ce9ba3f05f99e139))
+* keep copied passphrases out of the clipboard history ([f1e4fa0](https://github.com/frequency403/OpenSSH-GUI/commit/f1e4fa00f679496534fef24237e4c3e72ff9d7cc))
+* keep settings and logs independent of the working directory ([65c5a95](https://github.com/frequency403/OpenSSH-GUI/commit/65c5a95dcacafab41ae0c35af0f0c8d14464d48e))
+* keep the old private key until the new one is written completely ([a1a9691](https://github.com/frequency403/OpenSSH-GUI/commit/a1a9691752a38dcd0a5fcd470bf33b9bfd89a2b7))
+* notice lost connections and limit the time for remote files ([b166592](https://github.com/frequency403/OpenSSH-GUI/commit/b1665923bd71382abfa825e050bfe28a9c6e280e))
+* restore a key when not all of its files can be deleted ([986d00f](https://github.com/frequency403/OpenSSH-GUI/commit/986d00f7b6ac826dfbfc21ab90f33c8ec3435ad6))
+* show encrypted PKCS#8 keys as locked instead of leaving them out ([24e4612](https://github.com/frequency403/OpenSSH-GUI/commit/24e4612aa92fbada8fac81e35a1ccc63ff7ca7a1))
+* stop the endless loop when logging in an async lambda ([ffc1ccc](https://github.com/frequency403/OpenSSH-GUI/commit/ffc1ccc6a40c99d9d73190cdd261b177fd07fc68))
+* translate all dialogs and remove menu items without a function ([abd999c](https://github.com/frequency403/OpenSSH-GUI/commit/abd999cc6016f2501989a294bdefe81a7739aa1f))
+* warn before removing the own key from a server and keep bytes that are not UTF-8 ([e694c8b](https://github.com/frequency403/OpenSSH-GUI/commit/e694c8bf493a6ab22d94a893e1775c6a146f1221))
+
+
+### Performance Improvements
+
+* keep the window responsive during key operations ([e10fc1c](https://github.com/frequency403/OpenSSH-GUI/commit/e10fc1cf220f6beea23a96e9fe1f5ff0ebe6324a))
+* load the window icons from ico files ([2ec9fed](https://github.com/frequency403/OpenSSH-GUI/commit/2ec9fed42f9f22b0e15d45494ec112d91ad07754))
+* open known_hosts files with many hosts faster ([f95a509](https://github.com/frequency403/OpenSSH-GUI/commit/f95a509ba1553940ce66ec995dcfc8b703a86207))
+
 ## [3.6.0](https://github.com/frequency403/OpenSSH-GUI/compare/v3.5.0...v3.6.0) (2026-12-29)
 
 
