@@ -184,7 +184,7 @@ jobs:
     uses: ./.github/workflows/opendesktop.yml
     with:
       tag: ${{ needs.release-please.outputs.tag }}
-      dry-run: true # until a dry run with the secrets has succeeded
+      dry-run: false
     secrets:
       OPENDESKTOP_USERNAME: ${{ secrets.OPENDESKTOP_USERNAME }}
       OPENDESKTOP_PASSWORD: ${{ secrets.OPENDESKTOP_PASSWORD }}
