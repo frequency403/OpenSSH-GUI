@@ -57,6 +57,24 @@ public sealed class WindowsInstallerTests : IDisposable
     }
 
     [Fact]
+    public void Upgrade_FromAnOldRelease_ReplacesEverything()
+    {
+        SkipWithoutSetup();
+        var oldSetup = Environment.GetEnvironmentVariable("OPENSSH_GUI_OLD_SETUP");
+        Assert.SkipWhen(string.IsNullOrEmpty(oldSetup), "OPENSSH_GUI_OLD_SETUP is not set.");
+        RunSetup($"/S /D={_installDirectory}", oldSetup).ShouldBe(0);
+        var oldVersion = FileVersionInfo.GetVersionInfo(Application).FileVersion;
+        var oldShortcut = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), ShortcutPath);
+        File.Exists(oldShortcut).ShouldBeTrue();
+
+        RunSetup("/S").ShouldBe(0);
+
+        FileVersionInfo.GetVersionInfo(Application).FileVersion.ShouldNotBe(oldVersion);
+        File.Exists(CommonShortcut()).ShouldBeTrue();
+        File.Exists(oldShortcut).ShouldBeFalse("The old shortcut would stay after uninstalling.");
+    }
+
+    [Fact]
     public void Upgrade_WhileApplicationIsRunning_ReportsFailure()
     {
         SkipWithoutSetup();
@@ -86,9 +104,9 @@ public sealed class WindowsInstallerTests : IDisposable
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), ShortcutPath);
     }
 
-    private int RunSetup(string arguments)
+    private int RunSetup(string arguments, string? setup = null)
     {
-        using var process = Process.Start(new ProcessStartInfo(_setup!, arguments) { UseShellExecute = false })!;
+        using var process = Process.Start(new ProcessStartInfo(setup ?? _setup!, arguments) { UseShellExecute = false })!;
         if (process.WaitForExit(SetupTimeout)) return process.ExitCode;
         process.Kill(true);
         throw new TimeoutException($"The setup did not finish: {arguments}");

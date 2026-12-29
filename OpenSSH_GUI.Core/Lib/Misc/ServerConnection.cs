@@ -140,43 +140,27 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         }
     }
 
-    public async ValueTask<KnownHostsFile> GetKnownHostsFromServerAsync(CancellationToken token = default)
-    {
-        if (!IsConnected) throw new InvalidOperationException("No connection to get known hosts from");
+    public async ValueTask<KnownHostsFile> GetKnownHostsFromServerAsync(CancellationToken token = default) =>
+        KnownHostsFile.Parse(await ReadRemoteFileAsync(SshConfigFiles.Known_Hosts, token));
 
-        var content = await ReadRemoteFileAsync(SshConfigFiles.Known_Hosts, token);
-        return await KnownHostsFile.InitializeAsync(content, true, true, token);
+    /// <summary>Removes the marked keys from the <c>known_hosts</c> file of the server.</summary>
+    public async ValueTask WriteKnownHostsToServerAsync(KnownHostsFile knownHostsFile, CancellationToken token = default)
+    {
+        if (!knownHostsFile.ChangesMade) return;
+        var current = await ReadRemoteFileAsync(SshConfigFiles.Known_Hosts, token);
+        await WriteRemoteFileAsync(SshConfigFiles.Known_Hosts, knownHostsFile.ApplyTo(current), token);
     }
 
-    public async ValueTask<bool> WriteKnownHostsToServerAsync(KnownHostsFile knownHostsFile,
+    public async ValueTask<AuthorizedKeysFile> GetAuthorizedKeysFromServerAsync(CancellationToken token = default) =>
+        AuthorizedKeysFile.Parse(await ReadRemoteFileAsync(SshConfigFiles.Authorized_Keys, token));
+
+    /// <summary>Applies the changes to the <c>authorized_keys</c> file of the server.</summary>
+    public async ValueTask WriteAuthorizedKeysChangesToServerAsync(AuthorizedKeysFile authorizedKeysFile,
         CancellationToken token = default)
     {
-        if (!knownHostsFile.KnownHosts.Any(e => e.ChangesMade)) return false;
-        if (!IsConnected) return false;
-
-        var content = await knownHostsFile.GetUpdatedContentsAsync(ServerOs);
-        await WriteRemoteFileAsync(SshConfigFiles.Known_Hosts, content, token);
-        return true;
-    }
-
-    public async ValueTask<AuthorizedKeysFile> GetAuthorizedKeysFromServerAsync(CancellationToken token = default)
-    {
-        if (!IsConnected)
-            throw new InvalidOperationException("No connection to get authorized keys from");
-
-        await using var content = await ReadRemoteFileAsync(SshConfigFiles.Authorized_Keys, token);
-        return await AuthorizedKeysFile.ParseAsync(content, token);
-    }
-
-    public async ValueTask<bool> WriteAuthorizedKeysChangesToServerAsync(AuthorizedKeysFile authorizedKeysFile,
-        CancellationToken token = default)
-    {
-        if (!authorizedKeysFile.ChangesMade) return false;
-        if (!IsConnected) return false;
-
-        var content = authorizedKeysFile.ExportFileContent(ServerOs);
-        await WriteRemoteFileAsync(SshConfigFiles.Authorized_Keys, content, token);
-        return true;
+        if (!authorizedKeysFile.ChangesMade) return;
+        var current = await ReadRemoteFileAsync(SshConfigFiles.Authorized_Keys, token);
+        await WriteRemoteFileAsync(SshConfigFiles.Authorized_Keys, authorizedKeysFile.ApplyTo(current), token);
     }
 
     /// <summary>
@@ -188,16 +172,16 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         $"{RemoteSshDirectory}/{Enum.GetName(file)!.ToLowerInvariant()}";
 
     /// <summary>
-    ///     Reads the given remote file via SFTP. A missing file yields an empty stream.
+    ///     Reads the given remote file via SFTP. A missing file yields an empty text.
     /// </summary>
-    private async ValueTask<Stream> ReadRemoteFileAsync(SshConfigFiles file, CancellationToken token)
+    private async ValueTask<string> ReadRemoteFileAsync(SshConfigFiles file, CancellationToken token)
     {
+        if (!IsConnected) throw new InvalidOperationException("There is no connection to a server.");
         var path = GetRemotePath(file);
-        var content = new MemoryStream();
-        if (await FileTransferConnection.ExistsAsync(path, token))
-            await FileTransferConnection.DownloadFileAsync(path, content, token);
-        content.Seek(0, SeekOrigin.Begin);
-        return content;
+        if (!await FileTransferConnection.ExistsAsync(path, token)) return string.Empty;
+        using var content = new MemoryStream();
+        await FileTransferConnection.DownloadFileAsync(path, content, token);
+        return Encoding.UTF8.GetString(content.ToArray());
     }
 
     /// <summary>
@@ -235,7 +219,7 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         if (unixCommand.ExitStatus == 0)
             return PlatformID.Unix;
 
-        using var windowsCommand = ClientConnection.CreateCommand("ver");
+        using var windowsCommand = ClientConnection.CreateCommand("cmd /c ver");
         await windowsCommand.ExecuteAsync(token);
 
         if (windowsCommand.ExitStatus == 0 &&

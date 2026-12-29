@@ -22,7 +22,7 @@ public sealed class KeyFileBackupService : IKeyFileBackupService, IDisposable
     private const UnixFileMode OwnerOnlyDirectoryMode =
         UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
 
-    private static readonly string BackupDirectory =
+    private static string BackupDirectory =>
         Path.Combine(SshConfigFilesExtension.GetBaseSshPath(), AppDomain.CurrentDomain.FriendlyName);
 
     private SerilogLoggerFactory? _loggerFactory;
@@ -35,7 +35,7 @@ public sealed class KeyFileBackupService : IKeyFileBackupService, IDisposable
     /// <inheritdoc />
     public IEnumerable<BackedUpFile> BackupFiles(params FileInfo[] files)
     {
-        foreach (var file in files)
+        foreach (var file in files.Where(file => File.Exists(file.FullName)))
         {
             var destination = Path.Combine(BackupDirectory, string.Join(".", file.Name, BackupFileExtension));
             WriteToOperationLog(LogLevel.Debug, "Backing up file {file} to {destination}", file.FullName, destination);

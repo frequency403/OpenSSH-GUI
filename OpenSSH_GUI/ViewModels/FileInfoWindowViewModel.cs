@@ -8,6 +8,7 @@ using JetBrains.Annotations;
 using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.MVVM;
@@ -167,15 +168,18 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
         var validatedInputResult = await _messageBoxProvider.ShowValidatedInputAsync(
             new ValidatedInputParams
             {
+                Title = StringsAndTexts.MainWindowViewModelChangeFilename,
                 Buttons = MessageBoxButtons.OkCancel,
                 Icon = MaterialIconKind.FileEditOutline,
-                InitialValue = Path.GetFileNameWithoutExtension(keyFile.FileName) ?? string.Empty,
+                InitialValue = Path.WithoutKeyExtension(keyFile.FileName ?? string.Empty),
                 Message = StringsAndTexts.FileInfoWindowChangeMessage,
                 Prompt = StringsAndTexts.FileInfoWindowEnterNewFilename,
                 Watermark = StringsAndTexts.FileInfoWindowEnterNewFilename,
                 Validator = argument => string.IsNullOrWhiteSpace(argument)
                     ? StringsAndTexts.FileInfoWindowFilenameCannotBeEmpty
-                    : null
+                    : argument.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
+                        ? StringsAndTexts.FileInfoWindowFilenameInvalid
+                        : null
             });
         if (validatedInputResult is { IsConfirmed: true, Value: { Length: > 0 } filename })
             try

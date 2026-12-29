@@ -9,25 +9,29 @@ namespace OpenSSH_GUI.Core.Lib.Misc;
 public abstract class ConnectionCredentials
 {
     private const string Placeholder = "123";
+    private const int DefaultPort = 22;
 
     /// <summary>
     ///     Represents the base class for connection credentials.
     /// </summary>
     protected ConnectionCredentials(string hostname, string username)
     {
-        if (hostname.Contains(':'))
-        {
-            var split = hostname.Split(':');
-            Hostname = split[0];
-            Port = int.Parse(split[1]);
-        }
-        else
-        {
-            Hostname = hostname;
-            Port = 22;
-        }
-
+        (Hostname, Port) = ParseAddress(hostname);
         Username = username;
+    }
+
+    /// <summary>
+    ///     Splits <c>host</c>, <c>host:port</c> or <c>[host]:port</c>. An IPv6 address needs the brackets only with a port.
+    /// </summary>
+    private static (string Host, int Port) ParseAddress(string address)
+    {
+        address = address.Trim();
+        var separator = address.LastIndexOf(':');
+        var hasPort = separator > 0 && (address[separator - 1] == ']' || address.IndexOf(':') == separator);
+        if (!hasPort) return (address.Trim('[', ']'), DefaultPort);
+        return int.TryParse(address.AsSpan(separator + 1), out var port) && port is > 0 and <= ushort.MaxValue
+            ? (address[..separator].Trim('[', ']'), port)
+            : throw new ArgumentException($"{address[(separator + 1)..]} is not a valid port.", nameof(address));
     }
 
     internal static ConnectionCredentials Empty { get; } =
@@ -58,6 +62,15 @@ public abstract class ConnectionCredentials
     public virtual ConnectionInfo GetConnectionInfo() => AddAuthenticationMethods(new NoneAuthenticationMethod(Username));
 
     protected ConnectionInfo AddAuthenticationMethods(params AuthenticationMethod[] methods) => new(Hostname, Port, Username, methods);
+
+    /// <summary>Creates the method for public key authentication. Keys that are still locked are left out.</summary>
+    protected AuthenticationMethod CreateKeyMethod(IEnumerable<SshKeyFile> keys)
+    {
+        IPrivateKeySource[] unlocked = [..keys.Select(key => key.PrivateKeyFile).OfType<PrivateKeyFile>()];
+        return unlocked.Length > 0
+            ? new PrivateKeyAuthenticationMethod(Username, unlocked)
+            : throw new InvalidOperationException("There is no unlocked key for this connection.");
+    }
 }
 
 /// <summary>
@@ -72,7 +85,7 @@ public class KeyConnectionCredentials(string hostname, string username, SshKeyFi
     /// <returns>
     ///     The <see cref="ConnectionInfo" /> object representing the SSH connection information.
     /// </returns>
-    public override ConnectionInfo GetConnectionInfo() => AddAuthenticationMethods(new PrivateKeyAuthenticationMethod(Username, key?.PrivateKeyFile));
+    public override ConnectionInfo GetConnectionInfo() => AddAuthenticationMethods(CreateKeyMethod(key is null ? [] : [key]));
 }
 
 public class MultiKeyConnectionCredentials(string hostname, string username, IEnumerable<SshKeyFile>? keys)
@@ -84,14 +97,7 @@ public class MultiKeyConnectionCredentials(string hostname, string username, IEn
     /// <returns>
     ///     The <see cref="ConnectionInfo" /> object representing the SSH connection information.
     /// </returns>
-    public override ConnectionInfo GetConnectionInfo()
-    {
-        return keys is null
-            ? base.GetConnectionInfo()
-            : AddAuthenticationMethods(
-                keys.Select(e => new PrivateKeyAuthenticationMethod(Username, e.PrivateKeyFile)
-                ).ToArray<AuthenticationMethod>());
-    }
+    public override ConnectionInfo GetConnectionInfo() => AddAuthenticationMethods(CreateKeyMethod(keys ?? []));
 }
 
 public class PasswordConnectionCredentials(

@@ -29,6 +29,7 @@ The Windows setup is not code-signed and the macOS app is not notarized, so both
 - **Keys:** generate RSA, ECDSA and ED25519 keys, change passphrases, rename, delete and export
 - **PuTTY:** convert keys between OpenSSH and `.ppk` (v2 and v3)
 - **SSH config:** edit `~/.ssh/config` with a form for new hosts, a syntax check and a backup
+- **SSH agent:** see which keys the agent holds, add and remove them
 - **Known hosts and authorized keys:** edit both files locally or on a connected server
 
 ![Editor for the SSH config with a form for new hosts](docs/images/ssh-config-editor.png)

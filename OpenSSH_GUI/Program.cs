@@ -1,10 +1,9 @@
 ﻿using System.Reflection;
-using System.Text.Json;
 using Avalonia;
+using Avalonia.Media;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using OpenSSH_GUI.Core;
 using OpenSSH_GUI.Core.Configuration;
@@ -24,7 +23,6 @@ namespace OpenSSH_GUI;
 internal sealed class Program
 {
     private const SshConfigFiles ConfigFile = SshConfigFiles.Config;
-    private const SshConfigFiles SshdConfig = SshConfigFiles.Sshd_Config;
     public const string AppName = "OpenSSH GUI";
     public const string VersionEnvVar = "RUNNING_VERSION";
 
@@ -62,11 +60,7 @@ internal sealed class Program
     {
         using var mainCancellationTokenSource = new CancellationTokenSource();
 
-        File.CreateIfNotExists(
-            ApplicationConfiguration.DefaultApplicationConfigurationFileFullPath,
-            JsonSerializer.Serialize(ApplicationConfiguration.Default, SourceGenerationContext.Default.ApplicationConfiguration));
-
-        var bootstrapConfig = ReadBootstrapConfiguration();
+        var bootstrapConfig = ApplicationConfiguration.LoadOrRepair(ApplicationConfiguration.DefaultApplicationConfigurationFileFullPath);
         var levelSwitch = new LoggingLevelSwitch(bootstrapConfig.LogLevel);
 
         var host = Host.CreateDefaultBuilder(args)
@@ -82,6 +76,8 @@ internal sealed class Program
             .UseSkia()
             .UsePlatformDetect()
             .WithInterFont()
+            // The start must not depend on fonts of the operating system.
+            .With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" })
             .UseReactiveUI(configure =>
             {
                 configure
@@ -99,11 +95,21 @@ internal sealed class Program
     private static void ConfigureAppConfiguration(HostBuilderContext hostBuilderContext,
         IConfigurationBuilder configurationBuilder)
     {
-        configurationBuilder.AddSshConfig(ConfigFile.GetPathOfFile(), true, true, LoggingAction);
-        configurationBuilder.AddSshConfig(SshdConfig.GetPathOfFile(), true, true, LoggingAction);
-
-        configurationBuilder.AddJsonFile(
-            new PhysicalFileProvider(ApplicationConfiguration.ApplicationConfigurationPath), ApplicationConfiguration.ApplicationConfigurationName, false, true);
+        var path = ConfigFile.GetPathOfFile();
+        configurationBuilder.AddSshConfig(
+            source =>
+            {
+                source.Path = path;
+                source.Optional = true;
+                source.ReloadOnChange = true;
+                source.ResolveFileProvider();
+                // The file belongs to ssh. An entry that this application does not understand must not stop it.
+                source.OnLoadException = context =>
+                {
+                    LoggingAction(path, context.Exception);
+                    context.Ignore = true;
+                };
+            }, LoggingAction);
 
         configurationBuilder.AddInMemoryCollection(
         [
@@ -112,26 +118,4 @@ internal sealed class Program
     }
 
     private static void LoggingAction(string arg1, Exception arg2) { Log.Logger.Error(arg2, "Failed to load SSH config file: {Path}", arg1); }
-
-    /// <summary>
-    ///     Reads the application configuration directly from disk without using DI.
-    ///     Used during host bootstrap to avoid circular dependency with Serilog setup.
-    ///     Returns <see cref="ApplicationConfiguration.Default" /> on any failure.
-    /// </summary>
-    private static ApplicationConfiguration ReadBootstrapConfiguration()
-    {
-        try
-        {
-            var json = File.ReadAllText(
-                ApplicationConfiguration.DefaultApplicationConfigurationFileFullPath);
-            return JsonSerializer.Deserialize(
-                       json,
-                       SourceGenerationContext.Default.ApplicationConfiguration)
-                   ?? ApplicationConfiguration.Default;
-        }
-        catch
-        {
-            return ApplicationConfiguration.Default;
-        }
-    }
 }

@@ -38,8 +38,7 @@
                      PasswordChar="●"
                      FontSize="14"
                      PlaceholderText="Enter password…"
-                     KeyDown="OnInputKeyDown"
-                     TextInput="OnInputTextInput" />
+                     IsUndoEnabled="False" />
 
             <!-- Error hint, shown only on validation failure -->
             <TextBlock x:Name="PART_Error"

@@ -12,6 +12,7 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using OpenSSH_GUI.Core;
 using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
@@ -44,7 +45,6 @@ public class App(
     private const string RessourceUri = "avares://OpenSSH_GUI/Assets/openssh-gui{0}.svg";
     private const string Underline = "_";
     internal const string SystemFontSize = "SystemFontSize";
-    private const string BaseFontSize = "BaseFontSize";
     private const string MaterialIconSize = "MaterialIconSize";
     private static readonly CompositeDisposable Disposables = new();
 
@@ -128,6 +128,11 @@ public class App(
                 throw;
             }
             iconStore.Freeze();
+            Dispatcher.UIThread.UnhandledException += (_, args) =>
+            {
+                serviceProvider.GetRequiredService<ExceptionHandler>().OnNext(args.Exception);
+                args.Handled = true;
+            };
 
             try
             {
@@ -145,12 +150,6 @@ public class App(
                         .DistinctUntilChanged(new DoubleToleranceComparer(0.1))
                         .Subscribe(FontSizeChanged)
                         .DisposeWith(Disposables);
-                    if (Current.TryFindResource(BaseFontSize, out var fontSize) &&
-                        fontSize is double fontSizeValueDouble)
-                    {
-                        var fontSizeValue = fontSizeValueDouble * desktop.MainWindow.RenderScaling;
-                        Current.Resources[SystemFontSize] = fontSizeValue;
-                    }
                 }
 
                 logger.LogInformation("MainWindow created");

@@ -1,0 +1,209 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using Avalonia.Headless.XUnit;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.Lib.HostKeys;
+using OpenSSH_GUI.Core.Lib.Keys;
+using OpenSSH_GUI.Core.Lib.Misc;
+using OpenSSH_GUI.Core.Services;
+using Shouldly;
+using SshNet.Keygen;
+using SshNet.Keygen.Extensions;
+using SshNet.Keygen.SshKeyEncryption;
+using Xunit;
+
+namespace OpenSSH_GUI.Tests.Core.Services;
+
+/// <summary>Runs against an <c>sshd</c> process that belongs to the test and serves a temporary directory.</summary>
+public sealed class ServerConnectionServiceTests : IDisposable
+{
+    private const string Sshd = "/usr/sbin/sshd";
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("osg-");
+    private readonly SshKeyFactory _keyFactory = new(NullLogger<SshKeyFactory>.Instance, NullLoggerFactory.Instance);
+    private readonly IHostKeyTrustPrompt _prompt = Substitute.For<IHostKeyTrustPrompt>();
+    private readonly ServerConnectionService _service;
+    private Process? _server;
+
+    public ServerConnectionServiceTests()
+    {
+        _prompt.ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>()).Returns(true);
+        _service = new ServerConnectionService(
+            NullLogger<ServerConnectionService>.Instance,
+            new KnownHostKeyStore(NullLogger<KnownHostKeyStore>.Instance, Path.Combine(_directory.FullName, "client_known_hosts")),
+            _prompt);
+    }
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private string RemoteSshDirectory => Path.Combine(_directory.FullName, "home", ".ssh");
+
+    public void Dispose()
+    {
+        _service.Dispose();
+        if (_server is not null)
+        {
+            _server.Kill(true);
+            _server.WaitForExit();
+            _server.Dispose();
+        }
+
+        _directory.Delete(true);
+    }
+
+    [AvaloniaFact]
+    public async Task EstablishConnection_WithSeveralKeys_SkipsLockedKeys()
+    {
+        var address = await StartServerAsync();
+        SshKeyFile[] keys = [LoadKey(CreateKey("locked", "secret")), LoadKey(CreateKey("other")), LoadKey(ClientKeyPath)];
+
+        (await _service.EstablishConnection(new MultiKeyConnectionCredentials(address, Environment.UserName, keys), Token)).ShouldBeTrue();
+
+        _service.IsConnected.ShouldBeTrue();
+        await _prompt.Received(1).ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>());
+    }
+
+    [AvaloniaFact]
+    public async Task AuthorizedKeys_AddAndRemove_KeepsOtherLines()
+    {
+        await ConnectAsync();
+        var path = Path.Combine(RemoteSshDirectory, "authorized_keys");
+        await File.WriteAllTextAsync(path, "# keep\nno-pty ssh-ed25519 AAAA old key\n", Token);
+        var newKey = LoadKey(CreateKey("new")).AuthorizedKey;
+
+        var file = await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);
+        file.AuthorizedKeys.ShouldHaveSingleItem().MarkedForDeletion = true;
+        file.Add(newKey).ShouldBeTrue();
+        await _service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(file, Token);
+
+        (await File.ReadAllTextAsync(path, Token)).ShouldBe($"# keep\n{newKey.Line}\n");
+    }
+
+    [AvaloniaFact]
+    public async Task AuthorizedKeys_WithoutFileOnServer_CreatesPrivateFile()
+    {
+        await ConnectAsync();
+        Directory.Delete(RemoteSshDirectory, true);
+
+        var file = await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);
+        file.Add(LoadKey(ClientKeyPath).AuthorizedKey);
+        await _service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(file, Token);
+
+#pragma warning disable CA1416
+        File.GetUnixFileMode(Path.Combine(RemoteSshDirectory, "authorized_keys")).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
+#pragma warning restore CA1416
+    }
+
+    [AvaloniaFact]
+    public async Task KnownHosts_RemoveHost_KeepsOtherLines()
+    {
+        await ConnectAsync();
+        var path = Path.Combine(RemoteSshDirectory, "known_hosts");
+        await File.WriteAllTextAsync(path, "# keep\na ssh-ed25519 AAAA\nb ssh-ed25519 AAAA\n", Token);
+
+        var file = await _service.ServerConnection.GetKnownHostsFromServerAsync(Token);
+        file.KnownHosts[0].KeysDeletionSwitch();
+        await _service.ServerConnection.WriteKnownHostsToServerAsync(file, Token);
+
+        (await File.ReadAllTextAsync(path, Token)).ShouldBe("# keep\nb ssh-ed25519 AAAA\n");
+    }
+
+    [AvaloniaFact]
+    public async Task EstablishConnection_WithOnlyLockedKeys_FailsWithExplanation()
+    {
+        var credentials = new MultiKeyConnectionCredentials("localhost", "user", [LoadKey(CreateKey("locked", "secret"))]);
+
+        (await Should.ThrowAsync<InvalidOperationException>(async () => await _service.EstablishConnection(credentials, Token)))
+            .Message.ShouldContain("unlocked");
+    }
+
+    [Theory]
+    [InlineData("example.com", "example.com", 22)]
+    [InlineData(" example.com:2222 ", "example.com", 2222)]
+    [InlineData("::1", "::1", 22)]
+    [InlineData("[::1]", "::1", 22)]
+    [InlineData("[::1]:2222", "::1", 2222)]
+    public void Credentials_ReadHostAndPort(string address, string host, int port)
+    {
+        var credentials = new PasswordConnectionCredentials(address, "user", "password");
+
+        credentials.Hostname.ShouldBe(host);
+        credentials.Port.ShouldBe(port);
+    }
+
+    [Theory]
+    [InlineData("example.com:ssh")]
+    [InlineData("example.com:70000")]
+    public void Credentials_InvalidPort_Throws(string address) =>
+        Should.Throw<ArgumentException>(() => new PasswordConnectionCredentials(address, "user", "password"));
+
+    private string ClientKeyPath => Path.Combine(_directory.FullName, "client");
+
+    private async Task ConnectAsync()
+    {
+        var address = await StartServerAsync();
+        (await _service.EstablishConnection(new KeyConnectionCredentials(address, Environment.UserName, LoadKey(ClientKeyPath)), Token))
+            .ShouldBeTrue();
+    }
+
+    private string CreateKey(string name, string? passphrase = null)
+    {
+        var path = Path.Combine(_directory.FullName, name);
+        var info = new SshKeyGenerateInfo(SshKeyType.ED25519) { Comment = $"{name} key" };
+        if (passphrase is not null) info.Encryption = new SshKeyEncryptionAes256(passphrase);
+        File.WriteAllText($"{path}.pub", SshKey.Generate(path, FileMode.CreateNew, info).ToOpenSshPublicFormat());
+#pragma warning disable CA1416
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+#pragma warning restore CA1416
+        return path;
+    }
+
+    private SshKeyFile LoadKey(string path)
+    {
+        var key = _keyFactory.Create();
+        key.Load(SshKeyFileSource.FromDisk(path));
+        return key;
+    }
+
+    private async Task<string> StartServerAsync()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux() && File.Exists(Sshd), "Needs sshd on Linux.");
+        Directory.CreateDirectory(RemoteSshDirectory);
+        CreateKey("client");
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        var config = Path.Combine(_directory.FullName, "sshd_config");
+        await File.WriteAllTextAsync(
+            config,
+            $"""
+             Port {port}
+             ListenAddress 127.0.0.1
+             HostKey {CreateKey("host")}
+             AuthorizedKeysFile {ClientKeyPath}.pub
+             PidFile none
+             StrictModes no
+             UsePAM no
+             Subsystem sftp internal-sftp -d {Path.Combine(_directory.FullName, "home")}
+             """, Token);
+        if (Environment.IsPrivilegedProcess) Directory.CreateDirectory("/run/sshd");
+        _server = Process.Start(new ProcessStartInfo(Sshd, ["-D", "-f", config]) { RedirectStandardError = true })!;
+        for (var i = 0; i < 100; i++)
+        {
+            using var client = new TcpClient();
+            try
+            {
+                await client.ConnectAsync(IPAddress.Loopback, port, Token);
+                break;
+            }
+            catch (SocketException)
+            {
+                await Task.Delay(50, Token);
+            }
+        }
+
+        return $"127.0.0.1:{port}";
+    }
+}

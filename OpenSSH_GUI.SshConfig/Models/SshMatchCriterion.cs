@@ -55,7 +55,19 @@ public enum SshMatchCriterionKind
     Port,
 
     /// <summary>Matches against the remote host's RDNS (<c>Match rdomain</c>).</summary>
-    RDomain
+    RDomain,
+
+    /// <summary>Matches against the remote command (<c>Match command</c>).</summary>
+    Command,
+
+    /// <summary>Matches against the session type, such as <c>shell</c> or <c>exec</c> (<c>Match sessiontype</c>).</summary>
+    SessionType,
+
+    /// <summary>Matches against the OpenSSH version (<c>Match version</c>).</summary>
+    Version,
+
+    /// <summary>Matches when the requested user does not exist (<c>Match invalid-user</c>).</summary>
+    InvalidUser
 }
 
 /// <summary>
@@ -70,6 +82,9 @@ public enum SshMatchCriterionKind
 /// </param>
 public sealed record SshMatchCriterion(SshMatchCriterionKind Kind, string? Pattern)
 {
+    /// <summary>Whether the criterion is negated with an exclamation mark, as in <c>Match !host example.com</c>.</summary>
+    public bool IsNegated { get; init; }
+
     /// <summary>The singleton <c>all</c> criterion.</summary>
     public static SshMatchCriterion All { get; } = new(SshMatchCriterionKind.All, null);
 
@@ -109,9 +124,11 @@ public sealed record SshMatchCriterion(SshMatchCriterionKind Kind, string? Patte
             SshMatchCriterionKind.LocalPort => "localport",
             SshMatchCriterionKind.Port => "port",
             SshMatchCriterionKind.RDomain => "rdomain",
+            SshMatchCriterionKind.InvalidUser => "invalid-user",
             _ => Kind.ToString().ToLowerInvariant()
         };
 
-        return Pattern is null ? keyword : $"{keyword} {Pattern}";
+        if (IsNegated) keyword = $"!{keyword}";
+        return Pattern is null ? keyword : $"{keyword} {(Pattern.Any(char.IsWhiteSpace) ? $"\"{Pattern}\"" : Pattern)}";
     }
 }

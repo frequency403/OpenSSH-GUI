@@ -55,12 +55,13 @@ public static class SshConfigParser
             "all", "canonical", "final",
             "exec", "host", "originalhost",
             "user", "localuser", "tagged", "localnetwork",
-            "address", "group", "localaddress", "localport", "port", "rdomain");
+            "address", "group", "localaddress", "localport", "port", "rdomain",
+            "command", "sessiontype", "version", "invalid-user");
 
     private static readonly FrozenSet<string> NoArgMatchKeywords =
         FrozenSet.Create(
             StringComparer.OrdinalIgnoreCase,
-            "all", "canonical", "final");
+            "all", "canonical", "final", "invalid-user");
     // ─────────────────────────────────────────────────────────────────────────
     // Public API
     // ─────────────────────────────────────────────────────────────────────────
@@ -313,7 +314,10 @@ public static class SshConfigParser
 
         while (i < tokens.Length)
         {
-            var keyword = tokens[i];
+            // The argument can also follow an equals sign: Match host=example.com
+            var parts = tokens[i].Split('=', 2);
+            var isNegated = parts[0].StartsWith('!');
+            var keyword = isNegated ? parts[0][1..] : parts[0];
 
             if (!MatchKeywords.Contains(keyword))
                 throw new SshConfigParseException(
@@ -327,18 +331,23 @@ public static class SshConfigParser
                         "all" => SshMatchCriterion.All,
                         "canonical" => SshMatchCriterion.Canonical,
                         "final" => SshMatchCriterion.Final,
+                        "invalid-user" => new SshMatchCriterion(SshMatchCriterionKind.InvalidUser, null),
                         _ => throw new UnreachableException()
+                    } with
+                    {
+                        IsNegated = isNegated
                     });
                 i++;
             }
             else
             {
-                if (i + 1 >= tokens.Length)
+                var hasOwnPattern = parts.Length == 2;
+                if (!hasOwnPattern && i + 1 >= tokens.Length)
                     throw new SshConfigParseException(
                         $"Match criterion '{keyword}' requires a pattern argument.",
                         lineNumber, 1, filePath);
 
-                var pattern = tokens[i + 1];
+                var pattern = hasOwnPattern ? parts[1] : tokens[i + 1];
                 var kind = keyword.ToLowerInvariant() switch
                 {
                     "exec" => SshMatchCriterionKind.Exec,
@@ -354,11 +363,14 @@ public static class SshConfigParser
                     "localport" => SshMatchCriterionKind.LocalPort,
                     "port" => SshMatchCriterionKind.Port,
                     "rdomain" => SshMatchCriterionKind.RDomain,
+                    "command" => SshMatchCriterionKind.Command,
+                    "sessiontype" => SshMatchCriterionKind.SessionType,
+                    "version" => SshMatchCriterionKind.Version,
                     _ => throw new UnreachableException()
                 };
 
-                criteria.Add(new SshMatchCriterion(kind, pattern));
-                i += 2;
+                criteria.Add(new SshMatchCriterion(kind, pattern) { IsNegated = isNegated });
+                i += hasOwnPattern ? 1 : 2;
             }
         }
 

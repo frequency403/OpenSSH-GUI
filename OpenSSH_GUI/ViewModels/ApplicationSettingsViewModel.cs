@@ -201,6 +201,7 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
     [ReactiveCommand]
     private async Task OnNextFontSize(double obj)
     {
+        FontSize = obj; // the reset button passes the value directly
         _application.Resources[App.SystemFontSize] = obj;
         await _mutableConfiguration.SetPropertyValueAsync(conf => conf.FontSize, obj);
     }
@@ -209,7 +210,7 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
     [ReactiveCommand]
     private async Task ClearWholeCache(CancellationToken cancellationToken = default)
     {
-        var loggerConfiguration = LoggerConfiguration.Default;
+        var loggerConfiguration = _mutableConfiguration.Current.LoggerConfiguration;
         var cachePath = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             AppDomain.CurrentDomain.FriendlyName);
@@ -230,7 +231,7 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
                         : StringsAndTexts.ApplicationSettingsViewModelConfirmationError;
                 }) is { IsConfirmed: false }) return;
         var stopWatch = Stopwatch.StartNew();
-        foreach (var file in Directory.EnumerateFiles(cachePath, "*", SearchOption.AllDirectories))
+        foreach (var file in Directory.GetFiles(cachePath, "*", SearchOption.AllDirectories))
             try
             {
                 File.Delete(file);
@@ -241,7 +242,7 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
                 _logger.LogError(e, "Error deleting file: {File}", file);
             }
 
-        foreach (var directory in Directory.EnumerateDirectories(cachePath, "*", SearchOption.AllDirectories))
+        foreach (var directory in Directory.GetDirectories(cachePath))
             try
             {
                 if (directory == loggerConfiguration.LogFilePath) continue;
@@ -252,6 +253,9 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
             {
                 _logger.LogError(e, "Error deleting directory: {Directory}", directory);
             }
+
+        // The application needs its settings file while it is running.
+        ApplicationConfiguration.Write(ApplicationConfiguration.DefaultApplicationConfigurationFileFullPath, ApplicationConfiguration.Default);
 
         stopWatch.Stop();
         _logger.LogInformation("Cache cleared in {ElapsedTime} ms", stopWatch.Elapsed.Milliseconds);
@@ -293,10 +297,7 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
                 ThemeVariant.Light => Avalonia.Styling.ThemeVariant.Light,
                 _ => Avalonia.Styling.ThemeVariant.Default
             };
-            if (_application.ActualThemeVariant == themeVariant) return;
-            _logger.LogDebug(
-                "Changing Theme Variant from {OldThemeVariant} to {ThemeVariant}",
-                _application.ActualThemeVariant.Key.ToString(), themeVariant.Key);
+            _logger.LogDebug("Changing Theme Variant to {ThemeVariant}", themeVariant.Key);
             _application.RequestedThemeVariant = themeVariant;
             await _mutableConfiguration.SetPropertyValueAsync(conf => conf.PreferredTheme, variant);
         }
@@ -308,8 +309,9 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
 
     private void OnNextDaysToDelete(int obj)
     {
-        var logConfiguration = LoggerConfiguration.Default;
+        var logConfiguration = _mutableConfiguration.Current.LoggerConfiguration;
         LogFiles.Clear();
+        if (!Directory.Exists(logConfiguration.LogFilePath)) return;
         foreach (var logFile in Directory.EnumerateFiles(
                      logConfiguration.LogFilePath, "*.log",
                      SearchOption.TopDirectoryOnly))

@@ -43,7 +43,7 @@
         <ProjectReference Include="..\OpenSSH_GUI.Core\OpenSSH_GUI.Core.csproj"/>
     </ItemGroup>
     <ItemGroup>
-        <AvaloniaResource Include="../images/**/*">
+        <AvaloniaResource Include="../images/*.svg">
             <Link>Assets/%(Filename)%(Extension)</Link>
         </AvaloniaResource>
     </ItemGroup>

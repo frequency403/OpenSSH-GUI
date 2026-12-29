@@ -105,7 +105,9 @@ Section "Install" SEC_MAIN
   WriteRegStr   HKLM "${REG_KEY}" "DisplayVersion"       "${APP_VERSION}"
   WriteRegStr   HKLM "${REG_KEY}" "Publisher"            "${PUBLISHER}"
   WriteRegStr   HKLM "${REG_KEY}" "DisplayIcon"          "$INSTDIR\${EXE_NAME}"
-  WriteRegStr   HKLM "${REG_KEY}" "URLInfoAbout"         "https://github.com/frequency403/OpenSSH-GUI"
+  WriteRegStr   HKLM "${REG_KEY}" "URLInfoAbout"         "https://frequency403.github.io/OpenSSH-GUI/"
+  WriteRegStr   HKLM "${REG_KEY}" "HelpLink"             "https://github.com/frequency403/OpenSSH-GUI/discussions"
+  WriteRegStr   HKLM "${REG_KEY}" "URLUpdateInfo"        "https://github.com/frequency403/OpenSSH-GUI/releases/latest"
   WriteRegStr   HKLM "${REG_KEY}" "InstallLocation"      "$INSTDIR"
   WriteRegStr   HKLM "${REG_KEY}" "UninstallString"      '"$INSTDIR\uninstall.exe"'
   WriteRegStr   HKLM "${REG_KEY}" "QuietUninstallString" '"$INSTDIR\uninstall.exe" /S'

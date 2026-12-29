@@ -1,12 +1,22 @@
 using System.Diagnostics;
-using System.Reactive.Concurrency;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using ReactiveUI.Avalonia;
+using OpenSSH_GUI.Dialogs.Interfaces;
+using ReactiveUI;
 
 namespace OpenSSH_GUI.Core;
 
-public class ExceptionHandler(ILogger<ExceptionHandler> logger) : IObserver<Exception>
+/// <summary>
+///     Receives errors that no other code handled. It logs them and tells the user, so a failed action does not end the
+///     application.
+/// </summary>
+public class ExceptionHandler(ILogger<ExceptionHandler> logger, IServiceProvider serviceProvider) : IObserver<Exception>
 {
+    private bool _isDialogOpen;
+
     /// <inheritdoc />
     public void OnCompleted()
     {
@@ -15,13 +25,7 @@ public class ExceptionHandler(ILogger<ExceptionHandler> logger) : IObserver<Exce
     }
 
     /// <inheritdoc />
-    public void OnError(Exception error)
-    {
-        if (Debugger.IsAttached)
-            Debugger.Break();
-        logger.LogError(error, "Unhandled Exception:");
-        AvaloniaScheduler.Instance.Schedule(error, HandleException);
-    }
+    public void OnError(Exception error) => OnNext(error);
 
     /// <inheritdoc />
     public void OnNext(Exception value)
@@ -29,8 +33,27 @@ public class ExceptionHandler(ILogger<ExceptionHandler> logger) : IObserver<Exce
         if (Debugger.IsAttached)
             Debugger.Break();
         logger.LogError(value, "Unhandled Exception:");
-        AvaloniaScheduler.Instance.Schedule(value, HandleException);
+        Dispatcher.UIThread.Post(() => ShowAsync(value is UnhandledErrorException { InnerException: { } inner } ? inner : value));
     }
 
-    private static IDisposable HandleException(IScheduler arg1, Exception arg2) => throw arg2;
+    private async void ShowAsync(Exception exception)
+    {
+        if (_isDialogOpen || !IsMainWindowVisible()) return;
+        try
+        {
+            _isDialogOpen = true;
+            await serviceProvider.GetRequiredService<IMessageBoxProvider>().ShowErrorMessageBoxAsync(exception);
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "The error could not be shown");
+        }
+        finally
+        {
+            _isDialogOpen = false;
+        }
+    }
+
+    private static bool IsMainWindowVisible() =>
+        Avalonia.Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { IsVisible: true } };
 }

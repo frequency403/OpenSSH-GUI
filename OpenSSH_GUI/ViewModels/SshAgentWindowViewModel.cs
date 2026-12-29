@@ -1,0 +1,108 @@
+using JetBrains.Annotations;
+using Material.Icons;
+using Microsoft.Extensions.Logging;
+using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.Lib.Agent;
+using OpenSSH_GUI.Core.Lib.Keys;
+using OpenSSH_GUI.Core.MVVM;
+using OpenSSH_GUI.Core.Services;
+using OpenSSH_GUI.Dialogs.Enums;
+using OpenSSH_GUI.Dialogs.Interfaces;
+using OpenSSH_GUI.Resources;
+using ReactiveUI.SourceGenerators;
+
+namespace OpenSSH_GUI.ViewModels;
+
+/// <summary>Shows and changes the keys held by the SSH agent. Every change takes effect immediately.</summary>
+[UsedImplicitly]
+public sealed partial class SshAgentWindowViewModel(
+    ILogger<SshAgentWindowViewModel> logger,
+    ISshAgentService agentService,
+    IMessageBoxProvider messageBoxProvider,
+    SshKeyManager sshKeyManager) : ViewModelBase
+{
+    /// <summary>The unlocked keys that the agent does not hold yet.</summary>
+    [Reactive] private IReadOnlyList<SshKeyFile> _availableKeys = [];
+
+    /// <summary>Whether a key is missing in <see cref="AvailableKeys" /> only because its passphrase is not known.</summary>
+    [Reactive] private bool _hasLockedKeys;
+
+    [Reactive] private IReadOnlyList<SshAgentIdentity> _identities = [];
+    [Reactive] private bool _isAvailable;
+    [Reactive] private bool _isEmpty;
+    [Reactive] private SshKeyFile? _selectedKey;
+
+    /// <summary>How to start the agent on this operating system.</summary>
+    public string UnavailableHint { get; } = OperatingSystem.IsWindows()
+        ? StringsAndTexts.SshAgentWindowUnavailableWindows
+        : StringsAndTexts.SshAgentWindowUnavailableUnix;
+
+    /// <inheritdoc />
+    public override async ValueTask InitializeAsync(CancellationToken cancellationToken = default)
+    {
+        await RefreshAsync(cancellationToken);
+        await base.InitializeAsync(cancellationToken);
+    }
+
+    [ReactiveCommand]
+    private async Task RefreshAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            Identities = await agentService.GetIdentitiesAsync(cancellationToken);
+            IsAvailable = true;
+        }
+        catch (SshAgentUnavailableException e)
+        {
+            logger.LogInformation(e, "No SSH agent available");
+            Identities = [];
+            IsAvailable = false;
+        }
+
+        IsEmpty = IsAvailable && Identities.Count == 0;
+        var loaded = Identities.Select(identity => identity.Fingerprint).ToHashSet();
+        var missing = sshKeyManager.SshKeys.Where(key => !loaded.Contains(key.Fingerprint)).ToArray();
+        AvailableKeys = [..missing.Where(key => key.PrivateKeyFile is not null)];
+        HasLockedKeys = IsAvailable && missing.Any(key => key.PrivateKeyFile is null);
+        SelectedKey = AvailableKeys.FirstOrDefault();
+    }
+
+    [ReactiveCommand]
+    private Task AddKeyAsync(CancellationToken cancellationToken = default)
+    {
+        return SelectedKey?.PrivateKeyFile is { } privateKey
+            ? ChangeAsync(() => agentService.AddAsync(privateKey, cancellationToken), cancellationToken)
+            : Task.CompletedTask;
+    }
+
+    [ReactiveCommand]
+    private Task RemoveKeyAsync(SshAgentIdentity identity, CancellationToken cancellationToken = default) =>
+        ChangeAsync(() => agentService.RemoveAsync(identity, cancellationToken), cancellationToken);
+
+    [ReactiveCommand]
+    private async Task RemoveAllKeysAsync(CancellationToken cancellationToken = default)
+    {
+        if (await messageBoxProvider.ShowMessageBoxAsync(
+                StringsAndTexts.SshAgentWindowRemoveAll,
+                StringsAndTexts.SshAgentWindowRemoveAllQuestion,
+                MessageBoxButtons.YesNo, MaterialIconKind.QuestionBoxOutline) is not MessageBoxResult.Yes) return;
+        await ChangeAsync(() => agentService.RemoveAllAsync(cancellationToken), cancellationToken);
+    }
+
+    private async Task ChangeAsync(Func<Task> change, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await change();
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            logger.LogError(e, "The SSH agent did not accept the change");
+            await messageBoxProvider.ShowMessageBoxAsync(
+                StringsAndTexts.Error, string.Format(StringsAndTexts.SshAgentWindowChangeFailed, e.Message),
+                MessageBoxButtons.Ok, MaterialIconKind.ErrorOutline);
+        }
+
+        await RefreshAsync(cancellationToken);
+    }
+}

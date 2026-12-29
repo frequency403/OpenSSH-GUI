@@ -34,7 +34,6 @@ public static class SshConfigFilesExtension
         logger ??= NullLogger.Instance;
         try
         {
-            if (!Directory.Exists(GetRootSshPath())) Directory.CreateDirectory(GetRootSshPath());
             if (!Directory.Exists(GetBaseSshPath()))
             {
                 // OpenSSH expects the user's .ssh directory to be accessible by the owner only.

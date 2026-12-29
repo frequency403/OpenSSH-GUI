@@ -37,10 +37,17 @@ jobs:
         with:
           global-json-file: global.json
 
+      # The command that the SSH agent window shows on Windows.
+      - name: Start the Windows SSH agent
+        if: runner.os == 'Windows'
+        run: Set-Service ssh-agent -StartupType Automatic -Status Running
+
       - name: Build
         run: dotnet build OpenSSH_GUI.slnx --configuration Release
 
       - name: Unit tests
+        env:
+          OPENSSH_GUI_WINDOWS_AGENT: 1
         run: dotnet test OpenSSH_GUI.slnx --configuration Release --no-build --filter "Category!=UI"
 
       - name: UI tests

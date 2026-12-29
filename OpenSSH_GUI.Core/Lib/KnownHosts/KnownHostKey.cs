@@ -1,49 +1,30 @@
-﻿using ReactiveUI;
+using OpenSSH_GUI.Core.Lib.Keys;
+using ReactiveUI;
 using ReactiveUI.SourceGenerators;
-using SshNet.Keygen;
 
 namespace OpenSSH_GUI.Core.Lib.KnownHosts;
 
-/// <summary>
-///     Represents a known host key in the OpenSSH GUI.
-/// </summary>
+/// <summary>A host key in the <c>known_hosts</c> file.</summary>
 public partial record KnownHostKey : ReactiveRecord
 {
-    private readonly string _entryWithoutHost;
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether the known host key is marked for deletion.
-    /// </summary>
+    /// <summary>Gets or sets a value indicating whether the key is removed when the file is saved.</summary>
     [Reactive] private bool _markedForDeletion;
 
-    /// <summary>
-    ///     Represents a known host key in the OpenSSH GUI.
-    /// </summary>
-    public KnownHostKey(string[] keyParts)
+    /// <param name="algorithm">The algorithm name, for example <c>ssh-ed25519</c>.</param>
+    /// <param name="blob">The Base64 encoded key.</param>
+    public KnownHostKey(string algorithm, string blob)
     {
-        _entryWithoutHost = string.Join(" ", keyParts);
-        TypeDeclarationInFile = keyParts[0];
-        KeyType = Enum.Parse<SshKeyType>(
-            TypeDeclarationInFile.StartsWith("ssh-")
-                ? TypeDeclarationInFile.Replace("ssh-", string.Empty)
-                : TypeDeclarationInFile.Split('-')[0], true);
-        Fingerprint = keyParts[1];
+        Blob = blob;
+        KeyType = PublicKeyText.GetDisplayName(algorithm);
+        Fingerprint = PublicKeyText.GetFingerprint(blob);
     }
 
-    /// <summary>
-    ///     Represents a known host key.
-    /// </summary>
-    private string TypeDeclarationInFile { get; }
+    /// <summary>The Base64 encoded key as it stands in the file.</summary>
+    public string Blob { get; }
 
-    /// <summary>
-    ///     Represents the type of a known host key.
-    /// </summary>
-    public SshKeyType KeyType { get; }
+    /// <summary>The key type for display.</summary>
+    public string KeyType { get; }
 
-    /// <summary>
-    ///     Represents a known host key.
-    /// </summary>
+    /// <summary>The SHA-256 fingerprint without the prefix.</summary>
     public string Fingerprint { get; }
-
-    public override string ToString() => _entryWithoutHost;
 }

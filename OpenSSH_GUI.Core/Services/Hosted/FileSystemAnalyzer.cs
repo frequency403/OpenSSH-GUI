@@ -34,23 +34,10 @@ public class FileSystemAnalyzer(ILogger<FileSystemAnalyzer> logger) : IHostedSer
     {
         try
         {
-            var rootSshPath = SshConfigFilesExtension.GetRootSshPath();
             var baseSshPath = SshConfigFilesExtension.GetBaseSshPath();
             cancellationToken.ThrowIfCancellationRequested();
             var unixPlatform = !OperatingSystem.IsWindows();
 #pragma warning disable CA1416
-            if (!Directory.Exists(rootSshPath))
-                if (unixPlatform)
-                    Directory.CreateDirectory(
-                        rootSshPath,
-                        UnixFileMode.UserRead |
-                        UnixFileMode.UserWrite |
-                        UnixFileMode.UserExecute |
-                        UnixFileMode.GroupRead |
-                        UnixFileMode.GroupExecute |
-                        UnixFileMode.OtherRead |
-                        UnixFileMode.OtherExecute); // 755
-            cancellationToken.ThrowIfCancellationRequested();
             if (!Directory.Exists(baseSshPath))
                 if (unixPlatform)
                     Directory.CreateDirectory(
@@ -68,14 +55,17 @@ public class FileSystemAnalyzer(ILogger<FileSystemAnalyzer> logger) : IHostedSer
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        foreach (var pathOfFile in Enum.GetValues<SshConfigFiles>().Select(e => e.GetPathOfFile())
+        // sshd_config belongs to the server. An empty one would replace the defaults of the operating system.
+        foreach (var pathOfFile in Enum.GetValues<SshConfigFiles>().Where(e => e is not SshConfigFiles.Sshd_Config).Select(e => e.GetPathOfFile())
                      .Where(e => !string.IsNullOrWhiteSpace(e) && !File.Exists(e)))
         {
             logger.LogInformation("Creating file {pathOfFile}", pathOfFile);
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await using var fileStream = new FileStream(pathOfFile, FileMode.OpenOrCreate, FileAccess.Write);
+                var options = new FileStreamOptions { Mode = FileMode.OpenOrCreate, Access = FileAccess.Write };
+                if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+                await using var fileStream = new FileStream(pathOfFile, options);
             }
             catch (Exception e)
             {

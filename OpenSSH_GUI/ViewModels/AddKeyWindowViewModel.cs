@@ -43,7 +43,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
     [Reactive] private string _chosenPath = string.Empty;
 
     [ObservableAsProperty(ReadOnly = true)]
-    private int _comboBoxFontSize;
+    private double _comboBoxFontSize;
 
     [Reactive] private string _comment = SshKeyGenerateInfo.DefaultSshKeyComment;
 
@@ -67,7 +67,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
         _sshKeyManager = sshKeyManager;
         _applicationConfigurationMonitor = applicationConfigurationMonitor;
         _messageBoxProvider = messageBoxProvider;
-        _comboBoxFontSize = int.Parse(application.Resources[App.SystemFontSize]?.ToString() ?? "14") - 2;
+        _comboBoxFontSize = (application.Resources[App.SystemFontSize] as double? ?? ApplicationConfiguration.Default.FontSize) - 2;
         _applicationConfiguration = _applicationConfigurationMonitor.CurrentValue;
         _applicationConfigurationMonitor.OnChange(conf =>
         {
@@ -85,9 +85,10 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
         _comboBoxFontSizeHelper = application.GetResourceObservable(App.SystemFontSize)
             .StartWith(application.Resources[App.SystemFontSize])
             .WhereNotNull()
-            .OfType<int>()
+            .OfType<double>()
             .Select(e => e - 2)
-            .ToProperty(this, vm => vm.ComboBoxFontSize);
+            .ToProperty(this, vm => vm.ComboBoxFontSize, _comboBoxFontSize)
+            .DisposeWith(Disposables);
 
         var selectedKeyTypeChanged = this.WhenAnyValue(vm => vm.SelectedKeyType)
             .ObserveOn(AvaloniaScheduler.Instance);
@@ -156,6 +157,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
     private static bool IsKeyFileNameAvailable(string? keyName, string? directory, SshKeyFormat format) =>
         !string.IsNullOrWhiteSpace(keyName)
         && !string.IsNullOrWhiteSpace(directory)
+        && keyName.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
         && !format.GetKeyFilePaths(Path.Combine(directory, keyName)).Any(File.Exists);
 
     /// <inheritdoc />

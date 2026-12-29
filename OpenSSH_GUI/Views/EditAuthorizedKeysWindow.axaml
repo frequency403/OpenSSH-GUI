@@ -23,8 +23,10 @@
                     <TextBlock Grid.Column="0"
                                Text="{Binding KeyType}"
                                HorizontalAlignment="Left" />
-                    <TextBlock Grid.Column="1" Text="{Binding Fingerprint}" HorizontalAlignment="Center" />
-                    <TextBlock Grid.Column="2" Text="{Binding Comment}" HorizontalAlignment="Right" />
+                    <TextBlock Grid.Column="1" Text="{Binding Fingerprint}" HorizontalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Fingerprint}" />
+                    <TextBlock Grid.Column="2" Text="{Binding Comment}" HorizontalAlignment="Right"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Line}" />
                     <ToggleButton Grid.Column="3" IsChecked="{Binding MarkedForDeletion}"
                                   HorizontalAlignment="Center">
                         <ToolTip.Tip>
@@ -63,7 +65,9 @@
                 <ToolTip.Tip>
                     <Label Content="{x:Static openSshGui:StringsAndTexts.AuthorizedKeysFileContentLocal}" />
                 </ToolTip.Tip>
-                <ItemsControl ItemsSource="{Binding AuthorizedKeysFileLocal.AuthorizedKeys}" />
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding AuthorizedKeysFileLocal.AuthorizedKeys}" />
+                </ScrollViewer>
             </TabItem>
             <TabItem Header="{x:Static openSshGui:StringsAndTexts.EditAuthorizedKeysServer}" Margin="10"
                      IsEnabled="{Binding ServerConnectionService.IsConnected}">
@@ -74,8 +78,9 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <Grid RowDefinitions="10* *" ColumnDefinitions="* *">
-                    <ItemsControl Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="0"
-                                  ItemsSource="{Binding AuthorizedKeysFileRemote.AuthorizedKeys}" />
+                    <ScrollViewer Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="0">
+                        <ItemsControl ItemsSource="{Binding AuthorizedKeysFileRemote.AuthorizedKeys, FallbackValue={x:Null}}" />
+                    </ScrollViewer>
                     <ComboBox Grid.Row="1" Grid.Column="0"
                               HorizontalAlignment="Stretch"
                               VerticalAlignment="Center"

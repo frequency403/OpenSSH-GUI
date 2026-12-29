@@ -43,7 +43,6 @@ xattr -dr com.apple.quarantine "/Applications/OpenSSH GUI.app"
 The application creates these paths if they do not exist:
 
 - `~/.ssh/` (mode 700 on Unix)
-- `/etc/ssh/` or `%PROGRAMDATA%\ssh\`, if the user has permission to create it
 - `~/.ssh/known_hosts`, `~/.ssh/authorized_keys` and `~/.ssh/config`
 - `~/.config/OpenSSH_GUI/` or `%APPDATA%\OpenSSH_GUI\` for the settings and log files
 
@@ -61,7 +60,9 @@ The main window lists all discovered SSH keys in a table. Each row shows:
 - Comment
 - Action buttons: export public key, export private key, open FileInfo window
 
-Hosts from `~/.ssh/config` with an `IdentityFile` are offered for a quick connection.
+Keys are recognized by their content, so names with dots such as `server.example.com` work. Backup copies (`.bak`, `.old`) are left out.
+
+Hosts from `~/.ssh/config` are offered for a quick connection.
 
 ### SSH config editor
 
@@ -73,9 +74,25 @@ Open it from the settings icon in the main window. It edits the local `~/.ssh/co
 - **Save:** the syntax is checked first. On an error the window shows the position and the file is not changed. Unknown keywords are not detected.
 - **Backup:** the previous version is kept as `config.bak`. Saving stops if another program changed the file in the meantime.
 
+### SSH agent
+
+![SSH agent window](images/ssh-agent.png)
+
+Open it with the purple button in the main window. The window lists the keys that the running SSH agent holds. Every change takes effect immediately, and the key files are never changed.
+
+- **Add:** choose a key at the bottom and click the green button. A key with a passphrase appears there after you unlocked it in the main window with **Provide Password**.
+- **Remove:** remove a single key with the button in its row, or all keys with the button at the top.
+
+| System | Which agent is used |
+|---|---|
+| Linux and macOS | The agent in the environment variable `SSH_AUTH_SOCK` |
+| Windows | The agent in `SSH_AUTH_SOCK` if it is set, otherwise the Windows service "OpenSSH Authentication Agent". The service is disabled by default. To enable it, run `Set-Service ssh-agent -StartupType Automatic -Status Running` in PowerShell as administrator. |
+
+The Windows service stores its keys permanently, so they are still there after a restart. The agents on Linux and macOS forget them when they end. PuTTY's Pageant is not supported.
+
 ### Add new SSH key
 
-![Add Key Window](../images/AddKeyWindow.png)
+![Window for a new key](images/add-key.png)
 
 Fields:
 
@@ -92,8 +109,7 @@ The **Add** button stays disabled until the filename passes validation (non-empt
 
 ### Key details
 
-![FileInfo Window](../images/FileInfoWindow.png)
-![FileInfo Window — password visible](../images/FileInfoWindowPasswordVisible.png)
+![Key details](images/key-details.png)
 
 Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). From here you can:
 
@@ -105,7 +121,7 @@ Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). 
 
 ### Application settings
 
-![Application Settings](../images/ApplicationSettings.png)
+![Application settings](images/settings.png)
 
 | Section | Options |
 |---|---|
@@ -117,21 +133,30 @@ Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). 
 
 ### Connect to server
 
-![Connect to Server — empty](../images/ConnectToServerWindowEmpty.png)
-![Connect to Server — connected](../images/ConnectToServerWindowFilled.png)
+![Connect to server](images/connect.png)
 
 The connection window supports:
 
-- **Preconfigured connections** — populated automatically from `~/.ssh/config` host blocks that carry an `IdentityFile` directive
-- Manual entry of hostname, username, and either a password or a public key from the recognised key list
+- **Preconfigured connections** — the hosts from `~/.ssh/config`. Like `ssh`, a host without `IdentityFile` uses all unlocked keys, and a host without `User` uses your user name
+- Manual entry of hostname (with a port as `host:2222`), username, and either a password or a public key from the recognised key list
 - **Test connection** button — attempts a connection and shows a colour-coded status badge (unknown / success / failed)
 - After a successful test, the **Accept** button becomes active and establishes the session for the rest of the UI
 
 ### Edit known_hosts
 
-![Edit known_hosts](../images/EditKnownHostsWindow.png)
+![Edit known_hosts](images/known-hosts.png)
 
-Displays every known host in a collapsible list. Each host shows its individual key entries (algorithm + fingerprint). Toggle buttons mark individual keys or entire hosts for deletion on save. A **Remote** tab appears when a server connection is active, allowing the same edits on the server's `known_hosts`.
+Displays every known host in a collapsible list. Each host shows its keys with type and SHA-256 fingerprint. Toggle buttons mark single keys or entire hosts for deletion on save. The **Remote** tab does the same on the connected server.
+
+- Only the marked entries are removed. Comments and all other lines stay unchanged.
+- Entries with a marker such as `@revoked` or `@cert-authority` are not listed, and they are kept.
+- The previous version of the local file is kept as `known_hosts.bak`.
+
+### Edit authorized_keys
+
+![Edit authorized_keys](images/authorized-keys.png)
+
+Works in the same way for the keys that may log in, locally and on the connected server. On a server you can also add one of your own keys, after you unlocked it in the main window. Options such as `command="..."` are kept, and the tooltip of the comment shows the complete entry.
 
 ## Settings file
 
@@ -140,7 +165,7 @@ Application settings are stored as JSON at:
 - **Linux / macOS:** `~/.config/OpenSSH_GUI/openssh_gui.json`
 - **Windows:** `%APPDATA%\OpenSSH_GUI\openssh_gui.json`
 
-The file is created automatically on first run. You can also edit it by hand — changes are picked up at runtime via `IOptionsMonitor`.
+The file is created automatically on first run. You can also edit it by hand, and changes take effect immediately. If the file cannot be read at the start, it is kept as `openssh_gui.json.invalid` and replaced by the default settings.
 
 ```json
 {
@@ -157,5 +182,6 @@ The file is created automatically on first run. You can also edit it by hand —
 
 ## Known limitations
 
+- Private key files of security keys (`ed25519-sk`, `ecdsa-sk`) are not listed. The SSH agent window shows them when the agent holds them.
 - Editing `sshd_config` and the remote SSH config is not yet implemented (placeholder menu items exist).
 - Remote server operations require the connecting user to have read/write access to `~/.ssh/known_hosts` and `~/.ssh/authorized_keys` on the remote machine.

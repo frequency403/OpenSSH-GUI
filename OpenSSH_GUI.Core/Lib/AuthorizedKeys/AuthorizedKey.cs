@@ -1,67 +1,65 @@
-﻿using SshNet.Keygen;
+using OpenSSH_GUI.Core.Lib.Keys;
 
 namespace OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 
-/// <summary>
-///     Represents an authorized key entry in an authorized keys file.
-/// </summary>
-public record AuthorizedKey
+/// <summary>A key in the <c>authorized_keys</c> file.</summary>
+public sealed class AuthorizedKey
 {
-    /// <summary>
-    ///     Represents an authorized key entry in the authorized_keys file.
-    /// </summary>
-    private AuthorizedKey(string keyEntry)
+    private AuthorizedKey(string line, string algorithm, string blob, string comment)
     {
-        var split = keyEntry.Trim().Split(' ');
-        if (split.Length != 3)
-            throw new IndexOutOfRangeException("Authorized Keys must contain TYPE FINGERPRINT COMMENT");
-
-        KeyTypeDeclarationInFile = split[0];
-        KeyType = Enum.Parse<SshKeyType>(
-            KeyTypeDeclarationInFile.StartsWith("ssh-")
-                ? KeyTypeDeclarationInFile.Replace("ssh-", string.Empty)
-                : KeyTypeDeclarationInFile.Split('-')[0], true);
-        Fingerprint = split[1];
-        Comment = split[2];
+        Line = line;
+        Blob = blob;
+        Comment = comment;
+        KeyType = PublicKeyText.GetDisplayName(algorithm);
+        Fingerprint = PublicKeyText.GetFingerprint(blob);
     }
 
-    /// <summary>
-    ///     Represents the key type declaration in the authorized key file.
-    /// </summary>
-    /// <remarks>
-    ///     This property holds the key type declaration as it appears in the authorized key file.
-    ///     The key type declaration indicates the algorithm used for the key.
-    /// </remarks>
-    private string KeyTypeDeclarationInFile { get; }
+    /// <summary>The complete entry, including options such as <c>command="..."</c>.</summary>
+    public string Line { get; }
 
-    /// <summary>
-    ///     Represents the type of an authorized key.
-    /// </summary>
-    public SshKeyType KeyType { get; }
+    /// <summary>The Base64 encoded key as it stands in the file.</summary>
+    public string Blob { get; }
 
-    /// <summary>
-    ///     Represents an authorized key entry.
-    /// </summary>
+    /// <summary>The key type for display.</summary>
+    public string KeyType { get; }
+
+    /// <summary>The SHA-256 fingerprint without the prefix.</summary>
     public string Fingerprint { get; }
 
-    /// <summary>
-    ///     Represents an authorized key entry.
-    /// </summary>
+    /// <summary>The comment, which can be empty or contain spaces.</summary>
     public string Comment { get; }
 
-    /// <summary>
-    ///     Represents an authorized key.
-    /// </summary>
+    /// <summary>Whether the key is removed when the file is saved.</summary>
     public bool MarkedForDeletion { get; set; }
 
-    /// <summary>
-    ///     Gets the full key entry string of an authorized key.
-    /// </summary>
-    /// <remarks>
-    ///     The full key entry string consists of the key type, fingerprint, and comment separated by spaces.
-    /// </remarks>
-    /// <returns>The full key entry string.</returns>
-    public override string ToString() => $"{KeyTypeDeclarationInFile} {Fingerprint} {Comment}";
+    /// <summary>Reads one line. Returns <see langword="null" /> for blank lines, comments and lines without a key.</summary>
+    public static AuthorizedKey? TryParse(string line)
+    {
+        line = line.Trim();
+        if (line.Length == 0 || line[0] == '#') return null;
 
-    internal static AuthorizedKey Parse(string keyEntry) => new(keyEntry);
+        var rest = line;
+        var algorithm = ReadField(ref rest);
+        // The options are optional and come first. They can contain spaces in quotes.
+        if (!PublicKeyText.IsAlgorithm(algorithm)) algorithm = ReadField(ref rest);
+        var blob = ReadField(ref rest);
+        return PublicKeyText.IsAlgorithm(algorithm) && blob.Length > 0
+            ? new AuthorizedKey(line, algorithm, blob, rest)
+            : null;
+    }
+
+    /// <inheritdoc />
+    public override string ToString() => Line;
+
+    private static string ReadField(ref string text)
+    {
+        var quoted = false;
+        var end = 0;
+        for (; end < text.Length && (quoted || !char.IsWhiteSpace(text[end])); end++)
+            if (text[end] == '"' && (end == 0 || text[end - 1] != '\\'))
+                quoted = !quoted;
+        var field = text[..end];
+        text = text[end..].TrimStart();
+        return field;
+    }
 }

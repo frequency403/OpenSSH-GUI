@@ -1,0 +1,56 @@
+name: AUR packages
+
+# Builds, installs and starts both packages on Arch Linux. release.yml publishes them.
+# openssh-gui-bin uses the files of the last release, openssh-gui-git the main branch.
+on:
+  workflow_dispatch:
+
+  pull_request:
+    paths:
+      - 'openssh-gui-bin/**'
+      - 'openssh-gui-git/**'
+      - '.github/workflows/aur.yml'
+
+concurrency:
+  group: aur-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    # Arch Linux has no versions, and its users always have the current state.
+    container: archlinux:base-devel
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [ openssh-gui-bin, openssh-gui-git ]
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # makepkg refuses to run as root.
+      - name: Prepare
+        run: |
+          pacman -Syu --noconfirm --needed git namcap
+          useradd --create-home builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          chown -R builder .
+
+      - name: Build and install
+        run: sudo -u builder makepkg --syncdeps --install --noconfirm
+
+      - name: Check
+        run: namcap PKGBUILD ./*.pkg.tar.zst
+
+      # Release 3.4.2 does not start without a font of the system.
+      - name: Start the application
+        run: |
+          pacman -S --noconfirm --needed xorg-server-xvfb ttf-dejavu
+          timeout --preserve-status --signal=KILL 25 xvfb-run --auto-servernum openssh-gui || test $? -eq 137

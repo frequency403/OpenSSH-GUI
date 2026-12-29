@@ -21,6 +21,7 @@ on:
       - 'OpenSSH_GUI.Core/Extensions/PlatformIdExtensions.cs'
       - 'OpenSSH_GUI.Core/Extensions/SshConfigFilesExtension.cs'
       - 'OpenSSH_GUI.Core/Lib/Misc/DirectoryCrawler.cs'
+      - 'OpenSSH_GUI.Core/Services/SshAgentService.cs'
       - 'OpenSSH_GUI.Core/Services/Hosted/**'
       - 'OpenSSH_GUI.Core/Services/KeyFileBackupService.cs'
       - 'OpenSSH_GUI.Core/Services/KeyFileWriterService.cs'
@@ -38,9 +39,16 @@ permissions:
 
 jobs:
   test:
-    name: macOS-latest
-    runs-on: macOS-latest
-    timeout-minutes: 20
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      # GitHub cancels a job when it finds no runner. The other processor type can still be tested then.
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macOS-latest, rid: osx-arm64 }
+          - { os: macos-15-intel, rid: osx-x64 }
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -57,9 +65,9 @@ jobs:
 
       # Creates the same bundle as package.yml, which cannot start it on Linux.
       - name: Package the app bundle
-        run: dotnet build OpenSSH_GUI --configuration Release --runtime osx-arm64 -t:Package
+        run: dotnet build OpenSSH_GUI --configuration Release --runtime ${{ matrix.rid }} -t:Package
 
       - name: Start the app bundle
         env:
-          OPENSSH_GUI_BINARY: ${{ github.workspace }}/artifacts/osx-arm64/OpenSSH GUI.app/Contents/MacOS/OpenSSH_GUI
+          OPENSSH_GUI_BINARY: ${{ github.workspace }}/artifacts/${{ matrix.rid }}/OpenSSH GUI.app/Contents/MacOS/OpenSSH_GUI
         run: dotnet test OpenSSH_GUI.slnx --configuration Release --no-build --filter "Category=Package"

@@ -1,0 +1,40 @@
+using System.Security.Cryptography;
+
+namespace OpenSSH_GUI.Core.Lib.Keys;
+
+/// <summary>Helpers for public keys in the text form of <c>known_hosts</c> and <c>authorized_keys</c>.</summary>
+public static class PublicKeyText
+{
+    private const string CertificateSuffix = "-cert-v01";
+
+    /// <summary>Whether <paramref name="value" /> is the algorithm name of a public key.</summary>
+    public static bool IsAlgorithm(string value) =>
+        value.StartsWith("ssh-", StringComparison.Ordinal)
+        || value.StartsWith("ecdsa-sha2-", StringComparison.Ordinal)
+        || value.StartsWith("sk-", StringComparison.Ordinal);
+
+    /// <summary>Gets a short name for an algorithm, with a note for security keys and certificates.</summary>
+    public static string GetDisplayName(string algorithm)
+    {
+        var name = algorithm switch
+        {
+            _ when algorithm.Contains("ed25519", StringComparison.Ordinal) => "ED25519",
+            _ when algorithm.Contains("ecdsa", StringComparison.Ordinal) => "ECDSA",
+            _ when algorithm.Contains("rsa", StringComparison.Ordinal) => "RSA",
+            _ when algorithm.StartsWith("ssh-dss", StringComparison.Ordinal) => "DSA",
+            _ => algorithm
+        };
+        if (algorithm.StartsWith("sk-", StringComparison.Ordinal)) name += " (FIDO2)";
+        return algorithm.Contains(CertificateSuffix, StringComparison.Ordinal) ? $"{name} (CERT)" : name;
+    }
+
+    /// <summary>Gets the SHA-256 fingerprint of a key blob without the prefix, in the format of the key list.</summary>
+    public static string GetFingerprint(ReadOnlySpan<byte> blob) => Convert.ToBase64String(SHA256.HashData(blob)).TrimEnd('=');
+
+    /// <summary>Gets the fingerprint of a Base64 encoded key blob, or the text itself if it is not valid Base64.</summary>
+    public static string GetFingerprint(string base64Blob)
+    {
+        var buffer = new byte[base64Blob.Length];
+        return Convert.TryFromBase64String(base64Blob, buffer, out var length) ? GetFingerprint(buffer.AsSpan(0, length)) : base64Blob;
+    }
+}

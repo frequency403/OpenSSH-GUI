@@ -1,151 +1,61 @@
-﻿using System.Collections.ObjectModel;
-using System.Text;
-using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
-using ReactiveUI;
-using ReactiveUI.SourceGenerators;
 
 namespace OpenSSH_GUI.Core.Lib.KnownHosts;
 
-/// Represents a known hosts file.
-public sealed partial record KnownHostsFile : ReactiveRecord
+/// <summary>
+///     The hosts of a <c>known_hosts</c> file. Only complete host entries are listed. Comments, entries with a marker such as
+///     <c>@revoked</c> and lines that cannot be read are not listed, and they are kept when the file is changed.
+/// </summary>
+public sealed class KnownHostsFile
 {
-    /// <summary>
-    ///     Represents a known hosts file.
-    /// </summary>
-    [ReactiveCollection] private ObservableCollection<KnownHost> _knownHosts = [];
+    private KnownHostsFile(IReadOnlyList<KnownHost> knownHosts) => KnownHosts = knownHosts;
 
-    /// Represents a known hosts file.
-    public KnownHostsFile(bool IsFromServer = false) => this.IsFromServer = IsFromServer;
+    /// <summary>The listed hosts in the order of the file.</summary>
+    public IReadOnlyList<KnownHost> KnownHosts { get; }
 
-    public static KnownHostsFile Empty { get; } = new();
-    public bool IsFromServer { get; init; }
+    /// <summary>Whether at least one key is marked for deletion.</summary>
+    public bool ChangesMade => KnownHosts.Any(host => host.ChangesMade);
 
-    private static FileStreamOptions CreateOptions()
-    {
-        var options = new FileStreamOptions
-        {
-            BufferSize = 0,
-            Access = FileAccess.ReadWrite,
-            Mode = FileMode.OpenOrCreate,
-            Share = FileShare.ReadWrite
-        };
-
-        if (!OperatingSystem.IsWindows())
-        {
-            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-        }
-
-        return options;
-    }
-
-    public static ValueTask<KnownHostsFile> InitializeAsync(FileInfo fileInfo, bool fromServer = false,
-        CancellationToken token = default) => fileInfo is null
-        ? throw new ArgumentNullException(nameof(fileInfo))
-        : InitializeAsync(new FileStream(fileInfo.FullName, CreateOptions()), fromServer, true, token);
-
-    public static async ValueTask<KnownHostsFile> InitializeAsync(Stream knownHostsContent, bool fromServer = false,
-        bool disposeStream = true, CancellationToken token = default)
-    {
-        var knownHostsFile = new KnownHostsFile(fromServer);
-        if (fromServer)
-            await knownHostsFile.SetKnownHostsAsync(knownHostsContent, disposeStream, token);
-        else
-            await knownHostsFile.ReadContentAsync(token: token);
-
-        return knownHostsFile;
-    }
+    /// <summary>Reads the content of a <c>known_hosts</c> file.</summary>
+    public static KnownHostsFile Parse(string content) => new(
+    [
+        ..content.SplitLines().Select(Entry.Parse).OfType<Entry>()
+            .SelectMany(entry => entry.Hosts.Select(host => (Host: host, entry.Algorithm, entry.Blob)))
+            .GroupBy(item => item.Host, StringComparer.Ordinal)
+            .Select(group => new KnownHost(
+                group.Key, group.DistinctBy(item => item.Blob).Select(item => new KnownHostKey(item.Algorithm, item.Blob))))
+    ]);
 
     /// <summary>
-    ///     Asynchronously reads the contents of the known hosts file.
+    ///     Removes the marked keys from <paramref name="content" />, which is the current content of the file. All other lines
+    ///     stay unchanged, including those that were added since this instance was read.
     /// </summary>
-    /// <param name="stream">
-    ///     The file stream to read from. If null, the method reads from the file specified in the
-    ///     constructor.
-    /// </param>
-    /// <param name="token">A cancellation token.</param>
-    /// <returns>A <see cref="ValueTask" /> representing the asynchronous operation.</returns>
-    public async ValueTask ReadContentAsync(FileStream? stream = null, CancellationToken token = default)
+    public string ApplyTo(string content)
     {
-        if (IsFromServer) return;
-        if (stream is null)
-        {
-            await using var file = new FileStream(SshConfigFiles.Known_Hosts.GetPathOfFile(), CreateOptions());
-            using var streamReader = new StreamReader(file, leaveOpen: true);
-            await SetKnownHostsAsync(file, false, token);
-        }
-        else
-        {
-            using var streamReader = new StreamReader(stream);
-            await SetKnownHostsAsync(stream, token: token);
-        }
+        var marked = KnownHosts
+            .SelectMany(host => host.Keys.Where(key => key.MarkedForDeletion).Select(key => (host.Host, key.Blob)))
+            .ToHashSet();
+        return string.Concat(content.SplitLines().Select(line => RemoveMarked(line, marked)));
     }
 
-    /// <summary>
-    ///     Updates the content of the known hosts file asynchronously.
-    /// </summary>
-    /// <returns>A <see cref="ValueTask" /> representing the update operation.</returns>
-    public async ValueTask UpdateFileAsync()
+    private static string RemoveMarked(string line, HashSet<(string Host, string Blob)> marked)
     {
-        if (!KnownHosts.Any(e => e.ChangesMade)) return;
-        if (IsFromServer) return;
-        await using var file = new FileStream(SshConfigFiles.Known_Hosts.GetPathOfFile(), FileMode.Truncate);
-        await using var streamWriter = new StreamWriter(file);
-        var newContent = Export();
-        await streamWriter.WriteAsync(newContent);
-        file.Seek(0, SeekOrigin.Begin);
-        await SetKnownHostsAsync(file, false);
+        if (Entry.Parse(line) is not { } entry) return line;
+        var remaining = entry.Hosts.Where(host => !marked.Contains((host, entry.Blob))).ToArray();
+        if (remaining.Length == entry.Hosts.Length) return line;
+        if (remaining.Length == 0) return string.Empty;
+        var start = line.IndexOf(entry.HostField, StringComparison.Ordinal);
+        return string.Concat(line.AsSpan(0, start), string.Join(',', remaining), line.AsSpan(start + entry.HostField.Length));
     }
 
-    /// <summary>
-    ///     Retrieves the updated contents of the known hosts file.
-    /// </summary>
-    /// <param name="platformId">The platform ID of the server.</param>
-    /// <returns>The updated contents of the known hosts file as a string.</returns>
-    public async ValueTask<string> GetUpdatedContentsAsync(PlatformID platformId)
+    private sealed record Entry(string HostField, string[] Hosts, string Algorithm, string Blob)
     {
-        if (!IsFromServer) return string.Empty;
-        var content = Export(platformId);
-
-        using var memoryStream = new MemoryStream();
-        Memory<byte> newContent = Encoding.UTF8.GetBytes(content);
-        await memoryStream.WriteAsync(newContent);
-        memoryStream.Seek(0, SeekOrigin.Begin);
-        await SetKnownHostsAsync(memoryStream, false);
-        return content;
-    }
-
-    private async ValueTask SetKnownHostsAsync(Stream contentStream, bool disposeStream = true,
-        CancellationToken token = default)
-    {
-        KnownHosts.Clear();
-        using var streamReader = new StreamReader(contentStream, leaveOpen: !disposeStream);
-        var dicc = new Dictionary<KnownHostHost, KnownHostKey[]>();
-        while (await streamReader.ReadLineAsync(token) is { } line)
+        public static Entry? Parse(string line)
         {
-            if (line.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) is not { Length: >= 2 } splitted)
-                continue;
-            foreach (var host in splitted[0].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
-            {
-                var uri = new KnownHostHost(host);
-                var key = new KnownHostKey(splitted[1..]);
-                dicc.Add(uri, dicc.Remove(uri, out var keys) ? keys.Append(key).ToArray() : [key]);
-            }
+            var fields = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            return fields.Length < 3 || fields[0][0] is '#' or '@'
+                ? null
+                : new Entry(fields[0], fields[0].Split(',', StringSplitOptions.RemoveEmptyEntries), fields[1], fields[2]);
         }
-        foreach (var dictionaryEntry in dicc)
-        {
-            KnownHosts.Add(new KnownHost(dictionaryEntry));
-        }
-    }
-
-    private string Export(PlatformID? platformId = null)
-    {
-        platformId ??= Environment.OSVersion.Platform;
-        var stringBuilder = new StringBuilder();
-        foreach (var knownHost in KnownHosts)
-        {
-            stringBuilder.Append(knownHost.Export(platformId));
-        }
-        return stringBuilder.ToString();
     }
 }

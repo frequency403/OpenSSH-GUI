@@ -201,6 +201,20 @@
                     <materialIcons:MaterialIcon Kind="FileCogOutline" />
                 </StackPanel>
             </Button>
+
+            <!-- Open SSH Agent Window -->
+
+            <Button HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    Background="{DynamicResource NavigationActiveBrush}"
+                    Command="{Binding OpenSshAgentWindowCommand}">
+                <ToolTip.Tip>
+                    <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowOpenSshAgent}" />
+                </ToolTip.Tip>
+                <StackPanel Orientation="Horizontal">
+                    <materialIcons:MaterialIcon Kind="KeyChainVariant" />
+                </StackPanel>
+            </Button>
         </UniformGrid>
 
         <!-- Status Panel -->

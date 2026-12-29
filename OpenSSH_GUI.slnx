@@ -10,7 +10,6 @@
         <File Path="packaging/Package.targets" />
         <File Path="packaging/appicon.png" />
         <File Path="packaging/appimagetool.sha256" />
-        <File Path="packaging/io.github.frequency403.openssh_gui.desktop" />
         <File Path="packaging/openssh-gui.desktop" />
         <File Path="packaging/openssh-gui.icns" />
         <File Path="packaging/openssh-gui.metainfo.xml" />
@@ -23,7 +22,7 @@
     </Folder>
     <Folder Name="/CI/">
         <File Path=".github/FUNDING.yml" />
-        <File Path=".github/workflows/aur-git.yml" />
+        <File Path=".github/workflows/aur.yml" />
         <File Path=".github/workflows/claude-review.yml" />
         <File Path=".github/workflows/docs.yml" />
         <File Path=".github/workflows/package.yml" />
