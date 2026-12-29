@@ -33,9 +33,6 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     [Reactive(SetModifier = AccessModifier.Private)]
     private bool _isConnected;
 
-    [ObservableAsProperty]
-    public partial string LineSeparator { get; }
-
     [Reactive(SetModifier = AccessModifier.Private)]
     private PlatformID _serverOs = PlatformID.Other;
 
@@ -61,11 +58,6 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         _connectionStringHelper = this.WhenAnyValue(obj => obj.IsConnected)
             .Select(c => c ? $"{ConnectionCredentials.Username}@{ConnectionCredentials.Hostname}" : string.Empty)
             .ToProperty(this, obj => obj.ConnectionString, string.Empty)
-            .DisposeWith(_disposables);
-
-        _lineSeparatorHelper = this.WhenAnyValue(obj => obj.ServerOs)
-            .Select(e => e.GetLineSeparator())
-            .ToProperty(this, obj => obj.LineSeparator, string.Empty)
             .DisposeWith(_disposables);
     }
 

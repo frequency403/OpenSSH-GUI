@@ -8,20 +8,13 @@ namespace OpenSSH_GUI.SshConfig.Models;
 /// </summary>
 public abstract record SshBlock
 {
-#if DEBUG
-    /// <summary>Internal constructor for testing.</summary>
-    protected SshBlock(
-#else
     private protected SshBlock(
-#endif
         ImmutableArray<SshLineItem> items,
         int lineNumber,
-        string rawHeaderText,
         string? headerComment)
     {
         Items = items;
         LineNumber = lineNumber;
-        RawHeaderText = rawHeaderText;
         HeaderComment = headerComment;
     }
 
@@ -32,16 +25,9 @@ public abstract record SshBlock
     public ImmutableArray<SshLineItem> Items { get; init; }
 
     /// <summary>
-    ///     Gets the 1-based line number of the block's header line in the source file, or <c>0</c> for programmatically
-    ///     created blocks.
+    ///     Gets the 1-based line number of the block's header line in the source file.
     /// </summary>
     public int LineNumber { get; init; }
-
-    /// <summary>
-    ///     Gets the original raw text of the header line (without line terminator),
-    ///     used for lossless round-trip serialization.
-    /// </summary>
-    public string RawHeaderText { get; init; }
 
     /// <summary>
     ///     Gets the trailing inline comment from the header line,
@@ -85,15 +71,13 @@ public sealed record SshHostBlock : SshBlock
     /// <param name="patterns">Hostname patterns from the <c>Host</c> line.</param>
     /// <param name="items">Block contents.</param>
     /// <param name="lineNumber">1-based header line number.</param>
-    /// <param name="rawHeaderText">Original header line text.</param>
     /// <param name="headerComment">Optional trailing comment from the header.</param>
     public SshHostBlock(
         ImmutableArray<string> patterns,
         ImmutableArray<SshLineItem> items,
         int lineNumber,
-        string rawHeaderText,
         string? headerComment)
-        : base(items, lineNumber, rawHeaderText, headerComment) => Patterns = patterns;
+        : base(items, lineNumber, headerComment) => Patterns = patterns;
 
     /// <summary>
     ///     Gets the hostname patterns declared on the <c>Host</c> header line.
@@ -104,14 +88,6 @@ public sealed record SshHostBlock : SshBlock
     ///     </para>
     /// </summary>
     public ImmutableArray<string> Patterns { get; init; }
-
-    /// <summary>
-    ///     Creates a new <see cref="SshHostBlock" /> with no source location,
-    ///     suitable for programmatic document construction.
-    /// </summary>
-    /// <param name="patterns">One or more hostname patterns.</param>
-    /// <param name="items">Optional initial block contents.</param>
-    public static SshHostBlock Create(IEnumerable<string> patterns, IEnumerable<SshLineItem>? items = null) => new([..patterns], [..items ?? []], 0, string.Empty, null);
 
     /// <inheritdoc />
     public override string ToString() => $"Host {string.Join(' ', Patterns)}";
@@ -125,29 +101,19 @@ public sealed record SshMatchBlock : SshBlock
     /// <param name="criteria">Match criteria from the <c>Match</c> header line.</param>
     /// <param name="items">Block contents.</param>
     /// <param name="lineNumber">1-based header line number.</param>
-    /// <param name="rawHeaderText">Original header line text.</param>
     /// <param name="headerComment">Optional trailing comment from the header.</param>
     public SshMatchBlock(
         ImmutableArray<SshMatchCriterion> criteria,
         ImmutableArray<SshLineItem> items,
         int lineNumber,
-        string rawHeaderText,
         string? headerComment)
-        : base(items, lineNumber, rawHeaderText, headerComment) => Criteria = criteria;
+        : base(items, lineNumber, headerComment) => Criteria = criteria;
 
     /// <summary>
     ///     Gets the criteria that must all be satisfied simultaneously for this block to apply.
     ///     Evaluated in document order; the first non-matching criterion short-circuits evaluation.
     /// </summary>
     public ImmutableArray<SshMatchCriterion> Criteria { get; init; }
-
-    /// <summary>
-    ///     Creates a new <see cref="SshMatchBlock" /> with no source location,
-    ///     suitable for programmatic document construction.
-    /// </summary>
-    /// <param name="criteria">One or more match criteria.</param>
-    /// <param name="items">Optional initial block contents.</param>
-    public static SshMatchBlock Create(IEnumerable<SshMatchCriterion> criteria, IEnumerable<SshLineItem>? items = null) => new([..criteria], [..items ?? []], 0, string.Empty, null);
 
     /// <inheritdoc />
     public override string ToString() { return $"Match {string.Join(' ', Criteria.Select(static c => c.ToString()))}"; }
