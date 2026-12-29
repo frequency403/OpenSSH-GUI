@@ -96,33 +96,13 @@ jobs:
             --allowedTools "Read,Glob,Grep,mcp__github_inline_comment__create_inline_comment"
             --json-schema '{"type":"object","properties":{"approve":{"type":"boolean"},"findings":{"type":"integer","minimum":0},"summary":{"type":"string"}},"required":["approve","findings","summary"],"additionalProperties":false}'
 
-      - name: Approve or reject
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          RESULT: ${{ steps.review.outputs.structured_output }}
-        shell: bash
-        run: |
-          set -euo pipefail
+      # Approves as github-actions[bot]. Claude only returns the verdict.
+      - name: Approve
+        if: fromJSON(steps.review.outputs.structured_output).approve && fromJSON(steps.review.outputs.structured_output).findings == 0
+        uses: hmarr/auto-approve-action@f0939ea97e9205ef24d872e76833fa908a770363 # v4.0.0
+        with:
+          review-message: "Automated review by Claude: ${{ fromJSON(steps.review.outputs.structured_output).summary }}"
 
-          if [[ -z "${RESULT}" ]]; then
-            echo "::error::Claude returned no structured result - not approving."
-            exit 1
-          fi
-
-          APPROVE="$(jq -r '.approve' <<< "${RESULT}")"
-          FINDINGS="$(jq -r '.findings' <<< "${RESULT}")"
-          SUMMARY="$(jq -r '.summary' <<< "${RESULT}")"
-
-          echo "approve=${APPROVE} findings=${FINDINGS}"
-          echo "${SUMMARY}"
-
-          if [[ "${APPROVE}" == "true" && "${FINDINGS}" == "0" ]]; then
-            gh pr review "${PR}" --repo "${GITHUB_REPOSITORY}" --approve \
-              --body "Automated review by Claude: no blocking findings.
-
-          ${SUMMARY}"
-          else
-            echo "::error::Claude reported ${FINDINGS} blocking finding(s) - see the inline comments. Not approving."
-            exit 1
-          fi
+      - name: Reject
+        if: "!fromJSON(steps.review.outputs.structured_output).approve || fromJSON(steps.review.outputs.structured_output).findings != 0"
+        run: exit 1
