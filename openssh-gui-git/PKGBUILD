@@ -9,7 +9,8 @@ url="https://frequency403.github.io/OpenSSH-GUI/"
 license=('MIT')
 # The X11 libraries and fontconfig are loaded at run time, so namcap does not find them.
 depends=('fontconfig' 'gcc-libs' 'glibc' 'hicolor-icon-theme' 'icu' 'krb5' 'libice' 'libsm' 'libx11' 'libxcursor' 'libxext' 'libxi' 'libxrandr' 'openssl')
-makedepends=('git' 'dotnet-sdk-10.0')
+# Every .NET SDK from version 10 can build the application, see global.json.
+makedepends=('git' 'dotnet-sdk>=10.0')
 optdepends=('openssh: SSH agent')
 provides=("openssh-gui=${pkgver}")
 conflicts=('openssh-gui')
