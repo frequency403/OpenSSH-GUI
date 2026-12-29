@@ -91,5 +91,5 @@ jobs:
           version: ${{ needs.release-please.outputs.version }}
           release-tag: ${{ needs.release-please.outputs.tag }}
           installers-regex: 'Setup\.exe$'
-          max-versions-to-keep: 5
+          # Without max-versions-to-keep, because every removed version opens another pull request at winget-pkgs.
           token: ${{ secrets.WINGET_PUBLISH_TOKEN }}

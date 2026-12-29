@@ -60,14 +60,16 @@ dotnet build OpenSSH_GUI -c Release -r linux-x64 -t:Package
 
 UI tests that drive real windows carry `[Trait("Category", "UI")]`; use `--filter "Category=UI"` or `--filter "Category!=UI"`.
 
+Key file names: only `.pub` and `.ppk` at the end are extensions, other dots belong to the name (`server.example.com`). Use `Path.WithoutKeyExtension` and `SshKeyFormat.ChangeExtension`, never `System.IO.Path.ChangeExtension`.
+
 ## Architecture and key patterns
 
 ### Startup (`OpenSSH_GUI/Program.cs`)
-1. Writes the default config if it is missing.
-2. Reads a bootstrap config without DI to get the log level and creates a `LoggingLevelSwitch` from it.
+1. `ApplicationConfiguration.LoadOrRepair` reads the settings file, adds missing settings and replaces a damaged file. The start must never fail because of a file the user can edit.
+2. Creates a `LoggingLevelSwitch` with the log level of these settings.
 3. Builds the generic host:
    - `AddMutableConfiguration(...)` (JSON app config);
-   - `ConfigureAppConfiguration`: `AddSshConfig(...)` for `config` and `sshd_config`, the app JSON again via `PhysicalFileProvider`, an in-memory `RUNNING_VERSION`;
+   - `ConfigureAppConfiguration`: `AddSshConfig(...)` for `config`, an in-memory `RUNNING_VERSION`. A file that cannot be parsed is logged and ignored. `sshd_config` is not read, because normal users have no access to it on Fedora and RHEL;
    - `services.AddSingleton(levelSwitch)` (the instance Serilog uses);
    - `RegisterOpenSshGuiServices()`;
    - `UseSerilog` (`MinimumLevel.ControlledBy(levelSwitch)`).
@@ -108,12 +110,12 @@ UI tests that drive real windows carry `[Trait("Category", "UI")]`; use `--filte
 
 ### Logging
 - Inject `ILogger<T>` (MEL), backed by Serilog. SSH.NET logs are bridged by `SshNetLoggingConfiguration.InitializeLogging`.
-- Known issue: `LoggingLevelSwitch` is registered twice (see Known quirks), so the instance `App` and `ApplicationSettingsViewModel` change is not the one Serilog uses. Do not assume the settings window controls the Serilog level.
+- `Program.cs` registers the only `LoggingLevelSwitch`, so the settings window controls the Serilog level.
 
 ### Errors
 - `SshKeyManager` operations return `KeyManagerOperationResult` (Success, Failure, Conflict, Cancelled) instead of throwing.
 - Services log, then rethrow.
-- `ExceptionHandler` is the ReactiveUI global handler.
+- `ExceptionHandler` receives errors that nothing else handled, from ReactiveUI and from the dispatcher. It logs them and shows a message, it does not end the application.
 
 ## Coding conventions
 
@@ -150,17 +152,19 @@ Changes here need tests and careful review.
 2. **Local file permissions** (`Services/KeyFileWriterService.cs`, `KnownHostKeyStore`, `KnownHostsFile`, `Services/Hosted/FileSystemAnalyzer.cs`, `SshConfigFilesExtension.ValidateDirectories`):
    - Private keys: `FileMode.CreateNew` (or `Create` only when overwrite is explicit), `FileShare.None`, `0600` on Unix applied on **both** create and overwrite.
    - Never write key material with `File.WriteAllText` or similar. `SshConfigSerializer` writes with `File.WriteAllText(Async)` (umask-default mode, no atomic replace); never use it for key files.
-   - `0600` file / `0700` directory for `known_hosts` applies only when `KnownHostKeyStore.Add` / `KnownHostsFile` create them. `ValidateDirectories` creates `~/.ssh` as `0700`. Existing file modes are never tightened.
-   - Known gap: at startup `FileSystemAnalyzer` pre-creates missing `authorized_keys`, `known_hosts`, `config`, `sshd_config` with `new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write)` (no `UnixCreateMode`, umask default, typically 0644) and tries to create `/etc/ssh` as `0755`.
+   - New files in `~/.ssh` get `0600`, the directory `0700`. Existing file modes are never changed.
+   - At startup `FileSystemAnalyzer` creates missing `authorized_keys`, `known_hosts` and `config`, never `sshd_config`.
+   - `KnownHostsFile` and `AuthorizedKeysFile` are parsed for display only. To save, `ApplyTo` changes the current text of the file, so comments, markers, options and unknown lines survive. Never write these files from the parsed objects.
 3. **Passphrase handling:**
    - Passphrases stay **in-process**. Never shell out to `ssh-keygen -P/-N` or put a secret on a command line. `SshKeyManager.ChangePasswordOfKeyAsync` re-encrypts from the decrypted `PrivateKeyFile`.
    - Keep passphrase bytes in `SshKeyFilePassword` (a `ReactiveBufferWriter<byte>`).
    - Library boundaries (`PrivateKeyFile`, `SshKeyEncryptionAes256`, `PasswordAuthenticationMethod`) require strings. Convert from bytes only at the call site, as late as possible; never store the string in a field or log it. Known gap: `PasswordConnectionCredentials` stores the SSH login password as a `string`.
+   - `SecureInputDialog` must take every change of its text box itself (typing, pasting, deleting, selections). A path it misses means a wrong or empty passphrase.
    - Clear temporary buffers: `ArrayPool.Return(buf, clearArray: true)`, and `.Clear()` on `stackalloc` spans. Known gap: `KeyFileWriterService.WriteToFile` does not clear its `stackalloc byte[256]` buffer (only the rented buffer is cleared); fix with `buffer[..writtenBytes].Clear()` in `finally` when touching it.
    - Dispose `SecureInputResult` (`using var`); its `Dispose` zeroes the memory.
    - Do not log passphrases or key material.
 4. **Backup and restore** (`SshKeyManager`, `KeyFileBackupService`): new or changed mutating key operations must run under the `SshKeyManager` semaphore (and abort if acquisition fails), be bracketed by `BeginOperationLog()` / `EndOperationLog(errorsOccurred)`, back up files first and restore on failure.
-   - Fully implemented only in `ChangePasswordOfKeyAsync` and `RenameKeyAsync`. Known gaps: `TryDeleteKeyAsync` makes no backup and continues deleting when the semaphore wait fails; `GenerateNewKey` has no operation log or backup; `ChangeFormatOfKeyAsync` backs up before acquiring the semaphore.
+   - Fully implemented only in `ChangePasswordOfKeyAsync` and `RenameKeyAsync`. Known gaps: `TryDeleteKeyAsync` makes no backup; `GenerateNewKey` has no operation log or backup; `ChangeFormatOfKeyAsync` backs up before acquiring the semaphore.
    - Backups are `FileInfo.CopyTo` copies named `<file>.bak` in `~/.ssh/<AppDomain FriendlyName>/` (directory `0700`), next to `operation_log.log`. Do not log key material: the log stays on disk when `errorsOccurred` is true. The directory is deleted best-effort on success; cleanup exceptions are swallowed.
 5. **Config-provided keys:** keys from `ssh_config` `IdentityFile` (`SshKeyFileSource.FromConfig`, `ProvidedByConfig`) stay read-only in the UI (`FileChangesAllowed`, `CanChangeFileName`).
 6. **SFTP and remote files** (`ServerConnection`):
@@ -181,7 +185,8 @@ Changes here need tests and careful review.
 - **Fixtures:** `OpenSSH_GUI.Tests/Assets/Testfiles/`, embedded as `OpenSSH_GUI.Tests.Assets.Testfiles.<file>`.
 - **Real keys:** generate with SshNet.Keygen (`SshKey.Generate`); see `BasicSshKeyFileInformationTests`, `SshKeyManagerPasswordTests`.
 - **Cross-platform:** CI runs tests on Ubuntu, Windows and macOS; tests must pass on all three.
-- **Coverage gaps:** no tests for `ServerConnection`, `KnownHostsFile`, `AuthorizedKeysFile`, `KeyFileBackupService`, `DirectoryCrawler`, the Dialogs project, or app ViewModels (`ViewModels/_SmokeTests.cs` is only a clipboard round-trip on a bare `Window`). Add tests when you change these areas.
+- **Real programs:** `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests` start `sshd` as the current user with a temporary directory. They are skipped where the program is missing.
+- **Coverage gaps:** no tests for the main, settings and key details windows (`ViewModels/_SmokeTests.cs` is only a clipboard round-trip on a bare `Window`). Add tests when you change these areas.
 
 ## Branches, versioning, commits and PRs
 
@@ -221,7 +226,6 @@ Changes here need tests and careful review.
 
 ## Known quirks (don't "fix" these unasked, and don't trip over them)
 
-- `LoggingLevelSwitch` is registered both in `Program.cs` (`services.AddSingleton(levelSwitch)`, the instance Serilog uses) and in `OpenSSH_GUI/Extensions/DependencyInjectionExtensions.cs:36` (`AddSingleton<LoggingLevelSwitch>()`, a new instance that wins resolution). Runtime level changes from `App.ApplyConfiguration` / `ApplicationSettingsViewModel` may therefore not reach Serilog.
 - `OpenSSH_GUI.Tests/OpenSSH_GUI.Testss.csproj` is a stray Avalonia template file: not in the solution, inline `Version="11.3.12"` Avalonia references (CPM uses 12.1.0), and an `ApplicationManifest` (`app.manifest`) that does not exist.
 - `OpenSSH_GUI.Dialogs.csproj` has machine-specific `<Reference HintPath="..\..\..\home\olli\.nuget\...">` entries; they appear unused (Dialogs has no ReactiveUI code).
 - `OpenSSH_GUI.csproj` names `<AssemblyOriginatorKeyFile>OpenSSH-GUI.snk</AssemblyOriginatorKeyFile>`, but the file is not tracked and signing is not enabled.

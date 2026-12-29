@@ -43,7 +43,6 @@ xattr -dr com.apple.quarantine "/Applications/OpenSSH GUI.app"
 The application creates these paths if they do not exist:
 
 - `~/.ssh/` (mode 700 on Unix)
-- `/etc/ssh/` or `%PROGRAMDATA%\ssh\`, if the user has permission to create it
 - `~/.ssh/known_hosts`, `~/.ssh/authorized_keys` and `~/.ssh/config`
 - `~/.config/OpenSSH_GUI/` or `%APPDATA%\OpenSSH_GUI\` for the settings and log files
 
@@ -61,7 +60,9 @@ The main window lists all discovered SSH keys in a table. Each row shows:
 - Comment
 - Action buttons: export public key, export private key, open FileInfo window
 
-Hosts from `~/.ssh/config` with an `IdentityFile` are offered for a quick connection.
+Keys are recognized by their content, so names with dots such as `server.example.com` work. Backup copies (`.bak`, `.old`) are left out.
+
+Hosts from `~/.ssh/config` are offered for a quick connection.
 
 ### SSH config editor
 
@@ -138,8 +139,8 @@ Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). 
 
 The connection window supports:
 
-- **Preconfigured connections** — populated automatically from `~/.ssh/config` host blocks that carry an `IdentityFile` directive
-- Manual entry of hostname, username, and either a password or a public key from the recognised key list
+- **Preconfigured connections** — the hosts from `~/.ssh/config`. Like `ssh`, a host without `IdentityFile` uses all unlocked keys, and a host without `User` uses your user name
+- Manual entry of hostname (with a port as `host:2222`), username, and either a password or a public key from the recognised key list
 - **Test connection** button — attempts a connection and shows a colour-coded status badge (unknown / success / failed)
 - After a successful test, the **Accept** button becomes active and establishes the session for the rest of the UI
 
@@ -147,7 +148,15 @@ The connection window supports:
 
 ![Edit known_hosts](../images/EditKnownHostsWindow.png)
 
-Displays every known host in a collapsible list. Each host shows its individual key entries (algorithm + fingerprint). Toggle buttons mark individual keys or entire hosts for deletion on save. A **Remote** tab appears when a server connection is active, allowing the same edits on the server's `known_hosts`.
+Displays every known host in a collapsible list. Each host shows its keys with type and SHA-256 fingerprint. Toggle buttons mark single keys or entire hosts for deletion on save. The **Remote** tab does the same on the connected server.
+
+- Only the marked entries are removed. Comments and all other lines stay unchanged.
+- Entries with a marker such as `@revoked` or `@cert-authority` are not listed, and they are kept.
+- The previous version of the local file is kept as `known_hosts.bak`.
+
+### Edit authorized_keys
+
+Works in the same way for the keys that may log in, locally and on the connected server. On a server you can also add one of your own keys, after you unlocked it in the main window. Options such as `command="..."` are kept, and the tooltip of the comment shows the complete entry.
 
 ## Settings file
 
@@ -156,7 +165,7 @@ Application settings are stored as JSON at:
 - **Linux / macOS:** `~/.config/OpenSSH_GUI/openssh_gui.json`
 - **Windows:** `%APPDATA%\OpenSSH_GUI\openssh_gui.json`
 
-The file is created automatically on first run. You can also edit it by hand — changes are picked up at runtime via `IOptionsMonitor`.
+The file is created automatically on first run. You can also edit it by hand, and changes take effect immediately. If the file cannot be read at the start, it is kept as `openssh_gui.json.invalid` and replaced by the default settings.
 
 ```json
 {
@@ -173,5 +182,6 @@ The file is created automatically on first run. You can also edit it by hand —
 
 ## Known limitations
 
+- Private key files of security keys (`ed25519-sk`, `ecdsa-sk`) are not listed. The SSH agent window shows them when the agent holds them.
 - Editing `sshd_config` and the remote SSH config is not yet implemented (placeholder menu items exist).
 - Remote server operations require the connecting user to have read/write access to `~/.ssh/known_hosts` and `~/.ssh/authorized_keys` on the remote machine.

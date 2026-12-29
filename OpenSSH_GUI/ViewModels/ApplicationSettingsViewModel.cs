@@ -201,6 +201,7 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
     [ReactiveCommand]
     private async Task OnNextFontSize(double obj)
     {
+        FontSize = obj; // the reset button passes the value directly
         _application.Resources[App.SystemFontSize] = obj;
         await _mutableConfiguration.SetPropertyValueAsync(conf => conf.FontSize, obj);
     }
