@@ -63,7 +63,7 @@ internal sealed class Program
         var bootstrapConfig = ApplicationConfiguration.LoadOrRepair(ApplicationConfiguration.DefaultApplicationConfigurationFileFullPath);
         var levelSwitch = new LoggingLevelSwitch(bootstrapConfig.LogLevel);
 
-        var host = Host.CreateDefaultBuilder(args)
+        var host = new HostBuilder() // without appsettings.json from the working directory and without environment variables
             .AddMutableConfiguration(ApplicationConfiguration.DefaultApplicationConfigurationFileFullPath, SourceGenerationContext.Default.ApplicationConfiguration, false)
             .ConfigureAppConfiguration(ConfigureAppConfiguration)
             .ConfigureServices(services => services.AddSingleton(levelSwitch))
