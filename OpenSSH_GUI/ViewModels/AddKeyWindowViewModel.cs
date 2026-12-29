@@ -17,7 +17,6 @@ using ReactiveUI.SourceGenerators;
 using ReactiveUI.Validation.Abstractions;
 using ReactiveUI.Validation.Contexts;
 using ReactiveUI.Validation.Extensions;
-using ReactiveUI.Validation.Helpers;
 using SshNet.Keygen;
 using SshNet.Keygen.SshKeyEncryption;
 
@@ -27,6 +26,11 @@ namespace OpenSSH_GUI.ViewModels;
 public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableViewModel
 {
     private const string KeyPrefix = "id";
+
+    /// <summary>The library suggests RSA with 2048 bits.</summary>
+    private const SshKeyType DefaultKeyType = SshKeyType.ED25519;
+
+    private const int DefaultRsaKeySize = 4096;
     private readonly IOptionsMonitor<ApplicationConfiguration> _applicationConfigurationMonitor;
     private readonly ILogger<AddKeyWindowViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
@@ -53,9 +57,11 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
 
     [Reactive] private string _password = string.Empty;
 
+    [Reactive] private string _repeatedPassword = string.Empty;
+
     [Reactive] private int _selectedKeySize;
 
-    [Reactive] private SshKeyType _selectedKeyType = SshKeyGenerateInfo.DefaultSshKeyType;
+    [Reactive] private SshKeyType _selectedKeyType = DefaultKeyType;
 
     public AddKeyWindowViewModel(ILogger<AddKeyWindowViewModel> logger,
         SshKeyManager sshKeyManager,
@@ -97,7 +103,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
             .Select(e => e.SupportedKeySizes.OrderDescending().ToArray())
             .ToProperty(
                 this, vm => vm.AvailableKeySizes,
-                SshKeyGenerateInfo.DefaultSshKeyType.SupportedKeySizes.OrderDescending().ToArray())
+                DefaultKeyType.SupportedKeySizes.OrderDescending().ToArray())
             .DisposeWith(Disposables);
 
         selectedKeyTypeChanged
@@ -113,8 +119,8 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
                 {
                     SshKeyType.ECDSA => SshKeyGenerateInfo.DefaultEcdsaSshKeyLength,
                     SshKeyType.ED25519 => SshKeyGenerateInfo.DefaultEd25519SshKeyLength,
-                    SshKeyType.RSA => SshKeyGenerateInfo.DefaultRsaSshKeyLength,
-                    _ => SshKeyGenerateInfo.DefaultSshKeyType.SupportedKeySizes.Max()
+                    SshKeyType.RSA => DefaultRsaKeySize,
+                    _ => e.SupportedKeySizes.Max()
                 };
             })
             .DisposeWith(Disposables);
@@ -123,7 +129,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
             .Select(e => e.Length > 1)
             .ToProperty(
                 this, vm => vm.CanChangeKeySize,
-                initialValue: SshKeyGenerateInfo.DefaultSshKeyType.SupportedKeySizes.Any())
+                initialValue: DefaultKeyType.SupportedKeySizes.Count() > 1)
             .DisposeWith(Disposables);
 
         this.WhenAnyValue(vm => vm.KeyName)
@@ -134,12 +140,17 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
                     KeyName = value;
             }).DisposeWith(Disposables);
 
-        KeyNameValidationHelper =
-            this.ValidationRule(
-                    e => e.KeyName,
-                    this.WhenAnyValue(vm => vm.KeyName, vm => vm.ChosenPath, vm => vm.KeyFormat, IsKeyFileNameAvailable),
-                    StringsAndTexts.AddKeyWindowFilenameError)
-                .DisposeWith(Disposables);
+        this.ValidationRule(
+                e => e.KeyName,
+                this.WhenAnyValue(vm => vm.KeyName, vm => vm.ChosenPath, vm => vm.KeyFormat, IsKeyFileNameAvailable),
+                StringsAndTexts.AddKeyWindowFilenameError)
+            .DisposeWith(Disposables);
+
+        this.ValidationRule(
+                e => e.RepeatedPassword,
+                this.WhenAnyValue(vm => vm.Password, vm => vm.RepeatedPassword, (password, repeated) => (password ?? string.Empty) == (repeated ?? string.Empty)),
+                StringsAndTexts.AddKeyWindowPasswordMismatch)
+            .DisposeWith(Disposables);
     }
 
     public static IDictionary<SshKeyType, string> DefaultKeyNames { get; } = Enum.GetValues<SshKeyType>()
@@ -149,8 +160,6 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
 
     public static SshKeyType[] SshKeyTypes { get; } = Enum.GetValues<SshKeyType>();
     public static SshKeyFormat[] SshKeyFormats { get; } = Enum.GetValues<SshKeyFormat>();
-
-    public ValidationHelper KeyNameValidationHelper { get; }
 
     public IValidationContext ValidationContext { get; } = new ValidationContext();
 
@@ -179,7 +188,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
                 KeyLength = SelectedKeySize
             };
 
-            if (!string.IsNullOrWhiteSpace(Password))
+            if (!string.IsNullOrEmpty(Password))
                 genParm.Encryption = new SshKeyEncryptionAes256(
                     Password,
                     Aes256Mode.CBC,
