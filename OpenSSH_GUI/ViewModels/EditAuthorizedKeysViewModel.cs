@@ -1,4 +1,5 @@
 using JetBrains.Annotations;
+using Material.Icons;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
@@ -7,7 +8,9 @@ using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
+using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
+using OpenSSH_GUI.Resources;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
@@ -65,6 +68,15 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
         if (!inputParameter) return;
         try
         {
+            if (AuthorizedKeysFileRemote is { } changed && ServerConnectionService.ServerConnection.WouldLockOut(changed) &&
+                await _messageBoxProvider.ShowMessageBoxAsync(
+                    StringsAndTexts.EditAuthorizedKeysLockOutTitle, StringsAndTexts.EditAuthorizedKeysLockOutText,
+                    MessageBoxButtons.YesNo, MaterialIconKind.AlertOutline) is not MessageBoxResult.Yes)
+            {
+                CloseOnBooleanSubmit = false;
+                return;
+            }
+
             if (AuthorizedKeysFileLocal.ChangesMade)
             {
                 var current = await _fileService.ReadAsync(FilePath, cancellationToken);

@@ -1,5 +1,4 @@
-﻿using System.Text;
-using OpenSSH_GUI.Core.Enums;
+﻿using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.HostKeys;
@@ -164,18 +163,29 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     }
 
     public async ValueTask<KnownHostsFile> GetKnownHostsFromServerAsync(CancellationToken token = default) =>
-        KnownHostsFile.Parse(await ReadRemoteFileAsync(SshConfigFiles.Known_Hosts, token));
+        KnownHostsFile.Parse((await ReadRemoteFileAsync(SshConfigFiles.Known_Hosts, token)).Text);
 
     /// <summary>Removes the marked keys from the <c>known_hosts</c> file of the server.</summary>
     public async ValueTask WriteKnownHostsToServerAsync(KnownHostsFile knownHostsFile, CancellationToken token = default)
     {
         if (!knownHostsFile.ChangesMade) return;
         var current = await ReadRemoteFileAsync(SshConfigFiles.Known_Hosts, token);
-        await WriteRemoteFileAsync(SshConfigFiles.Known_Hosts, knownHostsFile.ApplyTo(current), token);
+        await WriteRemoteFileAsync(SshConfigFiles.Known_Hosts, current with { Text = knownHostsFile.ApplyTo(current.Text) }, token);
     }
 
     public async ValueTask<AuthorizedKeysFile> GetAuthorizedKeysFromServerAsync(CancellationToken token = default) =>
-        AuthorizedKeysFile.Parse(await ReadRemoteFileAsync(SshConfigFiles.Authorized_Keys, token));
+        AuthorizedKeysFile.Parse((await ReadRemoteFileAsync(SshConfigFiles.Authorized_Keys, token)).Text);
+
+    /// <summary>
+    ///     Whether saving the changes removes the last key from <c>authorized_keys</c> that this connection can log in with.
+    /// </summary>
+    public bool WouldLockOut(AuthorizedKeysFile authorizedKeysFile)
+    {
+        var ownKeys = ConnectionCredentials.Keys
+            .Where(key => key.PrivateKeyFile is not null).Select(key => key.AuthorizedKey.Blob).ToHashSet();
+        var listed = authorizedKeysFile.AuthorizedKeys.Where(key => ownKeys.Contains(key.Blob)).ToArray();
+        return listed.Length > 0 && listed.All(key => key.MarkedForDeletion);
+    }
 
     /// <summary>Applies the changes to the <c>authorized_keys</c> file of the server.</summary>
     public async ValueTask WriteAuthorizedKeysChangesToServerAsync(AuthorizedKeysFile authorizedKeysFile,
@@ -183,7 +193,7 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     {
         if (!authorizedKeysFile.ChangesMade) return;
         var current = await ReadRemoteFileAsync(SshConfigFiles.Authorized_Keys, token);
-        await WriteRemoteFileAsync(SshConfigFiles.Authorized_Keys, authorizedKeysFile.ApplyTo(current), token);
+        await WriteRemoteFileAsync(SshConfigFiles.Authorized_Keys, current with { Text = authorizedKeysFile.ApplyTo(current.Text) }, token);
     }
 
     /// <summary>
@@ -197,21 +207,21 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     /// <summary>
     ///     Reads the given remote file via SFTP. A missing file yields an empty text.
     /// </summary>
-    private async ValueTask<string> ReadRemoteFileAsync(SshConfigFiles file, CancellationToken token)
+    private async ValueTask<TextContent> ReadRemoteFileAsync(SshConfigFiles file, CancellationToken token)
     {
         if (!IsConnected) throw new InvalidOperationException("There is no connection to a server.");
         var path = GetRemotePath(file);
-        if (!await FileTransferConnection.ExistsAsync(path, token)) return string.Empty;
+        if (!await FileTransferConnection.ExistsAsync(path, token)) return TextContent.Read([]);
         using var content = new MemoryStream();
         await FileTransferConnection.DownloadFileAsync(path, content, token);
-        return Encoding.UTF8.GetString(content.ToArray());
+        return TextContent.Read(content.ToArray());
     }
 
     /// <summary>
     ///     Replaces the contents of the given remote file via SFTP and keeps its access rights. Missing files and the
     ///     SSH directory are created with owner-only permissions on Unix hosts.
     /// </summary>
-    private async ValueTask WriteRemoteFileAsync(SshConfigFiles file, string content, CancellationToken token)
+    private async ValueTask WriteRemoteFileAsync(SshConfigFiles file, TextContent content, CancellationToken token)
     {
         var path = GetRemotePath(file);
         var isUnix = ServerOs is PlatformID.Unix or PlatformID.MacOSX;
@@ -226,7 +236,7 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         var existing = await FileTransferConnection.ExistsAsync(path, token)
             ? await FileTransferConnection.GetAsync(path, token)
             : null;
-        var bytes = new UTF8Encoding(false).GetBytes(content);
+        var bytes = content.Encoding.GetBytes(content.Text);
 
         // On Windows a new file would lose the access rights of the old one. A write-protected file must stay unchanged.
         if (existing is not null && isUnix && existing.OwnerCanWrite && await TryReplaceRemoteFileAsync(existing, bytes, token)) return;

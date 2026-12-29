@@ -417,6 +417,12 @@
 
 Only continue if you have verified this fingerprint. Trust this host and add the key to known_hosts?</value>
     </data>
+    <data name="EditAuthorizedKeysLockOutTitle" xml:space="preserve">
+        <value>Remove your own key?</value>
+    </data>
+    <data name="EditAuthorizedKeysLockOutText" xml:space="preserve">
+        <value>You are removing the key of the current connection from the server. Without another way to log in, you will be locked out. Save anyway?</value>
+    </data>
     <data name="HostKeyOtherTypeText" xml:space="preserve">
         <value>Warning: known_hosts already contains a key of another type for this host ({0}), but the server did not present it. The server may have new keys, or someone could be intercepting the connection.</value>
     </data>

@@ -150,11 +150,11 @@ The connection window supports:
 - **Preconfigured connections** — the hosts from `~/.ssh/config`. Like `ssh`, a host without `IdentityFile` uses all unlocked keys, and a host without `User` uses your user name
 - Manual entry of hostname (with a port as `host:2222`), username, and either a password or a public key from the recognised key list
 - **Test connection** button — attempts a connection and shows a colour-coded status badge (unknown / success / failed)
+- After a successful test, the **Accept** button becomes active and establishes the session for the rest of the UI
 
 If `known_hosts` does not contain the key of the server, the application shows its fingerprint and asks. A warning at the top means that another key type is already known for this host.
 
 Servers that only support outdated algorithms (key exchange with SHA-1, CBC ciphers or host key signatures with SHA-1) cannot be reached. The OpenSSH client does not offer them either. The error message names the algorithm.
-- After a successful test, the **Accept** button becomes active and establishes the session for the rest of the UI
 
 ### Edit known_hosts
 

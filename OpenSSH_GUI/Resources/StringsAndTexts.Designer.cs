@@ -993,6 +993,18 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string EditAuthorizedKeysLockOutTitle {
+            get {
+                return ResourceManager.GetString("EditAuthorizedKeysLockOutTitle", resourceCulture);
+            }
+        }
+        
+        public static string EditAuthorizedKeysLockOutText {
+            get {
+                return ResourceManager.GetString("EditAuthorizedKeysLockOutText", resourceCulture);
+            }
+        }
+        
         public static string HostKeyOtherTypeText {
             get {
                 return ResourceManager.GetString("HostKeyOtherTypeText", resourceCulture);
