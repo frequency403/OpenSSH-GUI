@@ -1,5 +1,5 @@
 using System.Text;
-using Avalonia.Headless.XUnit;
+using OpenSSH_GUI.Tests.Headless;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;

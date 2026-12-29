@@ -1,4 +1,4 @@
-using Avalonia.Headless.XUnit;
+using OpenSSH_GUI.Tests.Headless;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using OpenSSH_GUI.Core.Extensions;
