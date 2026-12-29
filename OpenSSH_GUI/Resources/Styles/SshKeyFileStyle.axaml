@@ -12,14 +12,6 @@
             <Setter Property="IsEnabled" Value="{Binding IsInitialized}" />
         </ControlTheme.Setters>
     </ControlTheme>
-    <!-- For lists that only need the public key, so locked keys can be selected as well. -->
-    <!-- ReSharper disable once Xaml.StaticResourceNotResolved -->
-    <ControlTheme x:Key="SshPublicKeyItemContainerTheme" BasedOn="{StaticResource {x:Type ComboBoxItem}}"
-                  TargetType="{x:Type ComboBoxItem}" x:DataType="keys:SshKeyFile">
-        <ControlTheme.Setters>
-            <Setter Property="IsEnabled" Value="{Binding HasPublicKey}" />
-        </ControlTheme.Setters>
-    </ControlTheme>
     <DataTemplate x:Key="SshKeyComboBoxStyle" DataType="keys:SshKeyFile">
         <StackPanel Orientation="Horizontal" Spacing="15">
             <StackPanel HorizontalAlignment="Left" Spacing="10" Margin="0" Orientation="Horizontal">
@@ -54,7 +46,7 @@
     <DataTemplate x:Key="SshKeyExportButtons" DataType="keys:SshKeyFile">
         <UniformGrid Rows="1" Columns="0" ColumnSpacing="10" HorizontalAlignment="Center">
             <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}" Padding="5" Background="{DynamicResource RevokedBrush}"
-                    HorizontalAlignment="Stretch" IsEnabled="{Binding HasPublicKey}"
+                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}"
                     Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ShowPublicKeyExportWindowCommand}"
                     CommandParameter="{Binding .}">
                 <ToolTip.Tip>

@@ -112,7 +112,8 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
 
     private void UpdateAddButton()
     {
-        AddButtonEnabled = SelectedKey is { HasPublicKey: true } key
+        // The first key is preselected, also when it is locked.
+        AddButtonEnabled = SelectedKey is { PrivateKeyFile: not null } key
                            && AuthorizedKeysFileRemote is { } remote
                            && remote.CanAdd(key.AuthorizedKey);
     }
