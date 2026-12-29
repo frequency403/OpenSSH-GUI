@@ -12,7 +12,7 @@ public sealed class ErrorReportTests
     private const string SourceUrl = "https://github.com/frequency403/OpenSSH-GUI";
 
     private static readonly ErrorReportEnvironment TestEnvironment = new(
-        "3.5.0", "Linux (Ubuntu, Fedora, etc.)", "Ubuntu 24.04", "X64", InstallationType.AppImage);
+        "3.5.0", "Linux", "Ubuntu 24.04", "X64", InstallationType.AppImage);
 
     private static readonly string[] Secrets =
     [
@@ -110,7 +110,7 @@ public sealed class ErrorReportTests
         uri.AbsoluteUri.ShouldStartWith($"{SourceUrl}/issues/new?template=bug-report.yml&");
         var query = GetQuery(report);
         query["version"].ShouldBe("3.5.0");
-        query["platform"].ShouldBe("Linux (Ubuntu, Fedora, etc.)");
+        query["platform"].ShouldBe("Linux");
         query["os_version"].ShouldBe("Ubuntu 24.04, X64");
         query["installation_method"].ShouldBe("AppImage");
         query["logs"].ShouldBe(report.Text);
@@ -145,22 +145,21 @@ public sealed class ErrorReportTests
         uri.AbsoluteUri.Length.ShouldBeLessThanOrEqualTo(ErrorReport.MaximumUrlLength);
     }
 
-    [Theory]
-    [InlineData(InstallationType.MicrosoftStore)]
-    [InlineData(InstallationType.AppImage)]
-    [InlineData(InstallationType.Aur)]
-    public void GetIssueUri_FillsOnlyFieldsAndOptionsOfTheForm(InstallationType installation)
+    [Fact]
+    public void GetIssueUri_FillsOnlyTextFieldsOfTheForm()
     {
         var form = File.ReadAllLines(
                 Path.Combine(Path.GetDirectoryName(GetSourceFile())!, "..", "..", ".github", "ISSUE_TEMPLATE", "bug-report.yml"))
             .Select(line => line.Trim()).ToArray();
-        var environment = ErrorReportEnvironment.GetCurrent("3.5.0") with { Installation = installation };
-        var query = GetQuery(new ErrorReport(environment, new InvalidOperationException()));
+        var query = GetQuery(new ErrorReport(TestEnvironment, new InvalidOperationException()));
 
         foreach (var field in query.AllKeys.Except(["template"]))
-            form.ShouldContain($"id: {field}");
-        form.ShouldContain($"- {query["platform"]}");
-        form.ShouldContain($"- {query["installation_method"]}");
+        {
+            var index = Array.IndexOf(form, $"id: {field}");
+            index.ShouldBeGreaterThan(0, field);
+            // GitHub does not fill dropdowns and checkboxes from the URL.
+            form[index - 1].ShouldBeOneOf("- type: input", "- type: textarea");
+        }
     }
 
     private static void ShouldNotLeak(Exception exception)

@@ -119,7 +119,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 - Services log, then rethrow.
 - `ExceptionHandler` receives errors that nothing else handled, from ReactiveUI and from the dispatcher. It logs them and shows `ErrorReportDialog` through `IErrorReportPrompt`, it does not end the application. All other messages use the normal message box.
 - `ErrorReport` (`OpenSSH_GUI.Core/Lib/ErrorReporting`) is text that users publish. It must **never** contain paths, host names, user names, fingerprints, key comments, logs, `Exception.Message`, `Exception.StackTrace`, `Exception.Data` or `ToString()` of an exception, also not from inner exceptions. Nothing is sent without a click. A new field needs a test in `ErrorReportTests` and an update of `website/privacy.md`.
-- The issue link fills the fields of `.github/ISSUE_TEMPLATE/bug-report.yml` by their ids and option texts. Change both together; `ErrorReportTests` checks it.
+- The issue link fills the fields of `.github/ISSUE_TEMPLATE/bug-report.yml` by their ids. GitHub fills only `input` and `textarea` from the URL, not `dropdown`. Change both together; `ErrorReportTests` checks it.
 
 ## Coding conventions
 
