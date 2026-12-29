@@ -211,7 +211,7 @@ Changes here need tests and careful review.
 ## CI and release (`.github/`)
 
 - **Workflows:**
-  - `test.yml` ("Tests"): `pull_request` that touches code. Ubuntu and Windows, unit and UI tests as separate steps.
+  - `test.yml` ("Tests"): every `pull_request`. Ubuntu and Windows, unit and UI tests as separate steps. No path filter, because the checks `ubuntu-latest` and `windows-latest` are meant as required checks and a skipped workflow would block the PR. Renaming the jobs breaks the ruleset.
   - `test-macos.yml`: all tests on macOS. Runs for platform-specific files (paths are listed in the file, extend the list when you add such code), in the release PR, nightly and on demand. Hosted macOS runners are scarce.
   - `docs.yml` checks local links in Markdown files, `workflows.yml` runs actionlint, `pr-title.yml` requires Conventional Commit PR titles.
   - Avoid custom scripts in CI: use built-in features, MSBuild or maintained actions first.
