@@ -333,9 +333,9 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string MainWindowDataGridColumnHeadingExportDeleteText {
+        public static string MainWindowDataGridColumnHeadingActionsText {
             get {
-                return ResourceManager.GetString("MainWindowDataGridColumnHeadingExportDeleteText", resourceCulture);
+                return ResourceManager.GetString("MainWindowDataGridColumnHeadingActionsText", resourceCulture);
             }
         }
         
@@ -375,9 +375,9 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string MainWindowDataGridRowDetailsFilenameText {
+        public static string MainWindowDataGridColumnHeadingFileNameText {
             get {
-                return ResourceManager.GetString("MainWindowDataGridRowDetailsFilenameText", resourceCulture);
+                return ResourceManager.GetString("MainWindowDataGridColumnHeadingFileNameText", resourceCulture);
             }
         }
         
@@ -678,6 +678,12 @@ namespace OpenSSH_GUI.Resources {
         public static string MainWindowViewModelProvidePasswordPromptBodyHeading {
             get {
                 return ResourceManager.GetString("MainWindowViewModelProvidePasswordPromptBodyHeading", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowViewModelProvidePasswordFailed {
+            get {
+                return ResourceManager.GetString("MainWindowViewModelProvidePasswordFailed", resourceCulture);
             }
         }
         

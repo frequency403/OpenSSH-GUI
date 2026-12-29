@@ -81,8 +81,8 @@
     <data name="MainWindowDataGridColumnHeadingCommentText" xml:space="preserve">
         <value>Comment</value>
     </data>
-    <data name="MainWindowDataGridColumnHeadingExportDeleteText" xml:space="preserve">
-        <value>Export / Delete</value>
+    <data name="MainWindowDataGridColumnHeadingActionsText" xml:space="preserve">
+        <value>Actions</value>
     </data>
     <data name="MainWindowDataGridColumnHeadingFingerprintText" xml:space="preserve">
         <value>Fingerprint</value>
@@ -102,8 +102,8 @@
     <data name="MainWindowDataGridRowDetailsAbsolutePathText" xml:space="preserve">
         <value>Absolute path:</value>
     </data>
-    <data name="MainWindowDataGridRowDetailsFilenameText" xml:space="preserve">
-        <value>Filename on disk:</value>
+    <data name="MainWindowDataGridColumnHeadingFileNameText" xml:space="preserve">
+        <value>File name</value>
     </data>
     <data name="MainWindowEditKnownHostsFileToolTip" xml:space="preserve">
         <value>Edit "known_hosts" file</value>
@@ -255,6 +255,9 @@
     </data>
     <data name="MainWindowViewModelProvidePasswordPromptBodyHeading" xml:space="preserve">
         <value>Provide password for key</value>
+    </data>
+    <data name="MainWindowViewModelProvidePasswordFailed" xml:space="preserve">
+        <value>The key {0} could not be unlocked.</value>
     </data>
     <data name="MainWindowViewModelProvidePasswordErrorHeading" xml:space="preserve">
         <value>Password incorrect!</value>

@@ -114,8 +114,8 @@
     <data name="MainWindowDataGridColumnHeadingCommentText" xml:space="preserve">
         <value>Kommentar</value>
     </data>
-    <data name="MainWindowDataGridColumnHeadingExportDeleteText" xml:space="preserve">
-        <value>Exportieren / Löschen</value>
+    <data name="MainWindowDataGridColumnHeadingActionsText" xml:space="preserve">
+        <value>Aktionen</value>
     </data>
     <data name="MainWindowDataGridColumnHeadingFingerprintText" xml:space="preserve">
         <value>Fingerabdruck</value>
@@ -135,8 +135,8 @@
     <data name="MainWindowDataGridRowDetailsAbsolutePathText" xml:space="preserve">
         <value>Absoluter Pfad:</value>
     </data>
-    <data name="MainWindowDataGridRowDetailsFilenameText" xml:space="preserve">
-        <value>Dateiname auf Festplatte:</value>
+    <data name="MainWindowDataGridColumnHeadingFileNameText" xml:space="preserve">
+        <value>Dateiname</value>
     </data>
     <data name="MainWindowEditAuthorizedKeys" xml:space="preserve">
         <value>authorized_keys bearbeiten</value>
@@ -242,6 +242,9 @@
     </data>
     <data name="MainWindowViewModelProvidePasswordPromptBodyHeading" xml:space="preserve">
         <value>Passwort für Schlüsseldatei eingeben</value>
+    </data>
+    <data name="MainWindowViewModelProvidePasswordFailed" xml:space="preserve">
+        <value>Der Schlüssel {0} konnte nicht entsperrt werden.</value>
     </data>
     <data name="MainWindowViewModelProvidePasswordErrorHeading" xml:space="preserve">
         <value>Falsches Passwort!</value>
