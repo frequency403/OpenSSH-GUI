@@ -11,7 +11,7 @@
 
 [Website with guides](https://frequency403.github.io/OpenSSH-GUI/)
 
-![Main window with a list of SSH keys](docs/images/main-window.png)
+![Converting a PuTTY key to the OpenSSH format in the key details](docs/images/demo.gif)
 
 ## Install
 
@@ -22,7 +22,7 @@
 | **Linux** | `OpenSSH-GUI-x86_64.AppImage` from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest) |
 | **macOS** | `.app.zip` from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest) (`osx-arm64` for Apple Silicon, `osx-x64` for Intel) |
 
-The Windows setup is not code-signed and the macOS app is not notarized, so both systems show a warning. See the [installation notes](docs/usage.md#installation-notes).
+The Windows setup is not code-signed and the macOS app is not notarized, so both systems show a warning. See the [installation notes](docs/usage.md#installation-notes). You can [check that a download was built from this repository](docs/usage.md#verify-a-download).
 
 ## Features
 
