@@ -1,0 +1,54 @@
+name: Cloudsmith
+
+# Uploads the .deb and .rpm packages of a release to the package repository https://broadcasts.cloudsmith.com/frequency403/openssh-gui,
+# from which apt and dnf install and update the application. release.yml calls it.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      CLOUDSMITH_API_KEY:
+        required: false
+
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the release. Without a tag, only the sign-in is checked
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    name: Upload
+    runs-on: ubuntu-latest
+    # GitHub fills in the secrets of this environment, also when a caller passes them by name and they exist only here.
+    environment: { name: release, deployment: false }
+    timeout-minutes: 15
+    env:
+      REPOSITORY: ${{ vars.CLOUDSMITH_WORKSPACE }}/openssh-gui/any-distro/any-version
+    steps:
+      - uses: cloudsmith-io/cloudsmith-cli-action@588ab68e633b5d891e63f9135ec265c053f2fedf # v3.5.1
+        with:
+          # The free plan has neither OpenID Connect nor service accounts, so this is the key of a user.
+          api-key: ${{ secrets.CLOUDSMITH_API_KEY }}
+          verify-auth: true
+
+      - name: Download the packages
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.deb' --pattern '*.rpm'
+
+      # With --republish, an upload can be repeated.
+      - name: Upload the .deb package
+        if: inputs.tag != ''
+        run: cloudsmith push deb --republish "$REPOSITORY" OpenSSH-GUI-x86_64.deb
+
+      - name: Upload the .rpm package
+        if: inputs.tag != ''
+        run: cloudsmith push rpm --republish "$REPOSITORY" OpenSSH-GUI-x86_64.rpm

@@ -188,3 +188,12 @@ jobs:
     secrets:
       OPENDESKTOP_USERNAME: ${{ secrets.OPENDESKTOP_USERNAME }}
       OPENDESKTOP_PASSWORD: ${{ secrets.OPENDESKTOP_PASSWORD }}
+
+  cloudsmith:
+    name: Cloudsmith
+    needs: [ release-please, publish ]
+    uses: ./.github/workflows/cloudsmith.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag }}
+    secrets:
+      CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
