@@ -49,7 +49,8 @@ jobs:
       - name: Check
         run: namcap PKGBUILD ./*.pkg.tar.zst
 
+      # Release 3.4.2 does not start without a font of the system.
       - name: Start the application
         run: |
-          pacman -S --noconfirm --needed xorg-server-xvfb
+          pacman -S --noconfirm --needed xorg-server-xvfb ttf-dejavu
           timeout --preserve-status --signal=KILL 25 xvfb-run --auto-servernum openssh-gui || test $? -eq 137

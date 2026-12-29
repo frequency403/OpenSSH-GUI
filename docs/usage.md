@@ -92,7 +92,7 @@ The Windows service stores its keys permanently, so they are still there after a
 
 ### Add new SSH key
 
-![Add Key Window](../images/AddKeyWindow.png)
+![Window for a new key](images/add-key.png)
 
 Fields:
 
@@ -109,8 +109,7 @@ The **Add** button stays disabled until the filename passes validation (non-empt
 
 ### Key details
 
-![FileInfo Window](../images/FileInfoWindow.png)
-![FileInfo Window — password visible](../images/FileInfoWindowPasswordVisible.png)
+![Key details](images/key-details.png)
 
 Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). From here you can:
 
@@ -122,7 +121,7 @@ Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). 
 
 ### Application settings
 
-![Application Settings](../images/ApplicationSettings.png)
+![Application settings](images/settings.png)
 
 | Section | Options |
 |---|---|
@@ -134,8 +133,7 @@ Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). 
 
 ### Connect to server
 
-![Connect to Server — empty](../images/ConnectToServerWindowEmpty.png)
-![Connect to Server — connected](../images/ConnectToServerWindowFilled.png)
+![Connect to server](images/connect.png)
 
 The connection window supports:
 
@@ -146,7 +144,7 @@ The connection window supports:
 
 ### Edit known_hosts
 
-![Edit known_hosts](../images/EditKnownHostsWindow.png)
+![Edit known_hosts](images/known-hosts.png)
 
 Displays every known host in a collapsible list. Each host shows its keys with type and SHA-256 fingerprint. Toggle buttons mark single keys or entire hosts for deletion on save. The **Remote** tab does the same on the connected server.
 
@@ -155,6 +153,8 @@ Displays every known host in a collapsible list. Each host shows its keys with t
 - The previous version of the local file is kept as `known_hosts.bak`.
 
 ### Edit authorized_keys
+
+![Edit authorized_keys](images/authorized-keys.png)
 
 Works in the same way for the keys that may log in, locally and on the connected server. On a server you can also add one of your own keys, after you unlocked it in the main window. Options such as `command="..."` are kept, and the tooltip of the comment shows the complete entry.
 

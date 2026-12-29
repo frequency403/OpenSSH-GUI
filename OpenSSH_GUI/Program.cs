@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using Avalonia;
+using Avalonia.Media;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -75,6 +76,8 @@ internal sealed class Program
             .UseSkia()
             .UsePlatformDetect()
             .WithInterFont()
+            // The start must not depend on fonts of the operating system.
+            .With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" })
             .UseReactiveUI(configure =>
             {
                 configure
