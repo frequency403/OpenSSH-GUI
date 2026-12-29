@@ -18,22 +18,22 @@
         <TextBlock Grid.Row="0" Text="{Binding FilePath}" Foreground="{DynamicResource ForegroundPrimaryBrush}" />
 
         <Grid Grid.Row="1" ColumnDefinitions="2* 2* * 130 2* Auto" ColumnSpacing="5">
-            <TextBox Name="NewHostAliasTextBox" Grid.Column="0" Text="{Binding NewHostAlias}"
+            <TextBox Name="NewHostAliasTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAlias}" Grid.Column="0" Text="{Binding NewHostAlias}"
                      PlaceholderText="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAlias}" />
-            <TextBox Name="NewHostNameTextBox" Grid.Column="1" Text="{Binding NewHostName}"
+            <TextBox Name="NewHostNameTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowHostName}" Grid.Column="1" Text="{Binding NewHostName}"
                      PlaceholderText="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowHostName}" />
-            <TextBox Name="NewHostUserTextBox" Grid.Column="2" Text="{Binding NewHostUser}"
+            <TextBox Name="NewHostUserTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowUser}" Grid.Column="2" Text="{Binding NewHostUser}"
                      PlaceholderText="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowUser}" />
-            <NumericUpDown Name="NewHostPortUpDown" Grid.Column="3" Value="{Binding NewHostPort}"
+            <NumericUpDown Name="NewHostPortUpDown" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowPort}" Grid.Column="3" Value="{Binding NewHostPort}"
                            Minimum="1" Maximum="65535" Increment="1" FormatString="0" ParsingNumberStyle="Integer"
                            PlaceholderText="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowPort}" />
-            <ComboBox Name="NewHostIdentityFileComboBox" Grid.Column="4" HorizontalAlignment="Stretch"
+            <ComboBox Name="NewHostIdentityFileComboBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowIdentityFile}" Grid.Column="4" HorizontalAlignment="Stretch"
                       ItemsSource="{Binding IdentityFiles}" SelectedItem="{Binding NewHostIdentityFile}">
                 <ToolTip.Tip>
                     <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowIdentityFile}" />
                 </ToolTip.Tip>
             </ComboBox>
-            <Button Name="AddHostButton" Grid.Column="5" Command="{Binding AddHostCommand}"
+            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAddHost}" Name="AddHostButton" IsDefault="True" Grid.Column="5" Command="{Binding AddHostCommand}"
                     Background="{DynamicResource VerifiedBrush}">
                 <ToolTip.Tip>
                     <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAddHost}" />
@@ -42,7 +42,7 @@
             </Button>
         </Grid>
 
-        <TextBox Name="ConfigTextBox" Grid.Row="2" Text="{Binding ConfigText}"
+        <TextBox Name="ConfigTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowTitle}" Grid.Row="2" Text="{Binding ConfigText}"
                  AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
                  VerticalContentAlignment="Top"
                  FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace"

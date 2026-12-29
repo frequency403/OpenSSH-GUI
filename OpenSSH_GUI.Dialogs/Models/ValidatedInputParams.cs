@@ -1,3 +1,5 @@
+using OpenSSH_GUI.Dialogs.Resources;
+
 namespace OpenSSH_GUI.Dialogs.Models;
 
 /// <summary>
@@ -24,5 +26,5 @@ public class ValidatedInputParams : MessageBoxParams
     /// <summary>
     ///     Gets or sets the placeholder text shown when the input is empty.
     /// </summary>
-    public string Watermark { get; set; } = "Enter value…";
+    public string Watermark { get; set; } = DialogTexts.EnterValue;
 }

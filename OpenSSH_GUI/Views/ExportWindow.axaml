@@ -22,7 +22,7 @@
                 Name="ExportedText"
                 Text="{Binding Export}" TextWrapping="Wrap" />
         </ScrollViewer>
-        <controls:SubmitButtons Grid.Row="1"
+        <controls:SubmitButtons UseDefaultKeys="True" Grid.Row="1"
                                 BooleanSubmit="{Binding BooleanSubmitCommand}"
                                 SubmitButtonContent="{avalonia:MaterialIconExt Kind=ClipboardTextOutline}"
                                 SubmitButtonTooltip="{x:Static openSshGui:StringsAndTexts.ExportWindowCopyToClipboardToolTipText}" />

@@ -3,6 +3,7 @@ using Material.Icons;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
+using OpenSSH_GUI.Dialogs.Resources;
 using OpenSSH_GUI.Dialogs.Views;
 
 namespace OpenSSH_GUI.Dialogs.Services;
@@ -39,7 +40,7 @@ public class MessageBoxProvider(Window owner) : IMessageBoxProvider
         return ShowMessageBoxAsync(
             new MessageBoxParams
             {
-                Title = e?.GetType().Name ?? "Error",
+                Title = e?.GetType().Name ?? DialogTexts.Error,
                 Message = e switch
                 {
                     not null when !string.IsNullOrWhiteSpace(customMessage) => string.Join(" ", customMessage, e.Message),
@@ -102,14 +103,14 @@ public class MessageBoxProvider(Window owner) : IMessageBoxProvider
         string prompt,
         Func<string, string?> validator,
         string initialValue = "",
-        string watermark = "Enter value…") => ShowValidatedInputAsync(
+        string? watermark = null) => ShowValidatedInputAsync(
         new ValidatedInputParams
         {
             Title = title,
             Prompt = prompt,
             Validator = validator,
             InitialValue = initialValue,
-            Watermark = watermark
+            Watermark = watermark ?? DialogTexts.EnterValue
         });
 
     /// <inheritdoc />

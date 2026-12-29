@@ -1,22 +1,29 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
 using OpenSSH_GUI.Tests.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.Interfaces.Hosts;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Resources.Wrapper;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
+using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.SshConfig.Extensions;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
+using Serilog.Core;
 using Shouldly;
 using SshNet.Keygen;
 using SshNet.Keygen.SshKeyEncryption;
@@ -29,8 +36,9 @@ namespace OpenSSH_GUI.Tests.ViewModels;
 [Trait("Category", "UI")]
 public sealed class KeyFileEditorsUiTests : IDisposable
 {
-    private const string Key = "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+    private const string KeyBlob = "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
     private static readonly string HomeVariable = OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME";
+    private readonly IMutableConfiguration<ApplicationConfiguration> _configuration = Substitute.For<IMutableConfiguration<ApplicationConfiguration>>();
     private readonly DirectoryInfo _home = Directory.CreateTempSubdirectory("osg-");
     private readonly IMessageBoxProvider _messageBoxes = Substitute.For<IMessageBoxProvider>();
     private readonly string? _originalHome = Environment.GetEnvironmentVariable(HomeVariable);
@@ -40,6 +48,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
     {
         Environment.SetEnvironmentVariable(HomeVariable, _home.FullName);
         Directory.CreateDirectory(Path.Combine(_home.FullName, ".ssh"));
+        _configuration.Current.Returns(ApplicationConfiguration.Default);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -52,11 +61,11 @@ public sealed class KeyFileEditorsUiTests : IDisposable
     }
 
     [AvaloniaTheory]
-    [InlineData(true, "# my servers\nb ssh-ed25519 " + Key + "\n")]
-    [InlineData(false, "# my servers\na ssh-ed25519 " + Key + "\nb ssh-ed25519 " + Key + "\n")]
+    [InlineData(true, "# my servers\nb ssh-ed25519 " + KeyBlob + "\n")]
+    [InlineData(false, "# my servers\na ssh-ed25519 " + KeyBlob + "\nb ssh-ed25519 " + KeyBlob + "\n")]
     public async Task KnownHosts_RemoveHost_IsOnlySavedWhenConfirmed(bool save, string expected)
     {
-        var path = await WriteAsync("known_hosts", $"# my servers\na ssh-ed25519 {Key}\nb ssh-ed25519 {Key}\n");
+        var path = await WriteAsync("known_hosts", $"# my servers\na ssh-ed25519 {KeyBlob}\nb ssh-ed25519 {KeyBlob}\n");
         var window = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
         window.ViewModel!.KnownHostsLocal.Single(host => host.Host == "a").KeysDeletionSwitch();
 
@@ -69,7 +78,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
     [AvaloniaFact]
     public async Task KnownHosts_ManyHosts_CreatesVisibleHostsOnlyAndKeepsTheirState()
     {
-        await WriteAsync("known_hosts", string.Concat(Enumerable.Range(0, 300).Select(i => $"host{i:000} ssh-ed25519 {Key}\n")));
+        await WriteAsync("known_hosts", string.Concat(Enumerable.Range(0, 300).Select(i => $"host{i:000} ssh-ed25519 {KeyBlob}\n")));
         var window = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
         var list = window.FindControl<ItemsControl>("KnownHostsLocalControl")!;
         Expander[] Shown() => [..list.GetVisualDescendants().OfType<Expander>().Where(expander => expander.IsEffectivelyVisible)];
@@ -98,14 +107,14 @@ public sealed class KeyFileEditorsUiTests : IDisposable
     [AvaloniaFact]
     public async Task AuthorizedKeys_RemoveKey_IsSaved()
     {
-        var path = await WriteAsync("authorized_keys", $"# admins\nssh-ed25519 {Key}\nno-pty ssh-ed25519 {Key} other key\n");
+        var path = await WriteAsync("authorized_keys", $"# admins\nssh-ed25519 {KeyBlob}\nno-pty ssh-ed25519 {KeyBlob} other key\n");
         var window = await ShowAsync<EditAuthorizedKeysWindow, EditAuthorizedKeysViewModel>();
         window.ViewModel!.AuthorizedKeysFileLocal.AuthorizedKeys[0].MarkedForDeletion = true;
 
         await SubmitAsync(window, true);
 
         window.IsVisible.ShouldBeFalse();
-        (await File.ReadAllTextAsync(path, Token)).ShouldBe($"# admins\nno-pty ssh-ed25519 {Key} other key\n");
+        (await File.ReadAllTextAsync(path, Token)).ShouldBe($"# admins\nno-pty ssh-ed25519 {KeyBlob} other key\n");
     }
 
     [AvaloniaFact]
@@ -120,9 +129,9 @@ public sealed class KeyFileEditorsUiTests : IDisposable
     [AvaloniaFact]
     public async Task Save_WhenFileCannotBeWritten_ShowsErrorAndKeepsWindow()
     {
-        await WriteAsync("known_hosts", $"a ssh-ed25519 {Key}\n");
+        await WriteAsync("known_hosts", $"a ssh-ed25519 {KeyBlob}\n");
         var files = Substitute.For<ITextConfigFileService>();
-        files.ReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns($"a ssh-ed25519 {Key}\n");
+        files.ReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns($"a ssh-ed25519 {KeyBlob}\n");
         files.WriteAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new IOException("disk full")));
         var window = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>(files);
@@ -161,6 +170,84 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         connect.Close();
     }
 
+    [AvaloniaFact]
+    public async Task Connect_EnterTestsTheConnection_EscapeCloses()
+    {
+        var window = await ShowAsync<ConnectToServerWindow, ConnectToServerViewModel>();
+        window.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "HostNameTextBox").Focus();
+
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        await WaitAsync(() => window.ViewModel!.StatusButtonToolTip == StringsAndTexts.ConnectToServerValidationError);
+        window.IsVisible.ShouldBeTrue();
+
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        await WaitAsync(() => !window.IsVisible);
+        window.IsVisible.ShouldBeFalse();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(Key.Enter, PhysicalKey.Enter)]
+    [InlineData(Key.Escape, PhysicalKey.Escape)]
+    public async Task Editor_WithUnsavedChange_IgnoresEnterAndEscape(Key key, PhysicalKey physicalKey)
+    {
+        var content = $"ssh-ed25519 {KeyBlob} admin\n";
+        var path = await WriteAsync("authorized_keys", content);
+        var window = await ShowAsync<EditAuthorizedKeysWindow, EditAuthorizedKeysViewModel>();
+        window.ViewModel!.AuthorizedKeysFileLocal.AuthorizedKeys[0].MarkedForDeletion = true;
+
+        window.KeyPress(key, RawInputModifiers.None, physicalKey, null);
+        Dispatcher.UIThread.RunJobs();
+
+        window.IsVisible.ShouldBeTrue();
+        (await File.ReadAllTextAsync(path, Token)).ShouldBe(content);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task IconButtonsAndFields_HaveANameForScreenReaders()
+    {
+        await WriteAsync("authorized_keys", $"ssh-ed25519 {KeyBlob} admin\n");
+
+        await WriteAsync("known_hosts", $"a ssh-ed25519 {KeyBlob}\n");
+        var knownHosts = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
+        knownHosts.ViewModel!.KnownHostsLocal[0].IsExpanded = true;
+        Dispatcher.UIThread.RunJobs();
+        ControlsWithoutName(knownHosts).ShouldBeEmpty();
+        ControlsWithoutName(await ShowAsync<EditAuthorizedKeysWindow, EditAuthorizedKeysViewModel>()).ShouldBeEmpty();
+        ControlsWithoutName(await ShowAsync<EditSshConfigWindow, EditSshConfigViewModel>()).ShouldBeEmpty();
+        ControlsWithoutName(await ShowAsync<ConnectToServerWindow, ConnectToServerViewModel>()).ShouldBeEmpty();
+        ControlsWithoutName(await ShowAsync<MainWindow, MainWindowViewModel>(withLockedKey: true)).ShouldBeEmpty();
+        ControlsWithoutName(await ShowAsync<ApplicationSettingsWindow, ApplicationSettingsViewModel>()).ShouldBeEmpty();
+    }
+
+    [AvaloniaFact]
+    public async Task MainWindow_OptionsMenu_OpensWithTheKeyboard()
+    {
+        var window = await ShowAsync<MainWindow, MainWindowViewModel>();
+        var options = window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "OptionsButton");
+        options.Focus(NavigationMethod.Tab).ShouldBeTrue();
+
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Dispatcher.UIThread.RunJobs();
+
+        options.Flyout!.IsOpen.ShouldBeTrue();
+        window.Close();
+    }
+
+    /// <summary>Controls that belong to the template of another control are covered by the name of that control.</summary>
+    private static string[] ControlsWithoutName(Window window)
+    {
+        var controls = window.GetVisualDescendants().OfType<Control>()
+            .Where(control => control is Button or TextBox or ComboBox or NumericUpDown && control.TemplatedParent is null)
+            .Where(control => control is not ContentControl { Content: string or Label })
+            .ToArray();
+        controls.ShouldNotBeEmpty();
+        var unnamed = controls.Where(control => string.IsNullOrEmpty(AutomationProperties.GetName(control)))
+            .Select(control => $"{window.GetType().Name}: {control.GetType().Name} {control.Name} {control.Bounds}").ToArray();
+        window.Close();
+        return unnamed;
+    }
+
     private async Task<string> WriteAsync(string name, string content)
     {
         var path = Path.Combine(_home.FullName, ".ssh", name);
@@ -179,6 +266,9 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         services.AddSingleton(_messageBoxes);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder()
             .AddSshConfig(Path.Combine(_home.FullName, ".ssh", "config"), true, false).Build());
+        services.AddSingleton(_configuration);
+        services.AddSingleton(new LoggingLevelSwitch());
+        services.AddSingleton(Substitute.For<IDialogHost>());
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
         services.AddSingleton(Substitute.For<IKnownHostKeyStore>());
@@ -215,7 +305,11 @@ public sealed class KeyFileEditorsUiTests : IDisposable
     {
         var button = window.GetVisualDescendants().OfType<Button>().Single(button => button.CommandParameter is bool value && value == save);
         button.Command!.Execute(save);
-        isDone ??= () => !window.IsVisible;
+        await WaitAsync(isDone ?? (() => !window.IsVisible));
+    }
+
+    private static async Task WaitAsync(Func<bool> isDone)
+    {
         for (var i = 0; i < 400 && !isDone(); i++)
         {
             await Task.Delay(25, Token);

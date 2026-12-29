@@ -32,7 +32,6 @@
 
     <Application.Styles>
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
-        <StyleInclude Source="Resources/Styles/FlyoutButtonStyles.axaml" />
         <Style Selector="Control">
             <Setter Property="ToolTip.ShowDelay" Value="0" />
         </Style>

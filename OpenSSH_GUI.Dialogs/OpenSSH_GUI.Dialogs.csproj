@@ -8,4 +8,15 @@
     <PackageReference Include="Material.Icons" />
     <PackageReference Include="Material.Icons.Avalonia" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Update="Resources/DialogTexts.resx">
+      <Generator>PublicResXFileCodeGenerator</Generator>
+      <LastGenOutput>DialogTexts.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+    <Compile Update="Resources/DialogTexts.Designer.cs">
+      <DesignTime>True</DesignTime>
+      <AutoGen>True</AutoGen>
+      <DependentUpon>DialogTexts.resx</DependentUpon>
+    </Compile>
+  </ItemGroup>
 </Project>
