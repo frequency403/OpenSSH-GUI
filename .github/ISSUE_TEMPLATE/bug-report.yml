@@ -22,16 +22,13 @@ body:
     validations:
       required: true
 
-  - type: dropdown
+  # The application fills the fields through the URL. GitHub supports that for text fields, but not for dropdowns.
+  - type: input
     id: platform
     attributes:
       label: Operating System
-      description: Where does this occur?
-      options:
-        - Windows 10/11
-        - macOS
-        - Linux (Ubuntu, Fedora, etc.)
-        - Other (specify below)
+      description: Where does this occur? Windows, macOS or Linux
+      placeholder: "Windows"
     validations:
       required: true
 
@@ -42,20 +39,12 @@ body:
       description: Specific version (e.g., Windows 11 22H2, Ubuntu 24.04)
       placeholder: "Windows 11 22H2"
 
-  - type: dropdown
+  - type: input
     id: installation_method
     attributes:
       label: Installation Method
-      description: How did you install?
-      options:
-        - GitHub Release (.zip)
-        - Winget
-        - Microsoft Store
-        - AppImage
-        - AUR (Arch Linux)
-        - Homebrew (macOS)
-        - Built from source
-        - Other package manager (Snap, Flatpak, etc.)
+      description: How did you install? For example GitHub release, winget, Microsoft Store, AppImage, AUR, Homebrew or built from source
+      placeholder: "winget"
     validations:
       required: true
 

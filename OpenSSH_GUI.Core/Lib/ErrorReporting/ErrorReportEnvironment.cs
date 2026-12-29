@@ -5,7 +5,7 @@ namespace OpenSSH_GUI.Core.Lib.ErrorReporting;
 
 /// <summary>Describes the system in an <see cref="ErrorReport" />. It holds nothing that identifies a user or a computer.</summary>
 /// <param name="ApplicationVersion">The version of this application.</param>
-/// <param name="Platform">The operating system, as an option of the field "platform" in bug-report.yml.</param>
+/// <param name="Platform">The operating system without its version.</param>
 /// <param name="OperatingSystemVersion">Name and version of the operating system.</param>
 /// <param name="Architecture">The processor architecture.</param>
 /// <param name="Installation">How the application was installed.</param>
@@ -22,9 +22,9 @@ public sealed record ErrorReportEnvironment(
 
     private static string GetPlatform()
     {
-        if (OperatingSystem.IsWindows()) return "Windows 10/11";
+        if (OperatingSystem.IsWindows()) return "Windows";
         if (OperatingSystem.IsMacOS()) return "macOS";
-        return OperatingSystem.IsLinux() ? "Linux (Ubuntu, Fedora, etc.)" : "Other (specify below)";
+        return OperatingSystem.IsLinux() ? "Linux" : "Other";
     }
 
     private static string GetOperatingSystemVersion()
