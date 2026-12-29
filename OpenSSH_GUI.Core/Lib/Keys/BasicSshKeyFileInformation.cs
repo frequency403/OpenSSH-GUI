@@ -58,7 +58,7 @@ public readonly record struct BasicSshKeyFileInformation()
             return Empty;
 
         // .pub file is always preferred — richest source, comment always present
-        if (keyFileInformation.PublicKeyFileName is { } pubPath)
+        if (keyFileInformation.PublicKeyFileName is { } pubPath && File.Exists(pubPath))
             return TryParseOrEmpty(() => ParseOpenSshPublicKey(File.ReadAllText(pubPath).Trim()));
 
         var files = keyFileInformation.Files.ToList();

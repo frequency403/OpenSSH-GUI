@@ -53,6 +53,31 @@ public class BasicSshKeyFileInformationTests
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData(null)]
+    [InlineData("secret")]
+    public void FromKeyFileInfo_OpenSshWithoutPubFile_ReadsFingerprintFromPrivateKey(string? passphrase)
+    {
+        var dir = Directory.CreateTempSubdirectory();
+        try
+        {
+            var (privatePath, publicPath) = GenerateOpenSshKeyPair(dir.FullName, passphrase: passphrase);
+            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(privatePath));
+            var expected = BasicSshKeyFileInformation.FromKeyFileInfo(info).FingerPrint;
+            File.Delete(publicPath);
+
+            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
+
+            result.FingerPrint.ShouldNotBeEmpty();
+            result.FingerPrint.ShouldBe(expected);
+            result.KeyType.ShouldBe(SshKeyType.ED25519);
+        }
+        finally
+        {
+            dir.Delete(true);
+        }
+    }
+
     [AvaloniaFact]
     public void FromKeyFileInfo_OpenSshEd25519WithPubFile_ParsesCorrectly()
     {
@@ -247,28 +272,6 @@ public class BasicSshKeyFileInformationTests
 
             result.Comment.ShouldBe("encrypted-comment");
             result.FingerPrint.ShouldNotBeNullOrEmpty();
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
-    public void FromKeyFileInfo_OpenSshPrivateKeyWithoutPubFile_ReturnsEmpty_DueToUnconditionalPubFileLookup()
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var (privatePath, publicPath) = GenerateOpenSshKeyPair(dir.FullName, SshKeyType.ED25519, "bob@host");
-            File.Delete(publicPath);
-
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(privatePath));
-            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
-
-            result.FingerPrint.ShouldBeEmpty();
-            result.Comment.ShouldBeEmpty();
-            result.BitLength.ShouldBe(0);
         }
         finally
         {
