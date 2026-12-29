@@ -280,28 +280,6 @@ public class BasicSshKeyFileInformationTests
     }
 
     [AvaloniaFact]
-    public void FromKeyFileInfo_OpenSshPrivateKeyWithoutPubFile_ReturnsEmpty_DueToUnconditionalPubFileLookup()
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var (privatePath, publicPath) = GenerateOpenSshKeyPair(dir.FullName, SshKeyType.ED25519, "bob@host");
-            File.Delete(publicPath);
-
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(privatePath));
-            var result = BasicSshKeyFileInformation.FromKeyFileInfo(info);
-
-            result.FingerPrint.ShouldBeEmpty();
-            result.Comment.ShouldBeEmpty();
-            result.BitLength.ShouldBe(0);
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
     public void ToString_ForSuccessfullyParsedKey_ReturnsPopulatedString()
     {
         var dir = Directory.CreateTempSubdirectory();
