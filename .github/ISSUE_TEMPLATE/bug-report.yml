@@ -94,7 +94,7 @@ body:
       description: |
         - Screenshot of the issue (if UI-related)
         - Any console output or crash logs
-        - Location: `%APPDATA%\OpenSSH-GUI\logs\` (Windows) or `~/.local/share/OpenSSH-GUI/logs/` (Linux/macOS)
+        - Location: `%APPDATA%\OpenSSH_GUI\log` (Windows) or `~/.config/OpenSSH_GUI/log` (Linux/macOS)
       render: bash
 
   - type: checkboxes
