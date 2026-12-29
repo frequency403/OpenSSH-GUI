@@ -43,7 +43,7 @@ jobs:
         run: git log --no-merges --format='%s%n%n%b' "$(git describe --tags --abbrev=0 "$TAG^")..$TAG" > release-commits.txt
 
       # The main action does not support the event "push", its base action works with every event.
-      - uses: anthropics/claude-code-action/base-action@925afb53776cf1a2b738c6bdbed37b4d4000ef13 # v1.0.262
+      - uses: anthropics/claude-code-action/base-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         id: claude
         continue-on-error: true
         with:
