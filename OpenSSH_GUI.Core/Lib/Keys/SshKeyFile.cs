@@ -247,6 +247,13 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
         }
     }
 
+    /// <summary>The file name. Controls such as <c>ComboBox</c> use it for their text search.</summary>
+    /// <remarks>
+    ///     The generated method of the record reads every public property. <see cref="AuthorizedKey" /> throws while the key
+    ///     is locked.
+    /// </remarks>
+    public override string ToString() => FileName ?? string.Empty;
+
     /// <summary>
     ///     Asynchronously releases the unmanaged resources used by the SshKeyFile instance
     ///     and optionally releases the managed resources.

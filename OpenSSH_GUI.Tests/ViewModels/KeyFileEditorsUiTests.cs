@@ -18,6 +18,8 @@ using OpenSSH_GUI.SshConfig.Extensions;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
 using Shouldly;
+using SshNet.Keygen;
+using SshNet.Keygen.SshKeyEncryption;
 using Xunit;
 
 namespace OpenSSH_GUI.Tests.ViewModels;
@@ -114,6 +116,22 @@ public sealed class KeyFileEditorsUiTests : IDisposable
             .ShouldBe([("web.example.com", "deploy", 2222), ("nas", Environment.UserName, null)]);
     }
 
+    [AvaloniaFact]
+    public async Task KeyComboBoxes_WithLockedKeyFirst_ShowTheKey()
+    {
+        var authorizedKeys = await ShowAsync<EditAuthorizedKeysWindow, EditAuthorizedKeysViewModel>(withLockedKey: true);
+        authorizedKeys.ViewModel!.SelectedKey!.NeedsPassword.ShouldBeTrue();
+        authorizedKeys.ViewModel.SelectedKey.ToString().ShouldBe("id_locked");
+        authorizedKeys.ViewModel.AddButtonEnabled.ShouldBeFalse();
+        authorizedKeys.Close();
+
+        var connect = await ShowAsync<ConnectToServerWindow, ConnectToServerViewModel>(withLockedKey: true);
+        connect.ViewModel!.AuthWithPublicKey = true;
+        Dispatcher.UIThread.RunJobs();
+        connect.IsVisible.ShouldBeTrue();
+        connect.Close();
+    }
+
     private async Task<string> WriteAsync(string name, string content)
     {
         var path = Path.Combine(_home.FullName, ".ssh", name);
@@ -121,7 +139,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         return path;
     }
 
-    private async Task<TView> ShowAsync<TView, TViewModel>(ITextConfigFileService? files = null)
+    private async Task<TView> ShowAsync<TView, TViewModel>(ITextConfigFileService? files = null, bool withLockedKey = false)
         where TView : WindowBase<TViewModel>
         where TViewModel : ViewModelBase
     {
@@ -147,10 +165,22 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         else services.AddSingleton(files);
         services.RegisterViewWithViewModel<TView, TViewModel>();
         _services = services.BuildServiceProvider();
+        if (withLockedKey) await AddLockedKeyAsync(_services.GetRequiredService<SshKeyManager>());
         var window = await _services.ResolveViewAsync<TView, TViewModel>(token: Token);
         window.Show();
         Dispatcher.UIThread.RunJobs();
         return window;
+    }
+
+    private async Task AddLockedKeyAsync(SshKeyManager manager)
+    {
+        var path = Path.Combine(_home.FullName, "id_locked");
+        File.Delete(path);
+        File.Delete(path + ".pub");
+        var info = new SshKeyGenerateInfo(SshKeyType.ED25519) { Encryption = new SshKeyEncryptionAes256("secret") };
+        (await manager.GenerateNewKey(path, info)).ThrowIfFailure();
+        manager.SshKeys.ShouldHaveSingleItem().Reset();
+        Dispatcher.UIThread.RunJobs();
     }
 
     private static async Task SubmitAsync(Window window, bool save)
