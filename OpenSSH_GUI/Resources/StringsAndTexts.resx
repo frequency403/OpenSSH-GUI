@@ -444,6 +444,9 @@ Only continue if you have verified this fingerprint. Trust this host and add the
     <data name="EditSshConfigWindowSave" xml:space="preserve">
         <value>Check, save and close</value>
     </data>
+    <data name="EditSshConfigWindowSearch" xml:space="preserve">
+        <value>Search and replace</value>
+    </data>
     <data name="EditSshConfigWindowSyntaxError" xml:space="preserve">
         <value>Syntax error, file not saved: {0}</value>
     </data>

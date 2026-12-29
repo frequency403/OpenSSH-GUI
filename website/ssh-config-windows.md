@@ -28,7 +28,7 @@ The file is called `config`, without an extension. It does not exist until you o
 
 ![SSH config editor with a form for new hosts above the config text]({{ '/assets/ssh-config-editor.png' | relative_url }}){: width="900" height="650"}
 
-If the check finds an error, the file is not changed. The previous version is kept as `config.bak`.
+From version 3.9.0, the magnifier or Ctrl+F searches and replaces in the text. If the check finds an error, the file is not changed. The previous version is kept as `config.bak`.
 
 ## Add a host with a text editor
 
