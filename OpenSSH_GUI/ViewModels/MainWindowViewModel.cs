@@ -29,9 +29,8 @@ namespace OpenSSH_GUI.ViewModels;
 [UsedImplicitly]
 public partial class MainWindowViewModel : ViewModelBase
 {
-    private static readonly string? ProjectUrl = Assembly.GetExecutingAssembly()
-        .GetCustomAttributes<AssemblyMetadataAttribute>()
-        .FirstOrDefault(a => a.Key == "ProjectUrl")?.Value;
+    private static readonly string ProjectUrl = GetAssemblyMetadata("ProjectUrl");
+    private static readonly string SourceUrl = GetAssemblyMetadata("SourceUrl");
 
     private readonly IDialogHost _dialogHost;
     private readonly ILogger<MainWindowViewModel> _logger;
@@ -221,22 +220,15 @@ public partial class MainWindowViewModel : ViewModelBase
     [ReactiveCommand]
     private async Task OpenBrowserAsync(int commandTypeParameter, CancellationToken cancellationToken = default)
     {
-        if (ProjectUrl is null)
-            return;
-        var uriBuilder = new UriBuilder(ProjectUrl);
-        switch (commandTypeParameter)
+        var url = commandTypeParameter switch
         {
-            case 1:
-                uriBuilder.Path += "/issues";
-                break;
-            case 2:
-                uriBuilder.Query = "tab=readme-ov-file";
-                uriBuilder.Fragment = "authors";
-                break;
-        }
+            1 => $"{SourceUrl}/discussions",
+            2 => $"{SourceUrl}#authors",
+            _ => ProjectUrl
+        };
 
         if(GetTopLevel() is { Launcher: { } launcher})
-            await launcher.LaunchUriAsync(uriBuilder.Uri);
+            await launcher.LaunchUriAsync(new Uri(url));
     }
 
     [ReactiveCommand]
@@ -332,4 +324,8 @@ public partial class MainWindowViewModel : ViewModelBase
         await _dialogHost.ShowDialog(
             await _serviceProvider.ResolveViewAsync<TWindow, TViewModel>(token: token));
     }
+
+    /// <summary>Reads a value that is defined in Directory.Build.props.</summary>
+    private static string GetAssemblyMetadata(string key) => Assembly.GetExecutingAssembly()
+        .GetCustomAttributes<AssemblyMetadataAttribute>().Single(attribute => attribute.Key == key).Value!;
 }

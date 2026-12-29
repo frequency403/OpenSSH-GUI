@@ -55,28 +55,32 @@ jobs:
           merge-multiple: true
 
       - name: Upload files
-        run: gh release upload "$TAG" release/* packaging/appicon.png packaging/io.github.frequency403.openssh_gui.desktop LICENSE
+        run: gh release upload "$TAG" release/* LICENSE
 
       - name: Publish
         run: gh release edit "$TAG" --draft=false --latest
 
   aur:
-    name: AUR (openssh-gui-bin)
+    name: AUR (${{ matrix.package }})
     needs: [ release-please, publish ]
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [ openssh-gui-bin, openssh-gui-git ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050 # v4.2.0
         with:
-          pkgname: openssh-gui-bin
-          pkgbuild: openssh-gui-bin/PKGBUILD
+          pkgname: ${{ matrix.package }}
+          pkgbuild: ${{ matrix.package }}/PKGBUILD
           commit_username: ${{ github.repository_owner }}
           commit_email: ${{ github.repository_owner }}@users.noreply.github.com
           ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
           commit_message: Update to ${{ needs.release-please.outputs.tag }}
-          updpkgsums: true
+          updpkgsums: ${{ matrix.package == 'openssh-gui-bin' }}
 
   winget:
     name: winget

@@ -20,12 +20,16 @@
             <li>Generate RSA, ECDSA and ED25519 keys</li>
             <li>Convert keys between OpenSSH and PuTTY formats</li>
             <li>Change passphrases, rename and delete keys</li>
+            <li>Edit the SSH config with a form, a syntax check and a backup</li>
             <li>Edit known_hosts and authorized_keys, locally and on a connected server</li>
+            <li>See, add and remove the keys of the SSH agent</li>
         </ul>
     </description>
 
-    <url type="homepage">https://github.com/frequency403/OpenSSH-GUI</url>
+    <url type="homepage">https://frequency403.github.io/OpenSSH-GUI/</url>
     <url type="bugtracker">https://github.com/frequency403/OpenSSH-GUI/issues</url>
+    <url type="help">https://github.com/frequency403/OpenSSH-GUI/blob/main/docs/usage.md</url>
+    <url type="faq">https://frequency403.github.io/OpenSSH-GUI/#guides</url>
     <url type="vcs-browser">https://github.com/frequency403/OpenSSH-GUI</url>
 
     <developer id="io.github.frequency403">
@@ -36,10 +40,16 @@
     <launchable type="desktop-id">${APP_ID}.desktop</launchable>
     <screenshots>
         <screenshot type="default">
-            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/main/images/MainView.png</image>
+            <caption>All SSH keys in one window</caption>
+            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/main/docs/images/main-window.png</image>
         </screenshot>
         <screenshot>
-            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/main/images/AddKeyWindow.png</image>
+            <caption>Editor for the SSH config</caption>
+            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/main/docs/images/ssh-config-editor.png</image>
+        </screenshot>
+        <screenshot>
+            <caption>Keys of the SSH agent</caption>
+            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/main/docs/images/ssh-agent.png</image>
         </screenshot>
     </screenshots>
 

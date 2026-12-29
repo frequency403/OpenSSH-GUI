@@ -22,6 +22,10 @@
         },
         {
           "type": "generic",
+          "path": "openssh-gui-git/PKGBUILD"
+        },
+        {
+          "type": "generic",
           "path": "packaging/openssh-gui.pupnet.conf"
         }
       ]
