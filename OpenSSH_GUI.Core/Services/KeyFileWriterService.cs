@@ -38,40 +38,29 @@ public class KeyFileWriterService(ILogger<KeyFileWriterService> logger) : IKeyFi
             throw new IOException("File already exists");
         }
 
-        // Create truncates an existing file, CreateNew closes the race between the existence check and the open.
+        // Replacing the link itself would detach keys that are managed in another directory.
+        var target = (fileInfo.LinkTarget is null ? null : fileInfo.ResolveLinkTarget(true)?.FullName) ?? fileInfo.FullName;
+        var temporary = $"{target}.{Guid.NewGuid():N}.tmp";
         var options = new FileStreamOptions
         {
             BufferSize = 0,
             Access = FileAccess.Write,
-            Mode = overwrite ? FileMode.Create : FileMode.CreateNew,
+            Mode = FileMode.CreateNew,
             Share = FileShare.None
         };
+        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = OwnerOnlyFileMode;
 
-        if (!OperatingSystem.IsWindows())
-        {
-            options.UnixCreateMode = OwnerOnlyFileMode;
-        }
-
-        await using var fileStream = fileInfo.Open(options);
-        logger.LogDebug("Opened file {filePath}", filePath);
-
-        if (!OperatingSystem.IsWindows())
-        {
-            // UnixCreateMode only applies to newly created files - enforce 0600 on overwritten files as well.
-            File.SetUnixFileMode(fileStream.SafeFileHandle, OwnerOnlyFileMode);
-        }
-
-        byte[]? rented = null;
-        var maxByteCount = encoding.GetMaxByteCount(content.Length);
-        var buffer = maxByteCount <= 256
-            ? stackalloc byte[256]
-            : rented = ArrayPool<byte>.Shared.Rent(maxByteCount);
-        logger.LogDebug("Allocated {byteCount} bytes", buffer.Length);
         try
         {
-            var writtenBytes = encoding.GetBytes(content, buffer);
-            logger.LogDebug("Writing {byteCount} bytes into file {filePath}", writtenBytes, filePath);
-            fileStream.Write(buffer[..writtenBytes]);
+            await using (var fileStream = new FileStream(temporary, options))
+            {
+                WriteContent(fileStream, content, encoding);
+                fileStream.Flush(true);
+            }
+
+            // The old key stays complete until the new one is on the disk. Move fails when the file exists in the meantime.
+            if (File.Exists(target) && overwrite) File.Replace(temporary, target, null);
+            else File.Move(temporary, target);
             logger.LogDebug("Successfully wrote file {filePath}", filePath);
         }
         catch (Exception e)
@@ -81,14 +70,28 @@ public class KeyFileWriterService(ILogger<KeyFileWriterService> logger) : IKeyFi
         }
         finally
         {
-            if (rented is not null)
-            {
-                ArrayPool<byte>.Shared.Return(rented, true);
-                logger.LogDebug("Freeing memory");
-            }
+            File.Delete(temporary);
         }
     }
 
+    private static void WriteContent(FileStream fileStream, string content, Encoding encoding)
+    {
+        byte[]? rented = null;
+        var maxByteCount = encoding.GetMaxByteCount(content.Length);
+        var buffer = maxByteCount <= 256
+            ? stackalloc byte[256]
+            : rented = ArrayPool<byte>.Shared.Rent(maxByteCount);
+        try
+        {
+            var writtenBytes = encoding.GetBytes(content, buffer);
+            fileStream.Write(buffer[..writtenBytes]);
+        }
+        finally
+        {
+            buffer.Clear();
+            if (rented is not null) ArrayPool<byte>.Shared.Return(rented);
+        }
+    }
 
     /// <inheritdoc />
     public async ValueTask<IEnumerable<string>> WriteToFileInSpecificFormat(

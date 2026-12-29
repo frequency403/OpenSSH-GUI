@@ -148,51 +148,38 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     }
 
     /// <summary>
-    ///     Attempts to delete all files associated with the given SSH key.
-    ///     Unlike <see cref="ChangePasswordOfKeyAsync" />, this method does not throw on failure —
-    ///     instead, all encountered exceptions are aggregated and returned alongside a success flag.
+    ///     Deletes all files of the given SSH key. If one of them cannot be deleted, the others are restored from the backup.
     /// </summary>
     /// <param name="key">The SSH key file to delete, including all associated key files.</param>
     /// <param name="token">A cancellation token to observe while waiting for the semaphore.</param>
     /// <returns>
-    ///     A <see cref="KeyManagerOperationResult" /> indicating success, or containing an
-    ///     <see cref="AggregateException" /> if one or more files could not be deleted.
+    ///     A <see cref="KeyManagerOperationResult" /> indicating success, or containing the error.
     /// </returns>
     public async ValueTask<KeyManagerOperationResult> TryDeleteKeyAsync(SshKeyFile key,
         CancellationToken token = default)
     {
         if (await TryBeginOperationAsync(token) is { } notStarted) return notStarted;
-        var errorsOccured = false;
-        Exception? exception = null;
+        var errorsOccurred = false;
+        BackedUpFile[] backupFiles = [];
         try
         {
-            foreach (var keyFile in key.KeyFiles)
-                try
-                {
-                    keyFile.Delete();
-                }
-                catch (Exception ex)
-                {
-                    Log(LogLevel.Debug, ex, "Error while deleting key {key}", key.AbsoluteFilePath);
-                    exception = exception is null ? ex : new AggregateException(exception, ex);
-                }
-
-            if (exception is not null)
-                throw exception;
+            backupFiles = _backupService.BackupFiles(key.KeyFiles).ToArray();
+            foreach (var keyFile in key.KeyFiles) keyFile.Delete();
             Log(LogLevel.Debug, "Successfully deleted key {key}", key.AbsoluteFilePath);
             _sshKeysInternal.Remove(key);
+            key.Dispose();
             return KeyManagerOperationResult.Success();
         }
         catch (Exception e)
         {
+            errorsOccurred = true;
             Log(LogLevel.Error, e, "Error deleting key");
-            errorsOccured = true;
-            exception = exception is null ? e : new AggregateException(exception, e);
-            return KeyManagerOperationResult.FromException(exception);
+            _backupService.RestoreBackupFiles(backupFiles);
+            return KeyManagerOperationResult.FromException(e);
         }
         finally
         {
-            EndOperation(errorsOccured);
+            EndOperation(errorsOccurred);
         }
     }
 

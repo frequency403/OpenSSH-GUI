@@ -20,7 +20,7 @@ public record LoggerConfiguration
     [Required(AllowEmptyStrings = false)]
     public string LogFilePath { get; set; } =
         Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create),
             AppDomain.CurrentDomain.FriendlyName, PathExtensions.LogExtension);
 
     public string LogOutputTemplate { get; set; } = LogTemplate;

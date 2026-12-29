@@ -398,6 +398,15 @@
 
 Fahren Sie nur fort, wenn Sie diesen Fingerprint überprüft haben. Diesem Host vertrauen und den Schlüssel in known_hosts aufnehmen?</value>
     </data>
+    <data name="EditAuthorizedKeysLockOutTitle" xml:space="preserve">
+        <value>Eigenen Schlüssel entfernen?</value>
+    </data>
+    <data name="EditAuthorizedKeysLockOutText" xml:space="preserve">
+        <value>Sie entfernen den Schlüssel der aktuellen Verbindung vom Server. Ohne eine andere Anmeldemöglichkeit sperren Sie sich aus. Trotzdem speichern?</value>
+    </data>
+    <data name="HostKeyOtherTypeText" xml:space="preserve">
+        <value>Achtung: known_hosts enthält für diesen Host bereits einen Schlüssel eines anderen Typs ({0}), den der Server nicht vorgelegt hat. Möglicherweise hat der Server neue Schlüssel, oder jemand fängt die Verbindung ab.</value>
+    </data>
     <data name="EditSshConfigWindowTitle" xml:space="preserve">
         <value>SSH-Konfiguration bearbeiten</value>
     </data>

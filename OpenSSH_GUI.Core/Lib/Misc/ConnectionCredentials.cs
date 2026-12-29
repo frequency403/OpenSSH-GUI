@@ -53,6 +53,9 @@ public abstract class ConnectionCredentials
     /// </summary>
     public string Username { get; }
 
+    /// <summary>The keys that the login uses. Empty for a login with a password.</summary>
+    public virtual IReadOnlyList<SshKeyFile> Keys => [];
+
     /// <summary>
     ///     Retrieves the connection information based on the provided credentials.
     /// </summary>
@@ -79,25 +82,31 @@ public abstract class ConnectionCredentials
 public class KeyConnectionCredentials(string hostname, string username, SshKeyFile? key)
     : ConnectionCredentials(hostname, username)
 {
+    /// <inheritdoc />
+    public override IReadOnlyList<SshKeyFile> Keys { get; } = key is null ? [] : [key];
+
     /// <summary>
     ///     Retrieves the connection information based on the provided credentials.
     /// </summary>
     /// <returns>
     ///     The <see cref="ConnectionInfo" /> object representing the SSH connection information.
     /// </returns>
-    public override ConnectionInfo GetConnectionInfo() => AddAuthenticationMethods(CreateKeyMethod(key is null ? [] : [key]));
+    public override ConnectionInfo GetConnectionInfo() => AddAuthenticationMethods(CreateKeyMethod(Keys));
 }
 
 public class MultiKeyConnectionCredentials(string hostname, string username, IEnumerable<SshKeyFile>? keys)
     : ConnectionCredentials(hostname, username)
 {
+    /// <inheritdoc />
+    public override IReadOnlyList<SshKeyFile> Keys { get; } = [..keys ?? []];
+
     /// <summary>
     ///     Retrieves the connection information for establishing an SSH connection.
     /// </summary>
     /// <returns>
     ///     The <see cref="ConnectionInfo" /> object representing the SSH connection information.
     /// </returns>
-    public override ConnectionInfo GetConnectionInfo() => AddAuthenticationMethods(CreateKeyMethod(keys ?? []));
+    public override ConnectionInfo GetConnectionInfo() => AddAuthenticationMethods(CreateKeyMethod(Keys));
 }
 
 public class PasswordConnectionCredentials(

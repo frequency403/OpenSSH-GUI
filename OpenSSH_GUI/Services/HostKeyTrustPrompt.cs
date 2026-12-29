@@ -14,13 +14,15 @@ namespace OpenSSH_GUI.Services;
 public sealed class HostKeyTrustPrompt(IMessageBoxProvider messageBoxProvider) : IHostKeyTrustPrompt
 {
     /// <inheritdoc />
-    public async Task<bool> ConfirmUnknownHostKeyAsync(HostKeyInfo hostKey)
+    public async Task<bool> ConfirmUnknownHostKeyAsync(HostKeyInfo hostKey, IReadOnlyList<string> knownKeyTypes)
     {
+        var text = string.Format(
+            StringsAndTexts.HostKeyUnknownText, hostKey.KnownHostsName, hostKey.KeyType, hostKey.FingerprintSha256);
+        if (knownKeyTypes.Count > 0)
+            text = $"{string.Format(StringsAndTexts.HostKeyOtherTypeText, string.Join(", ", knownKeyTypes))}\n\n{text}";
         var result = await Dispatcher.UIThread.InvokeAsync(() => messageBoxProvider.ShowMessageBoxAsync(
             StringsAndTexts.HostKeyUnknownTitle,
-            string.Format(
-                StringsAndTexts.HostKeyUnknownText, hostKey.KnownHostsName, hostKey.KeyType,
-                hostKey.FingerprintSha256),
+            text,
             MessageBoxButtons.YesNo,
             MaterialIconKind.ShieldAlertOutline));
         return result is MessageBoxResult.Yes;

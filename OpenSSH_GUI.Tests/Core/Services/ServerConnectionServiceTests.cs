@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
 using OpenSSH_GUI.Tests.Headless;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -30,7 +31,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
 
     public ServerConnectionServiceTests()
     {
-        _prompt.ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>()).Returns(true);
+        _prompt.ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>(), Arg.Any<IReadOnlyList<string>>()).Returns(true);
         _service = new ServerConnectionService(
             NullLogger<ServerConnectionService>.Instance,
             new KnownHostKeyStore(NullLogger<KnownHostKeyStore>.Instance, Path.Combine(_directory.FullName, "client_known_hosts")),
@@ -62,7 +63,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
         (await _service.EstablishConnection(new MultiKeyConnectionCredentials(address, Environment.UserName, keys), Token)).ShouldBeTrue();
 
         _service.IsConnected.ShouldBeTrue();
-        await _prompt.Received(1).ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>());
+        await _prompt.Received(1).ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>(), Arg.Any<IReadOnlyList<string>>());
     }
 
     [AvaloniaFact]
@@ -79,6 +80,35 @@ public sealed class ServerConnectionServiceTests : IDisposable
         await _service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(file, Token);
 
         (await File.ReadAllTextAsync(path, Token)).ShouldBe($"# keep\n{newKey.Line}\n");
+    }
+
+    [AvaloniaFact]
+    public async Task AuthorizedKeys_FileIsNotUtf8_KeepsTheOtherBytes()
+    {
+        await ConnectAsync();
+        var path = Path.Combine(RemoteSshDirectory, "authorized_keys");
+        await File.WriteAllBytesAsync(path, [.. "ssh-ed25519 AAAA M"u8, 0xFC, .. "ller\n"u8], Token);
+        var newKey = (await LoadKeyAsync(CreateKey("new"))).AuthorizedKey;
+
+        await AddRemoteKeyAsync(newKey);
+
+        (await File.ReadAllBytesAsync(path, Token))
+            .ShouldBe([.. "ssh-ed25519 AAAA M"u8, 0xFC, .. "ller\n"u8, .. Encoding.UTF8.GetBytes($"{newKey.Line}\n")]);
+    }
+
+    [AvaloniaFact]
+    public async Task WouldLockOut_OnlyWhenTheKeyOfTheConnectionIsRemoved()
+    {
+        await ConnectAsync();
+        var own = (await LoadKeyAsync(ClientKeyPath)).AuthorizedKey;
+        await File.WriteAllTextAsync(
+            Path.Combine(RemoteSshDirectory, "authorized_keys"), $"{own.Line}\nssh-ed25519 AAAA other\n", Token);
+        var file = await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);
+
+        file.AuthorizedKeys[1].MarkedForDeletion = true;
+        _service.ServerConnection.WouldLockOut(file).ShouldBeFalse();
+        file.AuthorizedKeys[0].MarkedForDeletion = true;
+        _service.ServerConnection.WouldLockOut(file).ShouldBeTrue();
     }
 
     [AvaloniaFact]
@@ -190,6 +220,59 @@ public sealed class ServerConnectionServiceTests : IDisposable
         (await File.ReadAllTextAsync(path, Token)).ShouldBe("# keep\nb ssh-ed25519 AAAA\n");
     }
 
+    /// <summary>A server that has several host keys must show the one that can be compared with <c>known_hosts</c>.</summary>
+    [AvaloniaFact]
+    public async Task EstablishConnection_OtherKeyTypeIsKnown_AsksServerForTheKnownKey()
+    {
+        var ecdsa = CreateKey("host_ecdsa", type: SshKeyType.ECDSA);
+        var address = await StartServerAsync(serverOptions: $"HostKey {ecdsa}");
+        await AddKnownHostAsync(address, ecdsa);
+
+        await ConnectAsync(address);
+
+        await _prompt.DidNotReceiveWithAnyArgs().ConfirmUnknownHostKeyAsync(null!, null!);
+    }
+
+    [AvaloniaFact]
+    public async Task EstablishConnection_ServerDoesNotHaveTheKnownKey_TellsTheKnownKeyType()
+    {
+        var address = await StartServerAsync();
+        await AddKnownHostAsync(address, CreateKey("host_ecdsa", type: SshKeyType.ECDSA));
+
+        await ConnectAsync(address);
+
+        await _prompt.Received(1).ConfirmUnknownHostKeyAsync(
+            Arg.Is<HostKeyInfo>(key => key.KeyType == "ssh-ed25519"),
+            Arg.Is<IReadOnlyList<string>>(types => types.Single() == "ecdsa-sha2-nistp256"));
+    }
+
+    [AvaloniaTheory]
+    [InlineData("KexAlgorithms diffie-hellman-group14-sha1", "diffie-hellman-group14-sha1")]
+    [InlineData("Ciphers aes256-cbc", "aes256-cbc")]
+    public async Task EstablishConnection_ServerOnlyHasOutdatedAlgorithm_FailsAndNamesIt(string serverOptions, string algorithm)
+    {
+        var address = await StartServerAsync(serverOptions: serverOptions);
+
+        (await Should.ThrowAsync<Exception>(() => ConnectAsync(address))).Message.ShouldContain(algorithm);
+    }
+
+    [AvaloniaFact]
+    public async Task IsConnected_ServerEndsTheConnection_BecomesFalse()
+    {
+        await ConnectAsync();
+        var disconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _service.PropertyChanged += (_, _) =>
+        {
+            if (!_service.IsConnected) disconnected.TrySetResult();
+        };
+
+        _server!.Kill(true);
+        await disconnected.Task.WaitAsync(TimeSpan.FromMinutes(1), Token);
+
+        _service.IsConnected.ShouldBeFalse();
+        _service.ServerConnection.ConnectionString.ShouldBeEmpty();
+    }
+
     [AvaloniaFact]
     public async Task EstablishConnection_WithOnlyLockedKeys_FailsWithExplanation()
     {
@@ -228,6 +311,13 @@ public sealed class ServerConnectionServiceTests : IDisposable
         await _service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(file, Token);
     }
 
+    private async Task AddKnownHostAsync(string address, string hostKeyPath)
+    {
+        var entry = string.Join(' ', (await File.ReadAllTextAsync($"{hostKeyPath}.pub", Token)).Split(' ')[..2]);
+        await File.WriteAllTextAsync(
+            Path.Combine(_directory.FullName, "client_known_hosts"), $"[127.0.0.1]:{address.Split(':')[1]} {entry}\n", Token);
+    }
+
     private async Task WithDirectoryAccessAsync(bool readOnly, Func<Task> action)
     {
 #pragma warning disable CA1416
@@ -251,10 +341,10 @@ public sealed class ServerConnectionServiceTests : IDisposable
             .ShouldBeTrue();
     }
 
-    private string CreateKey(string name, string? passphrase = null)
+    private string CreateKey(string name, string? passphrase = null, SshKeyType type = SshKeyType.ED25519)
     {
         var path = Path.Combine(_directory.FullName, name);
-        var info = new SshKeyGenerateInfo(SshKeyType.ED25519) { Comment = $"{name} key" };
+        var info = new SshKeyGenerateInfo(type) { Comment = $"{name} key" };
         if (passphrase is not null) info.Encryption = new SshKeyEncryptionAes256(passphrase);
         File.WriteAllText($"{path}.pub", SshKey.Generate(path, FileMode.CreateNew, info).ToOpenSshPublicFormat());
 #pragma warning disable CA1416
@@ -270,7 +360,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
         return key;
     }
 
-    private async Task<string> StartServerAsync(string sftpOptions = "")
+    private async Task<string> StartServerAsync(string sftpOptions = "", string serverOptions = "")
     {
         // In the CI a missing server must fail, otherwise nobody notices that these tests no longer run.
         Assert.SkipUnless(OperatingSystem.IsLinux() && (File.Exists(Sshd) || Environment.GetEnvironmentVariable("CI") is not null), "Needs sshd on Linux.");
@@ -295,6 +385,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
                  PidFile none
                  StrictModes no
                  UsePAM no
+                 {serverOptions}
                  Subsystem sftp internal-sftp -d {Path.Combine(_directory.FullName, "home")} {sftpOptions}
                  """, Token);
             _server?.Dispose();

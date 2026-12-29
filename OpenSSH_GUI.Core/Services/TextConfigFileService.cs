@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.Lib.Misc;
 
 namespace OpenSSH_GUI.Core.Services;
 
@@ -10,12 +11,16 @@ public sealed class TextConfigFileService(ILogger<TextConfigFileService> logger)
 
     /// <inheritdoc />
     public async Task<string> ReadAsync(string path, CancellationToken cancellationToken = default) =>
-        File.Exists(path) ? await File.ReadAllTextAsync(path, cancellationToken) : string.Empty;
+        (await ReadContentAsync(path, cancellationToken)).Text;
+
+    private static async Task<TextContent> ReadContentAsync(string path, CancellationToken cancellationToken) =>
+        TextContent.Read(File.Exists(path) ? await File.ReadAllBytesAsync(path, cancellationToken) : []);
 
     /// <inheritdoc />
     public async Task WriteAsync(string path, string content, string expectedContent, CancellationToken cancellationToken = default)
     {
-        if (await ReadAsync(path, cancellationToken) != expectedContent)
+        var current = await ReadContentAsync(path, cancellationToken);
+        if (current.Text != expectedContent)
             throw new IOException($"{path} was changed by another program.");
 
         // Replacing the link itself would detach configurations that are managed in a dotfiles repository.
@@ -33,7 +38,7 @@ public sealed class TextConfigFileService(ILogger<TextConfigFileService> logger)
 
         try
         {
-            await using (var writer = new StreamWriter(temporary, options))
+            await using (var writer = new StreamWriter(temporary, current.Encoding, options))
             {
                 await writer.WriteAsync(content.AsMemory(), cancellationToken);
             }

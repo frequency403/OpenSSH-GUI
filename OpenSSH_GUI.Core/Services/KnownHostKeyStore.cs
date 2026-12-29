@@ -36,43 +36,12 @@ public sealed class KnownHostKeyStore : IKnownHostKeyStore
     /// <inheritdoc />
     public HostKeyVerificationStatus Verify(HostKeyInfo hostKey)
     {
-        string[] lines;
-        lock (_fileLock)
-        {
-            if (!File.Exists(_knownHostsPath)) return HostKeyVerificationStatus.Unknown;
-            lines = File.ReadAllLines(_knownHostsPath);
-        }
-
         var hostName = hostKey.KnownHostsName;
         var trusted = false;
         var mismatch = false;
 
-        foreach (var rawLine in lines)
+        foreach (var (marker, storedKey) in ReadEntries(hostName))
         {
-            var line = rawLine.Trim();
-            if (line.Length == 0 || line[0] == '#') continue;
-
-            var fields = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            string? marker = null;
-            if (fields[0][0] == '@')
-            {
-                marker = fields[0];
-                fields = fields[1..];
-            }
-
-            if (fields.Length < 3) continue;
-            if (!HostPatternMatches(hostName, fields[0])) continue;
-
-            byte[] storedKey;
-            try
-            {
-                storedKey = Convert.FromBase64String(fields[2]);
-            }
-            catch (FormatException)
-            {
-                continue;
-            }
-
             var sameKey = CryptographicOperations.FixedTimeEquals(storedKey, hostKey.KeyBlob);
             switch (marker)
             {
@@ -98,6 +67,16 @@ public sealed class KnownHostKeyStore : IKnownHostKeyStore
 
         return HostKeyVerificationStatus.Unknown;
     }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> GetKeyTypes(string knownHostsName) =>
+    [
+        ..ReadEntries(knownHostsName)
+            .Where(entry => entry.Marker is null)
+            .Select(entry => HostKeyInfo.ReadKeyType(entry.Key))
+            .OfType<string>()
+            .Distinct()
+    ];
 
     /// <inheritdoc />
     public void Add(HostKeyInfo hostKey)
@@ -138,6 +117,46 @@ public sealed class KnownHostKeyStore : IKnownHostKeyStore
         _logger.LogInformation(
             "Added {keyType} host key {fingerprint} for {host} to {path}", hostKey.KeyType,
             hostKey.FingerprintSha256, hostKey.KnownHostsName, _knownHostsPath);
+    }
+
+    /// <summary>Returns the entries of the host. Lines that cannot be read are skipped.</summary>
+    private IEnumerable<(string? Marker, byte[] Key)> ReadEntries(string hostName)
+    {
+        string[] lines;
+        lock (_fileLock)
+        {
+            if (!File.Exists(_knownHostsPath)) yield break;
+            lines = File.ReadAllLines(_knownHostsPath);
+        }
+
+        foreach (var rawLine in lines)
+        {
+            var line = rawLine.Trim();
+            if (line.Length == 0 || line[0] == '#') continue;
+
+            var fields = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            string? marker = null;
+            if (fields[0][0] == '@')
+            {
+                marker = fields[0];
+                fields = fields[1..];
+            }
+
+            if (fields.Length < 3) continue;
+            if (!HostPatternMatches(hostName, fields[0])) continue;
+
+            byte[] key;
+            try
+            {
+                key = Convert.FromBase64String(fields[2]);
+            }
+            catch (FormatException)
+            {
+                continue;
+            }
+
+            yield return (marker, key);
+        }
     }
 
     private static bool HostPatternMatches(string hostName, string patterns)

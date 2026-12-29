@@ -29,6 +29,17 @@ public sealed class TextConfigFileServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task WriteAsync_FileIsNotUtf8_KeepsTheOtherBytes()
+    {
+        await File.WriteAllBytesAsync(ConfigPath, [.. "# M"u8, 0xFC, .. "ller\nold\n"u8], Token);
+        var content = await _service.ReadAsync(ConfigPath, Token);
+
+        await _service.WriteAsync(ConfigPath, content.Replace("old", "new"), content, Token);
+
+        (await File.ReadAllBytesAsync(ConfigPath, Token)).ShouldBe([.. "# M"u8, 0xFC, .. "ller\nnew\n"u8]);
+    }
+
+    [Fact]
     public async Task WriteAsync_WhenFileChangedMeanwhile_ThrowsAndKeepsFile()
     {
         await File.WriteAllTextAsync(ConfigPath, "changed", Token);
