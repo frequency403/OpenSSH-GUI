@@ -141,6 +141,45 @@ public sealed class SshKeyManagerFileTests : IDisposable
         (await File.ReadAllTextAsync(FilePath("id_target"), Token)).ShouldBe(content);
     }
 
+    [AvaloniaFact]
+    public async Task Rename_OverExistingKeyFailsHalfway_RestoresBothKeys()
+    {
+        await CreateAsync("id_target");
+        var key = await CreateAsync("id_old");
+        var files = new[] { "id_old", "id_old.pub", "id_target" };
+        var contents = files.Select(name => File.ReadAllText(FilePath(name))).ToArray();
+        // The private key can be moved, but a file cannot replace a directory.
+        File.Delete(FilePath("id_target.pub"));
+        Directory.CreateDirectory(FilePath("id_target.pub"));
+
+        (await _manager.RenameKeyAsync(key, "id_target", true, Token)).IsSuccess.ShouldBeFalse();
+
+        Files().ShouldBe(files);
+        files.Select(name => File.ReadAllText(FilePath(name))).ShouldBe(contents);
+    }
+
+    [AvaloniaFact]
+    public async Task Rename_FailsHalfway_LeavesNoCopy()
+    {
+        var key = await CreateAsync("id_old");
+        Directory.CreateDirectory(FilePath("id_new.pub"));
+
+        (await _manager.RenameKeyAsync(key, "id_new", token: Token)).IsSuccess.ShouldBeFalse();
+
+        Files().ShouldBe(["id_old", "id_old.pub"]);
+    }
+
+    [AvaloniaFact]
+    public async Task ChangeFormat_FailsHalfway_LeavesNoCopy()
+    {
+        var key = await CreateAsync("id_test", SshKeyFormat.PuTTYv3);
+        Directory.CreateDirectory(FilePath("id_test.pub"));
+
+        (await _manager.ChangeFormatOfKeyAsync(key, SshKeyFormat.OpenSSH, Token)).IsSuccess.ShouldBeFalse();
+
+        Files().ShouldBe(["id_test.ppk"]);
+    }
+
     [AvaloniaTheory]
     [InlineData("passphrase", new[] { "id_test" })]
     [InlineData("rename", new[] { "id_new" })]

@@ -252,6 +252,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         _backupService.BeginOperationLog();
         var errorsOccurred = false;
         BackedUpFile[] backupFiles = [];
+        var movedFiles = new List<string>();
         try
         {
             Processing = true;
@@ -279,13 +280,16 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
                 return KeyManagerOperationResult.Conflict(new Exception("Destination files already exist"));
             }
 
-            backupFiles = _backupService.BackupFiles(key.KeyFiles).ToArray();
+            backupFiles = _backupService
+                .BackupFiles([..key.KeyFiles, ..existingFiles.Select(file => new FileInfo(file))])
+                .ToArray();
 
             // Without this, the public key of the overwritten key would stay when this key has none.
             foreach (var existingFile in existingFiles) File.Delete(existingFile);
             foreach (var (source, target) in ownFiles.Zip(format.GetKeyFilePaths(newPath)).Where(pair => File.Exists(pair.First)))
             {
                 await Task.Run(() => File.Move(source, target, true), token);
+                movedFiles.Add(target);
                 Log(LogLevel.Debug, "Successfully renamed file {file} to {newFileName}", source, target);
             }
 
@@ -298,6 +302,8 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         {
             errorsOccurred = true;
             Log(LogLevel.Error, e, "Failed to change filename of {className}", nameof(SshKeyFile));
+            // The backup contains the moved files and the files that they replaced.
+            foreach (var movedFile in movedFiles) File.Delete(movedFile);
             _backupService.RestoreBackupFiles(backupFiles);
             return KeyManagerOperationResult.FromException(e);
         }
@@ -389,7 +395,10 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
             var exc = e;
             errorsOccured = true;
             Log(LogLevel.Error, e, "Error changing format of key – attempting rollback");
-            foreach (var writtenFile in writtenFiles)
+            // None of these files existed before. The writer can fail after the first file.
+            foreach (var writtenFile in newFormat.GetKeyFilePaths(filePath)
+                         .Except(ownFiles, Path.FileSystemComparer)
+                         .Where(File.Exists))
                 try
                 {
                     File.Delete(writtenFile);
