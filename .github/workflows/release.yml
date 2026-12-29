@@ -178,6 +178,22 @@ jobs:
         if: steps.pending.outputs.submission == ''
         run: msstore publish OpenSSH-GUI-x64.msix --appId $env:STORE_ID --replacePackages
 
+  chocolatey:
+    name: Chocolatey
+    needs: [ release-please, publish ]
+    runs-on: windows-latest
+    environment: { name: release, deployment: false }
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: chocolatey-package
+
+      - name: Push
+        env:
+          API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+        run: choco push (Get-Item openssh-gui.*.nupkg) --source https://push.chocolatey.org/ --api-key $env:API_KEY
+
   opendesktop:
     name: opendesktop
     needs: [ release-please, publish ]

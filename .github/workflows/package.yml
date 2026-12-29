@@ -288,6 +288,49 @@ jobs:
       - name: Install, upgrade and uninstall
         run: dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter-trait "Category=Package"
 
+  # Not part of the GitHub release, release.yml pushes it to the community repository.
+  chocolatey:
+    name: Chocolatey package
+    needs: installer
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: package-installer
+
+      # The community repository requires a LICENSE.txt. A nuspec file cannot rename files without extension.
+      - name: Add the license
+        run: Copy-Item LICENSE packaging/chocolatey/tools/LICENSE.txt
+
+      - name: Package
+        run: choco pack packaging/chocolatey/openssh-gui.nuspec
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: chocolatey-package
+          path: openssh-gui.*.nupkg
+          if-no-files-found: error
+
+      - name: Install
+        run: choco install openssh-gui --source . --yes --no-progress
+
+      - name: Look for the application
+        run: Get-Item "$env:ProgramFiles/OpenSSH-GUI/OpenSSH-GUI.exe"
+
+      - name: Uninstall
+        run: choco uninstall openssh-gui --yes
+
+      # The uninstaller continues in the background for a moment.
+      - name: Look for remaining files
+        run: |
+          Start-Sleep 10
+          if (Test-Path "$env:ProgramFiles/OpenSSH-GUI") { exit 1 }
+
   # Not part of the GitHub release, release.yml submits it to the Store.
   # The Microsoft Store signs the package, so the certificate here is only for the test.
   store:
