@@ -1,5 +1,21 @@
 # Changelog
 
+## [3.6.0](https://github.com/frequency403/OpenSSH-GUI/compare/v3.5.0...v3.6.0) (2026-12-29)
+
+
+### Features
+
+* add an error report to the error dialog ([7a5232e](https://github.com/frequency403/OpenSSH-GUI/commit/7a5232e49beccbe5b30e72e72b3e6703b5924c34))
+
+
+### Bug Fixes
+
+* find keys of other users in IdentityFile ~user paths ([2a43066](https://github.com/frequency403/OpenSSH-GUI/commit/2a43066f637251b638671981284a2f2db9c0719e))
+* keep authorized_keys on the server when saving is interrupted ([5a3f4d0](https://github.com/frequency403/OpenSSH-GUI/commit/5a3f4d0de09abdce220580156fe782b4388c3cef))
+* keep private keys when several key operations run at the same time ([a6e861e](https://github.com/frequency403/OpenSSH-GUI/commit/a6e861e789c09af4e7b875f2016fbacc0ac63e99))
+* open windows with a key list while the first key is locked ([4d2fc2d](https://github.com/frequency403/OpenSSH-GUI/commit/4d2fc2d84d23ab184ad0441e14bd4cb01f379425))
+* treat only files ending in .ppk as PuTTY keys ([c5a9eb6](https://github.com/frequency403/OpenSSH-GUI/commit/c5a9eb69d885cc70aeb9a7b9b83023130ea936e0))
+
 ## [3.5.0](https://github.com/frequency403/OpenSSH-GUI/compare/v3.4.2...v3.5.0) (2026-12-29)
 
 
