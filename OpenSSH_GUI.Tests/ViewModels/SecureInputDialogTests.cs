@@ -87,6 +87,36 @@ public sealed class SecureInputDialogTests
         (await ConfirmAsync(dialog, result)).ShouldBe("new");
     }
 
+    [AvaloniaTheory]
+    [InlineData(PhysicalKey.Delete, RawInputModifiers.Control)]
+    [InlineData(PhysicalKey.Delete, RawInputModifiers.Shift)]
+    [InlineData(PhysicalKey.Backspace, RawInputModifiers.Control)]
+    [InlineData(PhysicalKey.X, RawInputModifiers.Control)]
+    public async Task AnyDeletingShortcut_KeepsDisplayAndValueEqual(PhysicalKey key, RawInputModifiers modifiers)
+    {
+        var (dialog, input, result) = Show();
+        dialog.KeyTextInput("abcd");
+        input.CaretIndex = 2;
+
+        Press(dialog, key, modifiers);
+
+        var shown = input.Text!.Length;
+        (await ConfirmAsync(dialog, result)).Length.ShouldBe(shown);
+    }
+
+    [AvaloniaFact]
+    public async Task TextSetByOtherCode_IsNotShown()
+    {
+        var (dialog, input, result) = Show();
+        dialog.KeyTextInput("abc");
+
+        input.Text = "something else";
+        Dispatcher.UIThread.RunJobs();
+
+        input.Text.ShouldBe("●●●");
+        (await ConfirmAsync(dialog, result)).ShouldBe("abc");
+    }
+
     [AvaloniaFact]
     public async Task Selected_IsReplacedByTyping()
     {

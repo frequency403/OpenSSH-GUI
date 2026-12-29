@@ -117,6 +117,8 @@ public partial class SecureInputDialog : Window
         PART_Input.AddHandler(TextInputEvent, OnInputTextInput, RoutingStrategies.Tunnel);
         PART_Input.AddHandler(KeyDownEvent, OnInputKeyDown, RoutingStrategies.Tunnel);
         PART_Input.PastingFromClipboard += OnInputPasting;
+        // A change that none of the handlers above knows must not be shown, because it is not part of the passphrase.
+        PART_Input.TextChanged += (_, _) => ShowBullets(PART_Input.CaretIndex);
     }
 
     // -------------------------------------------------------------------------
@@ -162,7 +164,7 @@ public partial class SecureInputDialog : Window
                 Delete(-1);
                 break;
 
-            case Key.Delete when e.KeyModifiers is KeyModifiers.None:
+            case Key.Delete:
                 e.Handled = true;
                 Delete(1);
                 break;
@@ -220,10 +222,16 @@ public partial class SecureInputDialog : Window
             _segments.Insert(position++, _encoding.GetBytes(rune.ToString()));
         }
 
-        PART_Input.ClearSelection();
-        PART_Input.Text = new string('●', _segments.Count);
-        PART_Input.CaretIndex = position;
+        ShowBullets(position);
         HideError();
+    }
+
+    private void ShowBullets(int caretIndex)
+    {
+        var bullets = new string('●', _segments.Count);
+        if ((PART_Input.Text ?? string.Empty) != bullets) PART_Input.Text = bullets;
+        PART_Input.ClearSelection();
+        PART_Input.CaretIndex = Math.Min(caretIndex, _segments.Count);
     }
 
     // -------------------------------------------------------------------------

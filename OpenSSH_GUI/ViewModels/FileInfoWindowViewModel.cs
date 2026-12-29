@@ -168,6 +168,7 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
         var validatedInputResult = await _messageBoxProvider.ShowValidatedInputAsync(
             new ValidatedInputParams
             {
+                Title = StringsAndTexts.MainWindowViewModelChangeFilename,
                 Buttons = MessageBoxButtons.OkCancel,
                 Icon = MaterialIconKind.FileEditOutline,
                 InitialValue = Path.WithoutKeyExtension(keyFile.FileName ?? string.Empty),
