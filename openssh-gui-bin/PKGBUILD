@@ -1,5 +1,5 @@
 pkgname=openssh-gui-bin
-pkgver=3.4.0 # x-release-please-version
+pkgver=3.4.1 # x-release-please-version
 pkgrel=1
 pkgdesc="A GUI for OpenSSH configuration and management (Binary version)"
 arch=('x86_64')
