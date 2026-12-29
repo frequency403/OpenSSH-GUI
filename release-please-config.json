@@ -18,6 +18,10 @@
         },
         {
           "type": "generic",
+          "path": "packaging/Package.appxmanifest"
+        },
+        {
+          "type": "generic",
           "path": "openssh-gui-bin/PKGBUILD"
         },
         {
