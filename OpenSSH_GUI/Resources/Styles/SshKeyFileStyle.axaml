@@ -45,15 +45,16 @@
     </DataTemplate>
     <DataTemplate x:Key="SshKeyExportButtons" DataType="keys:SshKeyFile">
         <UniformGrid Rows="1" Columns="0" ColumnSpacing="10" HorizontalAlignment="Center">
-            <Button Name="InstallKeyButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowSetUpOnServer}" Padding="5" Background="{DynamicResource VerifiedBrush}"
+            <Button Name="UploadKeyButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowUploadKey}" Padding="5" Background="{DynamicResource VerifiedBrush}"
                     HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}"
-                    Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).OpenInstallKeyWindowCommand}"
+                    IsVisible="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ServerConnectionService.IsConnected}"
+                    Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).UploadPublicKeyCommand}"
                     CommandParameter="{Binding .}">
                 <ToolTip.Tip>
-                    <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowSetUpOnServer}" />
+                    <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowUploadKey}" />
                 </ToolTip.Tip>
                 <StackPanel>
-                    <avalonia:MaterialIcon Kind="ServerPlus" />
+                    <avalonia:MaterialIcon Kind="CloudUploadOutline" />
                 </StackPanel>
             </Button>
             <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}" Padding="5" Background="{DynamicResource RevokedBrush}"

@@ -562,37 +562,28 @@ eval "$(ssh-agent)"</value>
     <data name="ConnectToServerStatusBase" xml:space="preserve">
         <value>Status: {0}</value>
     </data>
-    <data name="InstallKeyWindowTitle" xml:space="preserve">
-        <value>{0} auf einem Server einrichten</value>
+    <data name="MainWindowUploadKey" xml:space="preserve">
+        <value>Öffentlichen Schlüssel auf den verbundenen Server hochladen</value>
     </data>
-    <data name="InstallKeyWindowUseKeys" xml:space="preserve">
-        <value>Mit meinen entsperrten Schlüsseln statt mit Passwort anmelden</value>
+    <data name="MainWindowUploadKeyTitle" xml:space="preserve">
+        <value>Schlüssel hochladen</value>
     </data>
-    <data name="InstallKeyWindowInstall" xml:space="preserve">
-        <value>Öffentlichen Schlüssel in die Datei authorized_keys des Servers eintragen und die Anmeldung damit testen. Geben Sie eine Anmeldung ein, die bereits funktioniert.</value>
+    <data name="MainWindowUploadKeyQuestion" xml:space="preserve">
+        <value>Sind Sie sicher? Der öffentliche Schlüssel von {0} wird in die Datei authorized_keys von {1} eingetragen. Danach kann sich dieser Schlüssel dort anmelden.</value>
     </data>
-    <data name="InstallKeyWindowAdded" xml:space="preserve">
+    <data name="MainWindowUploadKeyAdded" xml:space="preserve">
         <value>Der Schlüssel wurde auf dem Server eingetragen.</value>
     </data>
-    <data name="InstallKeyWindowAlreadyAdded" xml:space="preserve">
+    <data name="MainWindowUploadKeyAlreadyAdded" xml:space="preserve">
         <value>Der Schlüssel war auf dem Server bereits eingetragen.</value>
     </data>
-    <data name="InstallKeyWindowLoginSucceeded" xml:space="preserve">
+    <data name="MainWindowUploadKeyLoginSucceeded" xml:space="preserve">
         <value>Die Anmeldung damit funktioniert.</value>
     </data>
-    <data name="InstallKeyWindowLoginFailed" xml:space="preserve">
+    <data name="MainWindowUploadKeyLoginFailed" xml:space="preserve">
         <value>Die Anmeldung damit ist fehlgeschlagen. Möglicherweise erlaubt der Server keine Schlüssel oder liest sie aus einer anderen Datei.</value>
     </data>
-    <data name="InstallKeyWindowLoginFailedWindows" xml:space="preserve">
+    <data name="MainWindowUploadKeyLoginFailedWindows" xml:space="preserve">
         <value>Die Anmeldung damit ist fehlgeschlagen. Auf Windows-Servern gehören die Schlüssel von Administratoren in C:\ProgramData\ssh\administrators_authorized_keys.</value>
-    </data>
-    <data name="InstallKeyWindowSaveHost" xml:space="preserve">
-        <value>Server in ~/.ssh/config speichern, damit ssh ihn unter diesem Namen findet</value>
-    </data>
-    <data name="InstallKeyWindowHostSaved" xml:space="preserve">
-        <value>Gespeichert. Verbinden können Sie sich jetzt mit: ssh {0}</value>
-    </data>
-    <data name="MainWindowSetUpOnServer" xml:space="preserve">
-        <value>Öffentlichen Schlüssel auf einem Server einrichten, um sich damit anzumelden</value>
     </data>
 </root>

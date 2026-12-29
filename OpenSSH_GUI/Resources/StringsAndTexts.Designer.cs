@@ -1125,71 +1125,52 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string InstallKeyWindowTitle {
+        public static string MainWindowUploadKey {
             get {
-                return ResourceManager.GetString("InstallKeyWindowTitle", resourceCulture);
+                return ResourceManager.GetString("MainWindowUploadKey", resourceCulture);
             }
         }
         
-        public static string InstallKeyWindowUseKeys {
+        public static string MainWindowUploadKeyTitle {
             get {
-                return ResourceManager.GetString("InstallKeyWindowUseKeys", resourceCulture);
+                return ResourceManager.GetString("MainWindowUploadKeyTitle", resourceCulture);
             }
         }
         
-        public static string InstallKeyWindowInstall {
+        public static string MainWindowUploadKeyQuestion {
             get {
-                return ResourceManager.GetString("InstallKeyWindowInstall", resourceCulture);
+                return ResourceManager.GetString("MainWindowUploadKeyQuestion", resourceCulture);
             }
         }
         
-        public static string InstallKeyWindowAdded {
+        public static string MainWindowUploadKeyAdded {
             get {
-                return ResourceManager.GetString("InstallKeyWindowAdded", resourceCulture);
+                return ResourceManager.GetString("MainWindowUploadKeyAdded", resourceCulture);
             }
         }
         
-        public static string InstallKeyWindowAlreadyAdded {
+        public static string MainWindowUploadKeyAlreadyAdded {
             get {
-                return ResourceManager.GetString("InstallKeyWindowAlreadyAdded", resourceCulture);
+                return ResourceManager.GetString("MainWindowUploadKeyAlreadyAdded", resourceCulture);
             }
         }
         
-        public static string InstallKeyWindowLoginSucceeded {
+        public static string MainWindowUploadKeyLoginSucceeded {
             get {
-                return ResourceManager.GetString("InstallKeyWindowLoginSucceeded", resourceCulture);
+                return ResourceManager.GetString("MainWindowUploadKeyLoginSucceeded", resourceCulture);
             }
         }
         
-        public static string InstallKeyWindowLoginFailed {
+        public static string MainWindowUploadKeyLoginFailed {
             get {
-                return ResourceManager.GetString("InstallKeyWindowLoginFailed", resourceCulture);
+                return ResourceManager.GetString("MainWindowUploadKeyLoginFailed", resourceCulture);
             }
         }
         
-        public static string InstallKeyWindowLoginFailedWindows {
+        public static string MainWindowUploadKeyLoginFailedWindows {
             get {
-                return ResourceManager.GetString("InstallKeyWindowLoginFailedWindows", resourceCulture);
+                return ResourceManager.GetString("MainWindowUploadKeyLoginFailedWindows", resourceCulture);
             }
         }
-        
-        public static string InstallKeyWindowSaveHost {
-            get {
-                return ResourceManager.GetString("InstallKeyWindowSaveHost", resourceCulture);
-            }
-        }
-        
-        public static string InstallKeyWindowHostSaved {
-            get {
-                return ResourceManager.GetString("InstallKeyWindowHostSaved", resourceCulture);
-            }
-        }
-        
-        public static string MainWindowSetUpOnServer {
-            get {
-                return ResourceManager.GetString("MainWindowSetUpOnServer", resourceCulture);
-            }
-        }
-        
     }
 }

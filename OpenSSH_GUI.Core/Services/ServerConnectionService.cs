@@ -85,7 +85,23 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         {
             DisposeCurrentConnection();
             ServerConnection = ServerConnection.Empty;
-            (ServerConnection, var usable) = await OpenConnectionAsync(connectionCredentials, token);
+            var (connection, usable, rejectedKey) = await TryConnectAsync(connectionCredentials, token);
+            if (connection is not null)
+            {
+                ServerConnection = connection;
+                return usable;
+            }
+
+            if (rejectedKey!.Status is not HostKeyVerificationStatus.Unknown)
+                throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
+
+            // Trust on first use: the user has to confirm the fingerprint before the key is stored.
+            if (!await _hostKeyTrustPrompt.ConfirmUnknownHostKeyAsync(rejectedKey.HostKey, GetKnownKeyTypes(connectionCredentials)))
+                throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
+
+            _knownHostKeyStore.Add(rejectedKey.HostKey);
+            (connection, usable, rejectedKey) = await TryConnectAsync(connectionCredentials, token);
+            ServerConnection = connection ?? throw new HostKeyVerificationException(rejectedKey!.HostKey, rejectedKey.Status);
             return usable;
         }
         catch (Exception e)
@@ -96,29 +112,21 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     }
 
     /// <summary>
-    ///     Adds the public key to the <c>authorized_keys</c> file of the server and then logs in with the key to test it.
-    ///     It uses connections of its own, <see cref="ServerConnection" /> stays as it is.
+    ///     Adds the public key to the <c>authorized_keys</c> file of the connected server and then logs in with the key to
+    ///     test it. The test uses a connection of its own, <see cref="ServerConnection" /> stays as it is.
     /// </summary>
-    /// <param name="connectionCredentials">A login that already works, for example with a password.</param>
-    /// <param name="key">The key to set up. It must be unlocked for the test.</param>
+    /// <param name="key">The unlocked key.</param>
     /// <param name="token">A token to cancel the operation.</param>
-    /// <exception cref="HostKeyVerificationException">The host key is not trusted.</exception>
-    /// <exception cref="NotSupportedException">The operating system of the server is unknown.</exception>
-    public async ValueTask<KeyInstallation> InstallPublicKeyAsync(ConnectionCredentials connectionCredentials, SshKeyFile key,
-        CancellationToken token = default)
+    /// <exception cref="InvalidOperationException">There is no connection to a server.</exception>
+    public async ValueTask<KeyInstallation> InstallPublicKeyAsync(SshKeyFile key, CancellationToken token = default)
     {
+        var server = ServerConnection;
         try
         {
-            var publicKey = key.AuthorizedKey;
-            var (connection, usable) = await OpenConnectionAsync(connectionCredentials, token);
-            using (connection)
-            {
-                if (!usable) throw new NotSupportedException("The operating system of the server is unknown.");
-                var authorizedKeys = await connection.GetAuthorizedKeysFromServerAsync(token);
-                var added = authorizedKeys.Add(publicKey);
-                await connection.WriteAuthorizedKeysChangesToServerAsync(authorizedKeys, token);
-                return new KeyInstallation(added, connection.ServerOs, await TestLoginAsync(connectionCredentials, key, token));
-            }
+            var authorizedKeys = await server.GetAuthorizedKeysFromServerAsync(token);
+            var added = authorizedKeys.Add(key.AuthorizedKey);
+            await server.WriteAuthorizedKeysChangesToServerAsync(authorizedKeys, token);
+            return new KeyInstallation(added, server.ServerOs, await TestLoginAsync(server.ConnectionCredentials, key, token));
         }
         catch (Exception e)
         {
@@ -132,8 +140,8 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         try
         {
             var credentials = new KeyConnectionCredentials($"[{server.Hostname}]:{server.Port}", server.Username, key);
-            (await OpenConnectionAsync(credentials, token)).Connection.Dispose();
-            return true;
+            using var connection = (await TryConnectAsync(credentials, token)).Connection;
+            return connection is not null;
         }
         catch (Exception e) when (!token.IsCancellationRequested)
         {
@@ -142,34 +150,12 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         }
     }
 
-    /// <summary>Connects and asks the user to confirm an unknown host key.</summary>
-    /// <returns>The open connection, and whether the operating system of the server is supported.</returns>
-    private async ValueTask<(ServerConnection Connection, bool Usable)> OpenConnectionAsync(ConnectionCredentials connectionCredentials,
-        CancellationToken token)
-    {
-        var (connection, usable, rejectedKey) = await TryConnectAsync(connectionCredentials, token);
-        if (connection is not null) return (connection, usable);
-
-        if (rejectedKey!.Status is not HostKeyVerificationStatus.Unknown)
-            throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
-
-        // Trust on first use: the user has to confirm the fingerprint before the key is stored.
-        if (!await _hostKeyTrustPrompt.ConfirmUnknownHostKeyAsync(rejectedKey.HostKey, GetKnownKeyTypes(connectionCredentials)))
-            throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
-
-        _knownHostKeyStore.Add(rejectedKey.HostKey);
-        (connection, usable, rejectedKey) = await TryConnectAsync(connectionCredentials, token);
-        return connection is not null
-            ? (connection, usable)
-            : throw new HostKeyVerificationException(rejectedKey!.HostKey, rejectedKey.Status);
-    }
-
     /// <summary>
     ///     Connects with host key verification against <c>known_hosts</c>.
     /// </summary>
     /// <returns>
-    ///     The open connection, or the rejected host key if the connection was aborted
-    ///     because the host key could not be verified.
+    ///     The open connection and whether the operating system of the server is supported, or the rejected host key if the
+    ///     connection was aborted because the host key could not be verified.
     /// </returns>
     private async ValueTask<(ServerConnection? Connection, bool Usable, RejectedHostKey? RejectedKey)> TryConnectAsync(
         ConnectionCredentials connectionCredentials, CancellationToken token)

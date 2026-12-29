@@ -57,47 +57,22 @@ public sealed class ServerConnectionServiceTests : IDisposable
         await _prompt.Received(1).ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>(), Arg.Any<IReadOnlyList<string>>());
     }
 
-    [AvaloniaFact]
-    public async Task InstallPublicKey_AddsTheKeyOnceAndTestsTheLogin()
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task InstallPublicKey_AddsTheKeyOnceAndTestsTheLogin(bool serverReadsTheFile)
     {
-        var address = await StartServerAsync(useHomeDirectory: true);
+        await ConnectAsync(await StartServerAsync(useHomeDirectory: serverReadsTheFile));
         var path = Path.Combine(RemoteSshDirectory, "authorized_keys");
         await File.WriteAllTextAsync(path, "# keep\n", Token);
         var key = await LoadKeyAsync(CreateKey("new"));
-        var login = new KeyConnectionCredentials(address, Environment.UserName, await LoadKeyAsync(ClientKeyPath));
 
-        (await _service.InstallPublicKeyAsync(login, key, Token)).ShouldBe(new KeyInstallation(true, PlatformID.Unix, true));
-        (await _service.InstallPublicKeyAsync(login, key, Token)).ShouldBe(new KeyInstallation(false, PlatformID.Unix, true));
+        (await _service.InstallPublicKeyAsync(key, Token)).ShouldBe(new KeyInstallation(true, PlatformID.Unix, serverReadsTheFile));
+        (await _service.InstallPublicKeyAsync(key, Token)).ShouldBe(new KeyInstallation(false, PlatformID.Unix, serverReadsTheFile));
 
         var publicKey = (await File.ReadAllTextAsync(Path.Combine(_directory.FullName, "new.pub"), Token)).Trim();
         (await File.ReadAllTextAsync(path, Token)).ShouldBe($"# keep\n{publicKey}\n");
-        _service.IsConnected.ShouldBeFalse();
-    }
-
-    [AvaloniaFact]
-    public async Task InstallPublicKey_ServerReadsAnotherFile_ReportsTheFailedLoginAndKeepsTheConnection()
-    {
-        var address = await StartServerAsync();
-        await ConnectAsync(address);
-        var login = new KeyConnectionCredentials(address, Environment.UserName, await LoadKeyAsync(ClientKeyPath));
-
-        var result = await _service.InstallPublicKeyAsync(login, await LoadKeyAsync(CreateKey("new")), Token);
-
-        result.ShouldBe(new KeyInstallation(true, PlatformID.Unix, false));
         _service.IsConnected.ShouldBeTrue();
-        (await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token)).AuthorizedKeys.ShouldHaveSingleItem().Comment.ShouldBe("new key");
-    }
-
-    [AvaloniaFact]
-    public async Task InstallPublicKey_HostKeyIsNotConfirmed_ChangesNothing()
-    {
-        _prompt.ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>(), Arg.Any<IReadOnlyList<string>>()).Returns(false);
-        var login = new KeyConnectionCredentials(await StartServerAsync(), Environment.UserName, await LoadKeyAsync(ClientKeyPath));
-        var key = await LoadKeyAsync(CreateKey("new"));
-
-        await Should.ThrowAsync<HostKeyVerificationException>(async () => await _service.InstallPublicKeyAsync(login, key, Token));
-
-        Directory.GetFiles(RemoteSshDirectory).ShouldBeEmpty();
     }
 
     [AvaloniaFact]

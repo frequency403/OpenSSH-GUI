@@ -206,7 +206,6 @@ public sealed class KeyFileEditorsUiTests : IDisposable
 
         window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text)
             .Intersect(["id_locked", key.Fingerprint]).Count().ShouldBe(2);
-        IsEnabled(StringsAndTexts.MainWindowSetUpOnServer).ShouldBeFalse();
         IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText).ShouldBeFalse();
         IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText).ShouldBeFalse();
         window.Close();
@@ -277,7 +276,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
     }
 
     /// <summary>Controls that belong to the template of another control are covered by the name of that control.</summary>
-    internal static string[] ControlsWithoutName(Window window)
+    private static string[] ControlsWithoutName(Window window)
     {
         var controls = window.GetVisualDescendants().OfType<Control>()
             .Where(control => control is Button or TextBox or ComboBox or NumericUpDown && control.TemplatedParent is null)

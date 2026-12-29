@@ -88,18 +88,6 @@ public static class SshConfigFilesExtension
     }
 
     /// <summary>
-    ///     Gets a path in the notation for ssh_config: relative to the home directory if it is in the SSH directory, and with
-    ///     slashes on every system.
-    /// </summary>
-    public static string GetConfigPath(string path)
-    {
-        var relative = Path.GetRelativePath(GetBaseSshPath(), path);
-        var isInSshDirectory = !Path.IsPathRooted(relative) && !relative.StartsWith("..", StringComparison.Ordinal);
-        var result = isInSshDirectory ? $"~/.ssh/{relative}" : path;
-        return OperatingSystem.IsWindows() ? result.Replace('\\', '/') : result;
-    }
-
-    /// <summary>
     ///     Retrieves the file path corresponding to the specified <see cref="SshConfigFiles" /> enum value.
     /// </summary>
     /// <param name="files">The <see cref="SshConfigFiles" /> enum value representing the SSH config file.</param>

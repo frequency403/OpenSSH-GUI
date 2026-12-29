@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Material.Icons;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -13,7 +14,10 @@ using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
 using OpenSSH_GUI.Core.Lib.HostKeys;
 using OpenSSH_GUI.Core.Lib.Keys;
+using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.Services;
+using OpenSSH_GUI.Dialogs.Enums;
+using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.SshConfig.Extensions;
 using OpenSSH_GUI.Tests.Core.Services;
@@ -26,25 +30,31 @@ using Xunit;
 
 namespace OpenSSH_GUI.Tests.ViewModels;
 
-/// <summary>Sets up a key on an <c>sshd</c> process and saves the server in the SSH config.</summary>
+/// <summary>Uploads a key from the main window to an <c>sshd</c> process.</summary>
 [Collection(HomeDirectoryCollection.Name)]
 [Trait("Category", "UI")]
-public sealed class InstallKeyWindowUiTests : IDisposable
+public sealed class UploadKeyUiTests : IDisposable
 {
     private static readonly string HomeVariable = OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME";
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("osg-");
     private readonly string? _originalHome = Environment.GetEnvironmentVariable(HomeVariable);
     private readonly ServiceProvider _services;
+    private readonly List<string> _messages = [];
+    private MessageBoxResult _answer;
     private SshTestServer? _server;
 
-    public InstallKeyWindowUiTests()
+    public UploadKeyUiTests()
     {
         Environment.SetEnvironmentVariable(HomeVariable, LocalPath());
         Directory.CreateDirectory(LocalPath(".ssh"));
         Directory.CreateDirectory(RemotePath(".ssh"));
         var prompt = Substitute.For<IHostKeyTrustPrompt>();
         prompt.ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>(), Arg.Any<IReadOnlyList<string>>()).Returns(true);
+        var messageBoxes = Substitute.For<IMessageBoxProvider>();
+        messageBoxes.ShowMessageBoxAsync(Arg.Any<string>(), Arg.Do<string>(_messages.Add), Arg.Any<MessageBoxButtons>(), Arg.Any<MaterialIconKind>())
+            .Returns(_ => _answer);
         var services = new ServiceCollection();
+        services.AddSingleton(messageBoxes);
         services.AddLogging();
         services.AddSingleton(Application.Current!);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddSshConfig(LocalPath(".ssh", "config"), true, false).Build());
@@ -57,10 +67,9 @@ public sealed class InstallKeyWindowUiTests : IDisposable
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
         services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();
-        services.AddSingleton<ITextConfigFileService, TextConfigFileService>();
         services.AddSingleton<SshKeyManager>();
         services.AddTransient<SshKeyFile>();
-        services.RegisterViewWithViewModel<InstallKeyWindow, InstallKeyWindowViewModel>();
+        services.RegisterViewWithViewModel<MainWindow, MainWindowViewModel>();
         _services = services.BuildServiceProvider();
     }
 
@@ -75,50 +84,39 @@ public sealed class InstallKeyWindowUiTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Enter_SetsUpTheKeyAndThenSavesTheServer()
+    public async Task UploadButton_UploadsTheKeyToTheConnectedServerAfterTheConfirmation()
     {
         SshTestServer.SkipIfMissing();
         await CreateKeyAsync(Path.Combine(_directory.FullName, "host"));
-        await CreateKeyAsync(LocalPath(".ssh", "id_login"));
-        var key = await CreateKeyAsync(LocalPath(".ssh", "id_new"));
+        var login = await CreateKeyAsync(LocalPath(".ssh", "id_login"));
         _server = await SshTestServer.StartAsync(
-            _directory, Path.Combine(_directory.FullName, "host"), $"{LocalPath(".ssh", "id_login")}.pub {RemotePath(".ssh", "authorized_keys")}");
-        var window = await ShowAsync(key);
-        window.ViewModel!.HostName = _server.Address;
-        window.ViewModel.UseKeys = true;
+            _directory, Path.Combine(_directory.FullName, "host"), $"{login.AbsoluteFilePath}.pub {RemotePath(".ssh", "authorized_keys")}");
+        var window = await _services.ResolveViewAsync<MainWindow, MainWindowViewModel>(token: Token);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var button = window.GetVisualDescendants().OfType<Button>()
+            .Single(button => button.Name == "UploadKeyButton" && ReferenceEquals(button.DataContext, login));
+        button.IsEffectivelyVisible.ShouldBeFalse();
 
-        await PressEnterAsync(window, () => window.ViewModel.CanSaveHost || window.ViewModel.ErrorText.Length > 0);
+        var service = _services.GetRequiredService<ServerConnectionService>();
+        (await service.EstablishConnection(new KeyConnectionCredentials(_server.Address, Environment.UserName, login), Token)).ShouldBeTrue();
+        await WaitAsync(() => button.IsEffectivelyVisible);
 
-        window.ViewModel.ErrorText.ShouldBeEmpty();
-        window.ViewModel.ResultText.ShouldBe($"{StringsAndTexts.InstallKeyWindowAdded} {StringsAndTexts.InstallKeyWindowLoginSucceeded}");
-        var publicKey = (await File.ReadAllTextAsync($"{LocalPath(".ssh", "id_new")}.pub", Token)).Trim();
+        _answer = MessageBoxResult.No;
+        await PressAsync(window, button, 1);
+        _messages.ShouldBe([string.Format(StringsAndTexts.MainWindowUploadKeyQuestion, "id_login", $"{Environment.UserName}@127.0.0.1")]);
+        File.Exists(RemotePath(".ssh", "authorized_keys")).ShouldBeFalse();
+
+        _answer = MessageBoxResult.Yes;
+        await PressAsync(window, button, 3);
+        _messages[^1].ShouldBe($"{StringsAndTexts.MainWindowUploadKeyAdded} {StringsAndTexts.MainWindowUploadKeyLoginSucceeded}");
+        var publicKey = (await File.ReadAllTextAsync($"{login.AbsoluteFilePath}.pub", Token)).Trim();
         (await File.ReadAllTextAsync(RemotePath(".ssh", "authorized_keys"), Token)).ShouldBe($"{publicKey}\n");
 
-        window.ViewModel.Alias = "web";
-        await PressEnterAsync(window, () => !window.ViewModel.CanSaveHost || window.ViewModel.ErrorText.Length > 0);
-
-        window.ViewModel.ErrorText.ShouldBeEmpty();
-        (await File.ReadAllTextAsync(LocalPath(".ssh", "config"), Token)).ShouldBe(
-            $"Host web\n    HostName 127.0.0.1\n    User {Environment.UserName}\n    Port {_server.Address.Split(':')[1]}\n    IdentityFile ~/.ssh/id_new\n");
+        await service.CloseConnection(token: Token);
+        await WaitAsync(() => !button.IsEffectivelyVisible);
         window.Close();
     }
-
-    [AvaloniaFact]
-    public async Task Enter_WithoutPassword_ShowsWhatIsMissing()
-    {
-        var window = await ShowAsync(await CreateKeyAsync(LocalPath(".ssh", "id_new")));
-        window.ViewModel!.HostName = "example.com";
-
-        await PressEnterAsync(window, () => window.ViewModel.ErrorText.Length > 0);
-
-        window.ViewModel.ErrorText.ShouldBe(StringsAndTexts.ConnectToServerValidationError);
-        window.ViewModel.CanSaveHost.ShouldBeFalse();
-        window.Close();
-    }
-
-    [AvaloniaFact]
-    public async Task ButtonsAndFields_HaveANameForScreenReaders() =>
-        KeyFileEditorsUiTests.ControlsWithoutName(await ShowAsync(await CreateKeyAsync(LocalPath(".ssh", "id_new")))).ShouldBeEmpty();
 
     private string LocalPath(params string[] parts) => Path.Combine([_directory.FullName, "local", ..parts]);
     private string RemotePath(params string[] parts) => Path.Combine([_directory.FullName, "home", ..parts]);
@@ -131,22 +129,22 @@ public sealed class InstallKeyWindowUiTests : IDisposable
         return manager.SshKeys.Single(key => key.AbsoluteFilePath == path);
     }
 
-    private async Task<InstallKeyWindow> ShowAsync(SshKeyFile key)
+    private async Task PressAsync(MainWindow window, Button button, int expectedMessages)
     {
-        var window = await _services.ResolveViewAsync<InstallKeyWindow, InstallKeyWindowViewModel, SshKeyFile>(key, token: Token);
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
-        return window;
+        await WaitAsync(() => button.IsEffectivelyEnabled);
+        button.Focus(NavigationMethod.Tab).ShouldBeTrue();
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        await WaitAsync(() => _messages.Count >= expectedMessages);
     }
 
-    private static async Task PressEnterAsync(InstallKeyWindow window, Func<bool> isDone)
+    private static async Task WaitAsync(Func<bool> condition)
     {
-        window.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "HostNameTextBox").Focus();
-        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-        for (var i = 0; i < 1200 && !isDone(); i++)
+        for (var i = 0; i < 1200 && !condition(); i++)
         {
             await Task.Delay(25, Token);
             Dispatcher.UIThread.RunJobs();
         }
+
+        condition().ShouldBeTrue();
     }
 }
