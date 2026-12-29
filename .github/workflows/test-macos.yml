@@ -21,6 +21,7 @@ on:
       - 'OpenSSH_GUI.Core/Extensions/PlatformIdExtensions.cs'
       - 'OpenSSH_GUI.Core/Extensions/SshConfigFilesExtension.cs'
       - 'OpenSSH_GUI.Core/Lib/Misc/DirectoryCrawler.cs'
+      - 'OpenSSH_GUI.Core/Lib/Misc/UserHomeDirectory.cs'
       - 'OpenSSH_GUI.Core/Services/SshAgentService.cs'
       - 'OpenSSH_GUI.Core/Services/Hosted/**'
       - 'OpenSSH_GUI.Core/Services/KeyFileBackupService.cs'
