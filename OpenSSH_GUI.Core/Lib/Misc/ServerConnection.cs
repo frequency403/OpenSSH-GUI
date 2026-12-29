@@ -46,10 +46,12 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     private PlatformID _serverOs = PlatformID.Other;
 
     private ServerConnection(ConnectionCredentials? credentials = null,
-        Func<HostKeyInfo, bool>? hostKeyValidator = null)
+        Func<HostKeyInfo, bool>? hostKeyValidator = null, IEnumerable<string>? knownKeyTypes = null)
     {
         ConnectionCredentials = credentials ?? ConnectionCredentials.Empty;
         var connectionInfo = ConnectionCredentials.GetConnectionInfo();
+        SshAlgorithms.RemoveOutdated(connectionInfo);
+        SshAlgorithms.PreferKnownKeyTypes(connectionInfo, knownKeyTypes ?? []);
         ClientConnection = new SshClient(connectionInfo)
         {
             KeepAliveInterval = KeepAliveInterval
@@ -118,9 +120,10 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     ///     Decides whether the host key presented by the server is trusted. The connection is aborted
     ///     during the key exchange when it returns <c>false</c>.
     /// </param>
+    /// <param name="knownKeyTypes">The key types that <c>known_hosts</c> contains for the server. They are requested first.</param>
     public static ServerConnection WithCredentials(ConnectionCredentials credentials,
-        Func<HostKeyInfo, bool> hostKeyValidator) =>
-        new(credentials, hostKeyValidator);
+        Func<HostKeyInfo, bool> hostKeyValidator, IEnumerable<string>? knownKeyTypes = null) =>
+        new(credentials, hostKeyValidator, knownKeyTypes);
 
     public async ValueTask<bool> ConnectToServerAsync(CancellationToken token = default)
     {

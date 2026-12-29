@@ -147,14 +147,15 @@ Changes here need tests and careful review.
 
 1. **Host key verification (TOFU):** `Lib/Misc/ServerConnection.cs`, `Services/ServerConnectionService.cs`, `Services/KnownHostKeyStore.cs`, `Lib/HostKeys/`.
    - `ServerConnection` defaults to rejecting every key (validator fallback `_ => false`). **Both** `SshClient` and `SftpClient` must use the validator; both must connect in `ConnectToServerAsync`.
-   - The only public factory is `WithCredentials(credentials, hostKeyValidator)`, with a required validator. Do not add a public constructor or overload without one. `ServerConnection.Empty` is a shared sentinel and must never be disposed (`DisposeCurrentConnection` skips it).
+   - The only public factory is `WithCredentials(credentials, hostKeyValidator, knownKeyTypes)`, with a required validator. Do not add a public constructor or overload without one. `ServerConnection.Empty` is a shared sentinel and must never be disposed (`DisposeCurrentConnection` skips it).
    - Only `HostKeyVerificationStatus.Trusted` may accept a key. `Mismatch` and `Revoked` throw `HostKeyVerificationException`: no prompt, no override, no auto-add.
    - Only `Unknown` goes to `IHostKeyTrustPrompt`. `IKnownHostKeyStore.Add` runs only after explicit user confirmation, then the connection is verified again.
-   - `Verify` classification: `Mismatch` only for an entry with the same key type and a different blob; a known host presenting a different key type is `Unknown` (TOFU prompt). `@revoked` is matched by exact blob. `@cert-authority` lines are ignored; invalid base64 lines are skipped. Hashed hosts use `|1|salt|hash` (HMAC-SHA1).
+   - `Verify` classification: `Mismatch` only for an entry with the same key type and a different blob; a known host presenting a different key type is `Unknown` (TOFU prompt). So that this stays the exception, `SshAlgorithms.PreferKnownKeyTypes` asks the server for the known key types first, and the prompt names the known types when the server presents another one. `@revoked` is matched by exact blob. `@cert-authority` lines are ignored; invalid base64 lines are skipped. Hashed hosts use `|1|salt|hash` (HMAC-SHA1).
    - Keep the `CryptographicOperations.FixedTimeEquals` comparisons for key blobs and hashed hosts.
+   - `SshAlgorithms.RemoveOutdated` removes the algorithms that the OpenSSH client no longer offers (SHA-1 key exchange, CBC ciphers, `ssh-rsa` signatures of host keys). Servers that only have these cannot be reached, and the error message names the algorithm.
    - Keep `HostKeyInfo.GetKnownHostsName` canonicalization (lowercase host, `[host]:port` when port ≠ 22), matching OpenSSH.
 2. **Local file permissions** (`Services/KeyFileWriterService.cs`, `KnownHostKeyStore`, `KnownHostsFile`, `Services/Hosted/FileSystemAnalyzer.cs`, `SshConfigFilesExtension.ValidateDirectories`):
-   - Private keys: `FileMode.CreateNew` (or `Create` only when overwrite is explicit), `FileShare.None`, `0600` on Unix applied on **both** create and overwrite.
+   - Private keys: written completely to a temporary file (`FileMode.CreateNew`, `FileShare.None`, `0600` on Unix) next to the target, which then replaces the target. An existing file is only replaced when overwrite is explicit, and never truncated.
    - Never write key material with `File.WriteAllText` or similar.
    - New files in `~/.ssh` get `0600`, the directory `0700`. Existing file modes are never changed.
    - At startup `FileSystemAnalyzer` creates missing `authorized_keys`, `known_hosts` and `config`, never `sshd_config`.
@@ -164,7 +165,7 @@ Changes here need tests and careful review.
    - Keep passphrase bytes in `SshKeyFilePassword` (a `ReactiveBufferWriter<byte>`).
    - Library boundaries (`PrivateKeyFile`, `SshKeyEncryptionAes256`, `PasswordAuthenticationMethod`) require strings. Convert from bytes only at the call site, as late as possible; never store the string in a field or log it. Known gap: `PasswordConnectionCredentials` stores the SSH login password as a `string`.
    - `SecureInputDialog` must take every change of its text box itself (typing, pasting, deleting, selections). A path it misses means a wrong or empty passphrase.
-   - Clear temporary buffers: `ArrayPool.Return(buf, clearArray: true)`, and `.Clear()` on `stackalloc` spans. Known gap: `KeyFileWriterService.WriteToFile` does not clear its `stackalloc byte[256]` buffer (only the rented buffer is cleared); fix with `buffer[..writtenBytes].Clear()` in `finally` when touching it.
+   - Clear temporary buffers: `ArrayPool.Return(buf, clearArray: true)`, and `.Clear()` on `stackalloc` spans.
    - Dispose `SecureInputResult` (`using var`); its `Dispose` zeroes the memory.
    - Do not log passphrases or key material.
 4. **Backup and restore** (`SshKeyManager`, `KeyFileBackupService`): new or changed mutating key operations must run under the `SshKeyManager` semaphore (and abort if acquisition fails), be bracketed by `TryBeginOperationAsync()` / `EndOperation(errorsOccurred)`, back up files first and restore on failure.
@@ -176,6 +177,7 @@ Changes here need tests and careful review.
    - Remote paths are relative to the SFTP home directory (`.ssh/<file>`).
    - `RemoteSshDirectoryMode = 700` and `RemoteSshFileMode = 600` are SSH.NET "decimal-octal" literals. **Do not change them to `0x1C0` or other octal forms.** They are applied only when the server OS is Unix/MacOSX and only on newly created entries; existing remote modes are left unchanged.
    - Never truncate a remote file before its new content is transferred: an empty `authorized_keys` locks the user out. `WriteRemoteFileAsync` writes a temporary file and renames it. It writes into the existing file (shortened only at the end) on Windows servers and where the server does not allow the replacement.
+   - Keep `OperationTimeout` and `KeepAliveInterval`: without a limit, a dead connection blocks a window forever. `ErrorOccurred` sets `IsConnected` to `false`, on the context that connected.
    - Use SFTP for remote file access. The only remote shell commands are the fixed strings `uname -s` and `ver` in `GetServerOsAsync`. Never interpolate user or file data into `CreateCommand`.
 
 ## Testing guidelines

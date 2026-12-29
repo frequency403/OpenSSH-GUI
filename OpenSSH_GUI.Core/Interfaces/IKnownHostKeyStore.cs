@@ -12,6 +12,10 @@ public interface IKnownHostKeyStore
     /// </summary>
     HostKeyVerificationStatus Verify(HostKeyInfo hostKey);
 
+    /// <summary>Returns the types of the keys that are stored for the host, without revoked keys and certificate authorities.</summary>
+    /// <param name="knownHostsName">The name as returned by <see cref="HostKeyInfo.GetKnownHostsName" />.</param>
+    IReadOnlyList<string> GetKeyTypes(string knownHostsName);
+
     /// <summary>
     ///     Appends the host key to <c>known_hosts</c>.
     /// </summary>

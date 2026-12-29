@@ -993,6 +993,12 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string HostKeyOtherTypeText {
+            get {
+                return ResourceManager.GetString("HostKeyOtherTypeText", resourceCulture);
+            }
+        }
+        
         public static string ErrorReportTitle {
             get {
                 return ResourceManager.GetString("ErrorReportTitle", resourceCulture);

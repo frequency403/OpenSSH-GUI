@@ -121,6 +121,15 @@ public sealed class KnownHostKeyStoreTests : IDisposable
     }
 
     [Fact]
+    public void GetKeyTypes_ReturnsOnlyTrustedKeysOfTheHost()
+    {
+        WriteKnownHosts(
+            Entry("example.com", EcdsaKey), Entry("other.org", Ed25519Key), Entry("example.com", Ed25519Key, "@revoked"));
+
+        _store.GetKeyTypes("example.com").ShouldBe(["ecdsa-sha2-nistp256"]);
+    }
+
+    [Fact]
     public void Add_AppendsEntryThatVerifiesAsTrusted()
     {
         File.WriteAllText(_path, Entry("other.org", EcdsaKey)); // no trailing newline
