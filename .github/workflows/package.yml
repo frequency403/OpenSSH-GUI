@@ -92,6 +92,36 @@ jobs:
           path: OpenSSH-GUI-x86_64.AppImage.zsync
           if-no-files-found: error
 
+  linux-packages:
+    name: .${{ matrix.kind }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        kind: [ deb, rpm ]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+
+      - name: Install rpmbuild
+        if: matrix.kind == 'rpm'
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends rpm
+
+      - name: Restore PupNet
+        run: dotnet tool restore
+
+      - name: Package
+        run: dotnet pupnet packaging/openssh-gui.pupnet.conf --runtime linux-x64 --kind ${{ matrix.kind }} --output OpenSSH-GUI-x86_64.${{ matrix.kind }} --skip-yes
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: package-${{ matrix.kind }}
+          path: artifacts/OpenSSH-GUI-x86_64.${{ matrix.kind }}
+          if-no-files-found: error
+
   installer:
     name: Windows installer
     needs: binaries
@@ -148,29 +178,50 @@ jobs:
       - name: Start the application
         run: xvfb-run --auto-servernum dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter-trait "Category=Package"
 
-  # Fedora has other library versions than Ubuntu, and normal users cannot read /etc/ssh/sshd_config.
-  start-fedora:
-    name: Start OpenSSH-GUI-linux-x64 on Fedora
-    needs: binaries
+  # Every distribution has other library versions, and normal users cannot read /etc/ssh/sshd_config on Fedora.
+  # The packages have to name everything the application needs, so nothing else is installed for it.
+  install-linux:
+    name: Install ${{ matrix.kind }} on ${{ matrix.image }}
+    needs: linux-packages
     runs-on: ubuntu-latest
-    # Without a fixed version, because the test is about the current state of Fedora.
-    container: fedora:latest
+    container: ${{ matrix.image }}
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: deb, image: 'debian:12' }
+          - { kind: deb, image: 'debian:13' }
+          - { kind: deb, image: 'ubuntu:24.04' }
+          - { kind: deb, image: 'ubuntu:26.04' }
+          # Without a fixed version, because the test is about the current state of Fedora.
+          - { kind: rpm, image: 'fedora:latest' }
+    env:
+      DEBIAN_FRONTEND: noninteractive
     steps:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
-          name: package-linux-x64
+          name: package-${{ matrix.kind }}
           path: artifacts
 
-      - name: Prepare
+      - name: Install the .deb package
+        if: matrix.kind == 'deb'
         run: |
-          dnf install -y --setopt=install_weak_deps=False xorg-x11-server-Xvfb util-linux openssh-server fontconfig libicu libICE libSM libX11 libXcursor libXext libXi libXrandr
-          useradd --create-home tester
-          install -Dm755 artifacts/OpenSSH-GUI-linux-x64 /usr/local/bin/openssh-gui
+          apt-get update -qq
+          apt-get install -y ./artifacts/OpenSSH-GUI-x86_64.deb
+          apt-get install -y --no-install-recommends xvfb xauth openssh-server
+
+      - name: Install the .rpm package
+        if: matrix.kind == 'rpm'
+        run: |
+          dnf install -y --setopt=install_weak_deps=False ./artifacts/OpenSSH-GUI-x86_64.rpm
+          dnf install -y --setopt=install_weak_deps=False xorg-x11-server-Xvfb util-linux openssh-server
 
       # The time limit ends the application with exit code 137. Every other code means that it stopped by itself.
       - name: Start the application
-        run: timeout --preserve-status --signal=KILL 25 runuser --login tester --command "xvfb-run --auto-servernum openssh-gui" || test $? -eq 137
+        run: |
+          useradd --create-home tester
+          timeout --preserve-status --signal=KILL 25 runuser --login tester --command "xvfb-run --auto-servernum openssh-gui" || test $? -eq 137
 
   start-windows:
     name: Start OpenSSH-GUI-win-x64.exe
