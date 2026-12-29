@@ -71,13 +71,6 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
     public partial SshKeyFormat? Format { get; }
 
     /// <summary>
-    ///     Whether <see cref="PublicKey" /> is available. Only a locked key in an older PEM format without a <c>.pub</c> file
-    ///     has none.
-    /// </summary>
-    [ObservableAsProperty]
-    public partial bool HasPublicKey { get; }
-
-    /// <summary>
     ///     Indicates the hash algorithm (e.g. SHA256, MD5) used for the key's fingerprint,
     ///     resolved from the host key algorithms of the loaded <see cref="PrivateKeyFile" />
     ///     or from <see cref="BasicSshKeyFileInformation" />.
@@ -166,9 +159,6 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
         _fingerprintHelper = privateKeyFileAndBasicFileInfoObservable.Select(tuple => GetFingerprint(tuple))
             .ToProperty(this, x => x.Fingerprint, string.Empty).DisposeWith(_disposables);
 
-        _hasPublicKeyHelper = privateKeyFileAndBasicFileInfoObservable.Select(_ => PublicKey.Length > 0)
-            .ToProperty(this, x => x.HasPublicKey).DisposeWith(_disposables);
-
         _commentHelper = privateKeyFileAndBasicFileInfoObservable
             .Select(tuple => tuple.Key?.Key.Comment ?? tuple.Information.Comment)
             .ToProperty(this, x => x.Comment, SshKeyGenerateInfo.DefaultSshKeyComment).DisposeWith(_disposables);
@@ -243,7 +233,7 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
 
     /// <summary>
     ///     The public key as one line in the format of a <c>.pub</c> file. For a locked key it comes from the unencrypted
-    ///     part of the key files. Empty if there is none, see <see cref="HasPublicKey" />.
+    ///     part of the key files. Empty for a locked key in an older PEM format without a <c>.pub</c> file.
     /// </summary>
     public string PublicKey => PrivateKeyFile?.ToOpenSshPublicFormat() ?? BasicSshKeyFileInformation.PublicKey ?? string.Empty;
 
@@ -251,7 +241,7 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
     ///     The entry of this key for an <c>authorized_keys</c> file.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    ///     The key has no readable public key, see <see cref="HasPublicKey" />.
+    ///     The key has no readable public key, see <see cref="PublicKey" />.
     /// </exception>
     public AuthorizedKey AuthorizedKey => AuthorizedKey.TryParse(PublicKey)
                                           ?? throw new InvalidOperationException("The public key could not be read.");
