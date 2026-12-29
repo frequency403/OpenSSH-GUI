@@ -15,9 +15,9 @@ OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH
 
 | Project | Purpose |
 |---|---|
-| `OpenSSH_GUI/` | The Avalonia app: `Program.cs` (host and bootstrap), `App.axaml(.cs)`, `Views/`, `ViewModels/`, `Services/` (e.g. `HostKeyTrustPrompt`), `Converters/`, `Extensions/DependencyInjectionExtensions.cs` (app service registrations), `Logging/Enricher/`, `Resources/{Controls,Styles}`, resx strings |
+| `OpenSSH_GUI/` | The Avalonia app: `Program.cs` (host and bootstrap), `App.axaml(.cs)`, `Views/`, `ViewModels/`, `Services/` (e.g. `HostKeyTrustPrompt`, `ErrorReportPrompt`), `Converters/`, `Extensions/DependencyInjectionExtensions.cs` (app service registrations), `Logging/Enricher/`, `Resources/{Controls,Styles}`, resx strings |
 | `OpenSSH_GUI.Core/` | Domain and services: keys (`Lib/Keys`), host keys and TOFU (`Lib/HostKeys`, `Services/KnownHostKeyStore.cs`, `Services/ServerConnectionService.cs`), `known_hosts`/`authorized_keys` models, `ServerConnection` (SSH.NET + SFTP), configuration, MVVM base classes (`MVVM/`, `Resources/Wrapper/WindowBase.cs`), DI helpers (`Extensions/DependencyInjectionExtensions.cs`) |
-| `OpenSSH_GUI.Dialogs/` | Modal dialogs: `IMessageBoxProvider`/`MessageBoxProvider`, `MessageBoxDialog`, `SecureInputDialog`, `ValidatedInputDialog`. Plain Avalonia windows, no ViewModels, no ReactiveUI |
+| `OpenSSH_GUI.Dialogs/` | Modal dialogs: `IMessageBoxProvider`/`MessageBoxProvider`, `MessageBoxDialog`, `SecureInputDialog`, `ValidatedInputDialog`, `ErrorReportDialog`. Plain Avalonia windows, no ViewModels, no ReactiveUI |
 | `OpenSSH_GUI.SshConfig/` | Pure library, no Avalonia dependency: `ssh_config(5)` parser and serializer (with `Include`), `SshWildcardMatcher`, `SshTokenExpander`, `SshConfigFileService`, and the `AddSshConfig(...)` configuration provider |
 | `OpenSSH_GUI.Tests/` | xUnit v3 tests for Core and SshConfig, plus a trivial headless smoke test |
 
@@ -117,7 +117,9 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 ### Errors
 - `SshKeyManager` operations return `KeyManagerOperationResult` (Success, Failure, Conflict, Cancelled) instead of throwing.
 - Services log, then rethrow.
-- `ExceptionHandler` receives errors that nothing else handled, from ReactiveUI and from the dispatcher. It logs them and shows a message, it does not end the application.
+- `ExceptionHandler` receives errors that nothing else handled, from ReactiveUI and from the dispatcher. It logs them and shows `ErrorReportDialog` through `IErrorReportPrompt`, it does not end the application. All other messages use the normal message box.
+- `ErrorReport` (`OpenSSH_GUI.Core/Lib/ErrorReporting`) is text that users publish. It must **never** contain paths, host names, user names, fingerprints, key comments, logs, `Exception.Message`, `Exception.StackTrace`, `Exception.Data` or `ToString()` of an exception, also not from inner exceptions. Nothing is sent without a click. A new field needs a test in `ErrorReportTests` and an update of `website/privacy.md`.
+- The issue link fills the fields of `.github/ISSUE_TEMPLATE/bug-report.yml` by their ids and option texts. Change both together; `ErrorReportTests` checks it.
 
 ## Coding conventions
 
@@ -130,7 +132,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
   3. For analyzers/source generators use child elements `<PrivateAssets>all</PrivateAssets>` and `<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>` (as in `OpenSSH_GUI.Core.csproj`).
 - **Compiled bindings** are on by default (`AvaloniaUseCompiledBindingsByDefault=true`). Every view `.axaml` must declare `x:DataType="viewModels:..."`. Converters go in `OpenSSH_GUI/Converters/Converter.cs` (static `FuncValueConverter`s) or `OpenSSH_GUI.Core/Resources/Converter/`.
 - **Strings:**
-  - Use resx (`OpenSSH_GUI/Resources/StringsAndTexts.resx`) for user-facing text, and add every new key to **both** `StringsAndTexts.resx` and `StringsAndTexts.de.resx`. Known gap: `ConnectToServerStatusBase` is missing from `de.resx` (129 vs 128 keys).
+  - Use resx (`OpenSSH_GUI/Resources/StringsAndTexts.resx`) for user-facing text, and add every new key to **both** `StringsAndTexts.resx` and `StringsAndTexts.de.resx`. Known gap: `ConnectToServerStatusBase` is missing from `de.resx` (166 vs 165 keys).
   - Window-specific keys use the window-name prefix (e.g. `MainWindow...`); shared keys (e.g. `Error`, `CancelAndClose`, `SaveAndClose`, `HostKeyUnknownTitle`) may be unprefixed.
   - The generated class lives in `OpenSSH_GUI.Resources`: `using OpenSSH_GUI.Resources;` in C#; `xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"` and `{x:Static openSshGui:StringsAndTexts.Key}` in XAML.
 - **Namespaces and files:** file-scoped namespaces matching the folder. Views in `Views/*Window.axaml`, ViewModels in `ViewModels/*ViewModel.cs`, reusable controls in `OpenSSH_GUI/Resources/Controls/`.

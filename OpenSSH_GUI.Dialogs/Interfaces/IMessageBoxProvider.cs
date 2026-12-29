@@ -37,6 +37,13 @@ public interface IMessageBoxProvider
 
     public Task<MessageBoxResult> ShowErrorMessageBoxAsync(Exception? e = null, string? customMessage = null);
 
+    /// <summary>
+    ///     Shows an error together with a report that the user can copy or publish. The task ends when the user closes the
+    ///     dialog.
+    /// </summary>
+    /// <param name="params">The parameters for the dialog.</param>
+    Task ShowErrorReportAsync(ErrorReportParams @params);
+
     public Task<bool> ShowRetryMessageBoxAsync(Func<Task<bool?>> tryActionAsync, string title, string message,
         MaterialIconKind icon = MaterialIconKind.ErrorOutline, int retries = 3, bool showTryCountInTitle = true);
 

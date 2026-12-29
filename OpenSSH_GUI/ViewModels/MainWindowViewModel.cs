@@ -14,6 +14,7 @@ using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
+using OpenSSH_GUI.Extensions;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.Views;
 using ReactiveUI;
@@ -29,8 +30,8 @@ namespace OpenSSH_GUI.ViewModels;
 [UsedImplicitly]
 public partial class MainWindowViewModel : ViewModelBase
 {
-    private static readonly string ProjectUrl = GetAssemblyMetadata("ProjectUrl");
-    private static readonly string SourceUrl = GetAssemblyMetadata("SourceUrl");
+    private static readonly string ProjectUrl = Assembly.GetExecutingAssembly().GetMetadata("ProjectUrl");
+    private static readonly string SourceUrl = Assembly.GetExecutingAssembly().GetMetadata("SourceUrl");
 
     private readonly IDialogHost _dialogHost;
     private readonly ILogger<MainWindowViewModel> _logger;
@@ -323,8 +324,4 @@ public partial class MainWindowViewModel : ViewModelBase
         await _dialogHost.ShowDialog(
             await _serviceProvider.ResolveViewAsync<TWindow, TViewModel>(token: token));
     }
-
-    /// <summary>Reads a value that is defined in Directory.Build.props.</summary>
-    private static string GetAssemblyMetadata(string key) => Assembly.GetExecutingAssembly()
-        .GetCustomAttributes<AssemblyMetadataAttribute>().Single(attribute => attribute.Key == key).Value!;
 }

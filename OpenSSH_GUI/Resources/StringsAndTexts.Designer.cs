@@ -992,5 +992,53 @@ namespace OpenSSH_GUI.Resources {
                 return ResourceManager.GetString("HostKeyUnknownText", resourceCulture);
             }
         }
+        
+        public static string ErrorReportTitle {
+            get {
+                return ResourceManager.GetString("ErrorReportTitle", resourceCulture);
+            }
+        }
+        
+        public static string ErrorReportDescription {
+            get {
+                return ResourceManager.GetString("ErrorReportDescription", resourceCulture);
+            }
+        }
+        
+        public static string ErrorReportShortenedHint {
+            get {
+                return ResourceManager.GetString("ErrorReportShortenedHint", resourceCulture);
+            }
+        }
+        
+        public static string ErrorReportCopy {
+            get {
+                return ResourceManager.GetString("ErrorReportCopy", resourceCulture);
+            }
+        }
+        
+        public static string ErrorReportCopied {
+            get {
+                return ResourceManager.GetString("ErrorReportCopied", resourceCulture);
+            }
+        }
+        
+        public static string ErrorReportOpenIssue {
+            get {
+                return ResourceManager.GetString("ErrorReportOpenIssue", resourceCulture);
+            }
+        }
+        
+        public static string ErrorReportOpenIssueFailed {
+            get {
+                return ResourceManager.GetString("ErrorReportOpenIssueFailed", resourceCulture);
+            }
+        }
+        
+        public static string ErrorReportClose {
+            get {
+                return ResourceManager.GetString("ErrorReportClose", resourceCulture);
+            }
+        }
     }
 }

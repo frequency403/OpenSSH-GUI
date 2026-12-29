@@ -10,6 +10,9 @@ public static class PackagedApplication
 {
     private const int MaximumFamilyNameLength = 65; // PACKAGE_FAMILY_NAME_MAX_LENGTH and the terminating null
 
+    /// <summary>Whether the application runs from the package of the Microsoft Store.</summary>
+    public static bool IsPackaged => OperatingSystem.IsWindows() && GetFamilyName() is not null;
+
     /// <summary>Returns the path under which other programs, such as the file manager, find a settings folder.</summary>
     /// <param name="path">A folder below the roaming application data folder, as this application sees it.</param>
     public static string GetPathForOtherPrograms(string path)

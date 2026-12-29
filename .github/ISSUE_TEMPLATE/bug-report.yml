@@ -50,6 +50,8 @@ body:
       options:
         - GitHub Release (.zip)
         - Winget
+        - Microsoft Store
+        - AppImage
         - AUR (Arch Linux)
         - Homebrew (macOS)
         - Built from source

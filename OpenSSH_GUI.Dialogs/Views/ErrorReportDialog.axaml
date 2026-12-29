@@ -1,0 +1,75 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        x:Class="OpenSSH_GUI.Dialogs.Views.ErrorReportDialog"
+        Width="720"
+        Height="520"
+        MinWidth="520"
+        MinHeight="360"
+        CanMinimize="False"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <!-- ReSharper disable InconsistentNaming -->
+    <Grid Margin="24 20 24 16"
+          RowDefinitions="Auto,Auto,*,Auto,Auto"
+          RowSpacing="12">
+
+        <!-- Error message and icon. The message is not part of the report. -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="12">
+            <avalonia:MaterialIcon x:Name="PART_MaterialIcon"
+                                   Width="32"
+                                   Height="32"
+                                   VerticalAlignment="Top"
+                                   IsVisible="False" />
+            <TextBlock x:Name="PART_Message"
+                       Grid.Column="1"
+                       TextWrapping="Wrap"
+                       MaxLines="5"
+                       TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center"
+                       FontSize="14" />
+        </Grid>
+
+        <TextBlock x:Name="PART_Description"
+                   Grid.Row="1"
+                   TextWrapping="Wrap"
+                   FontSize="12" />
+
+        <!-- Preview of the full report -->
+        <TextBox x:Name="PART_Report"
+                 Grid.Row="2"
+                 IsReadOnly="True"
+                 AcceptsReturn="True"
+                 TextWrapping="NoWrap"
+                 FontSize="12"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" />
+
+        <TextBlock x:Name="PART_Hint"
+                   Grid.Row="3"
+                   TextWrapping="Wrap"
+                   FontSize="12"
+                   IsVisible="False" />
+
+        <!-- Buttons -->
+        <StackPanel Grid.Row="4"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="8">
+            <Button x:Name="PART_CopyButton"
+                    MinWidth="88"
+                    HorizontalContentAlignment="Center"
+                    Click="OnCopyClick" />
+            <Button x:Name="PART_OpenIssueButton"
+                    MinWidth="88"
+                    HorizontalContentAlignment="Center"
+                    Click="OnOpenIssueClick" />
+            <Button x:Name="PART_CloseButton"
+                    MinWidth="88"
+                    HorizontalContentAlignment="Center"
+                    IsDefault="True"
+                    IsCancel="True"
+                    Click="OnCloseClick" />
+        </StackPanel>
+    </Grid>
+</Window>
