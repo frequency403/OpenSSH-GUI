@@ -146,7 +146,7 @@ jobs:
           path: artifacts
 
       - name: Start the application
-        run: xvfb-run --auto-servernum dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter "Category=Package"
+        run: xvfb-run --auto-servernum dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter-trait "Category=Package"
 
   # Fedora has other library versions than Ubuntu, and normal users cannot read /etc/ssh/sshd_config.
   start-fedora:
@@ -192,7 +192,7 @@ jobs:
           path: artifacts
 
       - name: Start the application
-        run: dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter "Category=Package"
+        run: dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter-trait "Category=Package"
 
   install-windows:
     name: Install OpenSSH-GUI-Setup.exe
@@ -221,7 +221,7 @@ jobs:
         run: gh release download v3.3.1 --pattern "*-Setup.exe" --output artifacts/old-setup.exe
 
       - name: Install, upgrade and uninstall
-        run: dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter "Category=Package"
+        run: dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter-trait "Category=Package"
 
   # Not part of the release. The Microsoft Store signs the package, so the certificate here is only for the test.
   store:
@@ -265,4 +265,4 @@ jobs:
         run: Add-AppxPackage OpenSSH-GUI-x64.msix
 
       - name: Start the application
-        run: dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter "Category=Package"
+        run: dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter-trait "Category=Package"
