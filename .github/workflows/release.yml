@@ -99,7 +99,7 @@ jobs:
     runs-on: ubuntu-slim
     timeout-minutes: 10
     steps:
-      - uses: vedantmgoyal9/winget-releaser@a8fff44b123f115ce4c21543edf8b677376fc7e0 # main
+      - uses: vedantmgoyal9/winget-releaser@a8fff44b123f115ce4c21543edf8b677376fc7e0 # main # zizmor: ignore[ref-version-mismatch] the branch has moved on
         with:
           identifier: frequency403.OpenSSHGUI
           fork-user: ${{ github.repository_owner }}
