@@ -87,6 +87,18 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string AddKeyWindowPasswordMismatch {
+            get {
+                return ResourceManager.GetString("AddKeyWindowPasswordMismatch", resourceCulture);
+            }
+        }
+        
+        public static string AddKeyWindowRepeatPasswordLabel {
+            get {
+                return ResourceManager.GetString("AddKeyWindowRepeatPasswordLabel", resourceCulture);
+            }
+        }
+        
         public static string AddKeyWindowTitle {
             get {
                 return ResourceManager.GetString("AddKeyWindowTitle", resourceCulture);

@@ -45,6 +45,12 @@
     <data name="AddKeyWindowKeyPasswordTextBoxLabel" xml:space="preserve">
         <value>Password? (leave empty for none)</value>
     </data>
+    <data name="AddKeyWindowPasswordMismatch" xml:space="preserve">
+        <value>Passwords do not match!</value>
+    </data>
+    <data name="AddKeyWindowRepeatPasswordLabel" xml:space="preserve">
+        <value>Repeat password</value>
+    </data>
     <data name="AddKeyWindowTitle" xml:space="preserve">
         <value>Add new SSH key</value>
     </data>

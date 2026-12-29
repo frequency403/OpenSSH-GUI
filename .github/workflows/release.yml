@@ -35,9 +35,22 @@ jobs:
     if: needs.release-please.outputs.created == 'true'
     uses: ./.github/workflows/package.yml
 
+  release-notes:
+    name: Release notes
+    needs: [ release-please, package ]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-notes.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag }}
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+
   publish:
     name: Publish GitHub release
-    needs: [ release-please, package ]
+    needs: [ release-please, package, release-notes ]
+    # The release notes are optional, so only the package has to be successful.
+    if: "!cancelled() && needs.package.result == 'success'"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

@@ -1,15 +1,11 @@
 # OpenSSH GUI
 
-[![Tests](https://github.com/frequency403/OpenSSH-GUI/actions/workflows/test.yml/badge.svg)](https://github.com/frequency403/OpenSSH-GUI/actions/workflows/test.yml)  
-[![Release](https://github.com/frequency403/OpenSSH-GUI/actions/workflows/release.yml/badge.svg)](https://github.com/frequency403/OpenSSH-GUI/actions/workflows/release.yml)  
-![GitHub Release](https://img.shields.io/github/v/release/frequency403/OpenSSH-GUI?sort=semver&display_name=tag&logo=keeweb&link=https%3A%2F%2Fgithub.com%2Ffrequency403%2FOpenSSH-GUI%2Freleases%2Flatest)  
-![AUR Version](https://img.shields.io/aur/version/openssh-gui-bin?style=plastic&logo=archlinux&label=openssh-gui-bin&link=https%3A%2F%2Faur.archlinux.org%2Fpackages%2Fopenssh-gui-bin)  
-![AUR Version](https://img.shields.io/aur/version/openssh-gui-git?style=plastic&logo=archlinux&label=openssh-gui-git&link=https%3A%2F%2Faur.archlinux.org%2Fpackages%2Fopenssh-gui-git)  
-![WinGet Package Version](https://img.shields.io/winget/v/frequency403.OpenSSHGUI?style=plastic&logo=gitforwindows)
-
 **A free, open-source SSH key manager with a GUI for Windows, Linux and macOS.** Generate and convert SSH keys, edit your `~/.ssh/config`, `known_hosts` and `authorized_keys`. No cloud, no telemetry.
 
-[Website with guides](https://frequency403.github.io/OpenSSH-GUI/)
+[![Release](https://img.shields.io/github/v/release/frequency403/OpenSSH-GUI?sort=semver&display_name=tag&label=release)](https://github.com/frequency403/OpenSSH-GUI/releases/latest)
+[![Tests](https://github.com/frequency403/OpenSSH-GUI/actions/workflows/test.yml/badge.svg)](https://github.com/frequency403/OpenSSH-GUI/actions/workflows/test.yml)
+[![winget](https://img.shields.io/winget/v/frequency403.OpenSSHGUI?label=winget)](https://github.com/microsoft/winget-pkgs/tree/master/manifests/f/frequency403/OpenSSHGUI)
+[![AUR](https://img.shields.io/aur/version/openssh-gui-bin?label=AUR)](https://aur.archlinux.org/packages/openssh-gui-bin)
 
 ![Converting a PuTTY key to the OpenSSH format in the key details](docs/images/demo.gif)
 
@@ -35,6 +31,15 @@ The Windows setup is not code-signed and the macOS app is not notarized, so both
 ![Editor for the SSH config with a form for new hosts](docs/images/ssh-config-editor.png)
 
 More screenshots and all options are in the [user guide](docs/usage.md).
+
+## Guides
+
+- [Convert a PuTTY `.ppk` key to OpenSSH](https://frequency403.github.io/OpenSSH-GUI/convert-ppk-to-openssh/)
+- [Create and edit the SSH config file on Windows](https://frequency403.github.io/OpenSSH-GUI/ssh-config-windows/)
+- [Use several SSH keys for GitHub or GitLab](https://frequency403.github.io/OpenSSH-GUI/multiple-ssh-keys-github/)
+- [Remove a host from `known_hosts`](https://frequency403.github.io/OpenSSH-GUI/remove-host-from-known-hosts/)
+- [Change or remove the passphrase of an SSH key](https://frequency403.github.io/OpenSSH-GUI/change-ssh-key-passphrase/)
+- [Fix "UNPROTECTED PRIVATE KEY FILE"](https://frequency403.github.io/OpenSSH-GUI/unprotected-private-key-file/)
 
 ## Contributing
 

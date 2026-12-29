@@ -109,13 +109,14 @@ Fields:
 | Field | Notes |
 |---|---|
 | Key filename | Directory dropdown (from lookup paths) + filename text box |
-| Keytype | RSA / ECDSA / ED25519 — default name updates automatically |
-| Bitsize | Populated from the cryptographic legal key sizes for the chosen type; hidden for ED25519 |
-| Password | Optional; leave blank for an unencrypted key |
+| Keytype | ED25519 (default) / ECDSA / RSA — default name updates automatically |
+| Bitsize | Populated from the cryptographic legal key sizes for the chosen type; fixed for ED25519, 4096 is preselected for RSA |
+| Password | Optional; leave blank for an unencrypted key. The text is hidden, the eye button shows it |
+| Repeat password | Must match the password |
 | Comment | Defaults to `user@hostname` |
 | Key Format | OpenSSH or PuTTY v2/v3 |
 
-The **Add** button stays disabled until the filename passes validation (non-empty and not already on disk).
+The **Add** button stays disabled until the filename passes validation (non-empty and not already on disk) and both passwords match.
 
 ### Key details
 
