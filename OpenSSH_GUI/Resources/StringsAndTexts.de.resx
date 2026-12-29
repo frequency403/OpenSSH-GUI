@@ -443,6 +443,47 @@ Fahren Sie nur fort, wenn Sie diesen Fingerprint überprüft haben. Diesem Host 
     <data name="MainWindowOpenSshAgent" xml:space="preserve">
         <value>Keys im SSH-Agent</value>
     </data>
+    <data name="MainWindowGit" xml:space="preserve">
+        <value>Schlüssel für GitHub, GitLab und Git einrichten</value>
+    </data>
+    <data name="MainWindowGitOpenKeyPage" xml:space="preserve">
+        <value>Schlüssel kopieren und Seite öffnen</value>
+    </data>
+    <data name="MainWindowGitPageNotOpened" xml:space="preserve">
+        <value>Der öffentliche Schlüssel ist in der Zwischenablage, aber der Browser konnte nicht geöffnet werden. Öffnen Sie diese Seite und fügen Sie den Schlüssel dort ein: {0}</value>
+    </data>
+    <data name="MainWindowGitAddHost" xml:space="preserve">
+        <value>Host in der SSH-Konfiguration anlegen</value>
+    </data>
+    <data name="MainWindowGitTestLogin" xml:space="preserve">
+        <value>Anmeldung testen</value>
+    </data>
+    <data name="MainWindowGitLoginSucceeded" xml:space="preserve">
+        <value>Die Anmeldung bei {0} mit {1} funktioniert.</value>
+    </data>
+    <data name="MainWindowGitLoginRejected" xml:space="preserve">
+        <value>{0} akzeptiert den Schlüssel {1} nicht. Fügen Sie den öffentlichen Schlüssel zuerst Ihrem Konto hinzu.</value>
+    </data>
+    <data name="MainWindowGitNeedsOpenSshFormat" xml:space="preserve">
+        <value>Git und OpenSSH können Schlüssel im PuTTY-Format nicht verwenden. Konvertieren Sie den Schlüssel zuerst in den Schlüsseldetails.</value>
+    </data>
+    <data name="MainWindowGitSignCommits" xml:space="preserve">
+        <value>Commits mit diesem Schlüssel signieren</value>
+    </data>
+    <data name="MainWindowGitSignQuestion" xml:space="preserve">
+        <value>Sind Sie sicher? Git signiert dann alle Ihre Commits mit diesem Schlüssel. Diese globalen Einstellungen von Git werden geändert:
+
+{0}</value>
+    </data>
+    <data name="MainWindowGitSettingBefore" xml:space="preserve">
+        <value>(bisher: {0})</value>
+    </data>
+    <data name="MainWindowGitSignDone" xml:space="preserve">
+        <value>Git signiert Ihre Commits mit {0}. Für die Kennzeichnung „Verified“ braucht GitHub den öffentlichen Schlüssel ein zweites Mal, mit dem Schlüsseltyp „Signing Key“.</value>
+    </data>
+    <data name="MainWindowGitNotFound" xml:space="preserve">
+        <value>Git wurde nicht gefunden. Installieren Sie Git und versuchen Sie es erneut.</value>
+    </data>
     <data name="SshAgentWindowTitle" xml:space="preserve">
         <value>SSH-Agent</value>
     </data>

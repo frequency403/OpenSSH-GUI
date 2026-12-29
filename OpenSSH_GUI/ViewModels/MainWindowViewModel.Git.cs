@@ -1,0 +1,116 @@
+using System.ComponentModel;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Platform.Storage;
+using Material.Icons;
+using Microsoft.Extensions.Logging;
+using OpenSSH_GUI.Core.Extensions;
+using OpenSSH_GUI.Core.Lib.Git;
+using OpenSSH_GUI.Core.Lib.Keys;
+using OpenSSH_GUI.Core.Lib.Misc;
+using OpenSSH_GUI.Dialogs.Enums;
+using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Views;
+using ReactiveUI.SourceGenerators;
+using Renci.SshNet.Common;
+
+namespace OpenSSH_GUI.ViewModels;
+
+/// <summary>Sets a key up for GitHub, GitLab and Git.</summary>
+public partial class MainWindowViewModel
+{
+    /// <summary>Copies the public key and opens the page where the user adds it to the account.</summary>
+    [ReactiveCommand]
+    private async Task OpenGitKeyPageAsync(GitHostKey target)
+    {
+        try
+        {
+            if (GetTopLevel() is not { Clipboard: { } clipboard, Launcher: { } launcher }) return;
+            await clipboard.SetValueAsync(DataFormat.Text, target.Key.PublicKey);
+            await clipboard.FlushAsync();
+            if (!await launcher.LaunchUriAsync(target.Host.KeyPage))
+                await _messageBoxProvider.ShowMessageBoxAsync(
+                    target.Host.Name, string.Format(StringsAndTexts.MainWindowGitPageNotOpened, target.Host.KeyPage),
+                    MessageBoxButtons.Ok, MaterialIconKind.WarningOutline);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Error opening the key page of {host}", target.Host.Name);
+            await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
+        }
+    }
+
+    /// <summary>Opens the SSH config editor with a new block for the key. Nothing is saved until the user confirms.</summary>
+    [ReactiveCommand]
+    private async Task AddGitHostAsync(GitHostKey target, CancellationToken cancellationToken = default)
+    {
+        var window = await _serviceProvider.ResolveViewAsync<EditSshConfigWindow, EditSshConfigViewModel>(token: cancellationToken);
+        window.ViewModel!.AddGitHost(target);
+        await _dialogHost.ShowDialog(window);
+    }
+
+    /// <summary>Logs in like <c>ssh -T git@github.com</c> and shows the answer, which names the account.</summary>
+    [ReactiveCommand]
+    private async Task TestGitLoginAsync(GitHostKey target, CancellationToken cancellationToken = default)
+    {
+        var (host, key) = target;
+        try
+        {
+            var answer = await ServerConnectionService.GetLoginMessageAsync(
+                new KeyConnectionCredentials(host.HostName, host.User, key), cancellationToken);
+            await _messageBoxProvider.ShowMessageBoxAsync(
+                host.Name, $"{string.Format(StringsAndTexts.MainWindowGitLoginSucceeded, host.Name, key.FileName)}\n\n{answer}".TrimEnd(),
+                MessageBoxButtons.Ok, MaterialIconKind.InformationOutline);
+        }
+        catch (SshAuthenticationException e)
+        {
+            _logger.LogInformation(e, "{host} rejected the key", host.Name);
+            await _messageBoxProvider.ShowMessageBoxAsync(
+                host.Name, string.Format(StringsAndTexts.MainWindowGitLoginRejected, host.Name, key.FileName),
+                MessageBoxButtons.Ok, MaterialIconKind.WarningOutline);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Error testing the login at {host}", host.Name);
+            await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
+        }
+    }
+
+    /// <summary>Lets Git sign every commit with the key, after a confirmation that names all changes.</summary>
+    [ReactiveCommand]
+    private async Task SignCommitsAsync(SshKeyFile key, CancellationToken cancellationToken = default)
+    {
+        var title = StringsAndTexts.MainWindowGitSignCommits;
+        try
+        {
+            var changes = await _gitConfigService.GetSigningChangesAsync(key, cancellationToken);
+            if (changes.Count > 0)
+            {
+                var list = string.Join(Environment.NewLine, changes.Select(DescribeChange));
+                if (await _messageBoxProvider.ShowMessageBoxAsync(
+                        title, string.Format(StringsAndTexts.MainWindowGitSignQuestion, list),
+                        MessageBoxButtons.YesNo, MaterialIconKind.QuestionBoxOutline) is not MessageBoxResult.Yes) return;
+                await _gitConfigService.ApplyAsync(changes, cancellationToken);
+            }
+
+            await _messageBoxProvider.ShowMessageBoxAsync(
+                title, string.Format(StringsAndTexts.MainWindowGitSignDone, key.FileName), MessageBoxButtons.Ok, MaterialIconKind.InformationOutline);
+        }
+        catch (Win32Exception e)
+        {
+            _logger.LogInformation(e, "Git could not be started");
+            await _messageBoxProvider.ShowMessageBoxAsync(title, StringsAndTexts.MainWindowGitNotFound, MessageBoxButtons.Ok, MaterialIconKind.WarningOutline);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Error changing the Git configuration");
+            await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
+        }
+    }
+
+    private static string DescribeChange(GitSetting change)
+    {
+        var line = $"{change.Name} = {change.Value}";
+        return change.CurrentValue is null ? line : $"{line} {string.Format(StringsAndTexts.MainWindowGitSettingBefore, change.CurrentValue)}";
+    }
+}

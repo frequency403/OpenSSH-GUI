@@ -9,6 +9,7 @@ OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH
 - list, add and remove the keys of the SSH agent (`ISshAgentService`, based on SshNet.Agent);
 - edit `known_hosts` and `authorized_keys` locally, and on remote servers over SFTP;
 - upload a public key to the connected server and test the login (`ServerConnectionService.InstallPublicKeyAsync`);
+- set a key up for GitHub and GitLab: open the key page, add a `Host` block, test the login, sign commits (`MainWindowViewModel.Git.cs`);
 - verify server host keys against `known_hosts` (TOFU);
 - parse `ssh_config`/`sshd_config` and expose them through `Microsoft.Extensions.Configuration`.
 
@@ -185,7 +186,9 @@ Changes here need tests and careful review.
    - `InstallPublicKeyAsync` writes only to the connected server, after a confirmation in the main window. It tests the login with a connection of its own and the same host key check, and never replaces the current connection.
    - `WouldLockOut` makes the window ask before the last key of the current connection is removed.
    - Keep `OperationTimeout` and `KeepAliveInterval`: without a limit, a dead connection blocks a window forever. `ErrorOccurred` sets `IsConnected` to `false`, on the context that connected.
+   - `GetLoginMessageAsync` is for servers without shell and SFTP (GitHub, GitLab). It uses the same host key check and prompt. The answer comes from the server, so control characters are removed and the length is limited.
    - Use SFTP for remote file access. The only remote shell commands are the fixed strings `uname -s` and `ver` in `GetServerOsAsync`. Never interpolate user or file data into `CreateCommand`.
+7. **Git configuration** (`GitConfigService`): change it only with `git config --global`, never by editing the file, and only after a confirmation that lists every setting with its previous value. Pass arguments as a list, never as one command line. No access tokens for GitHub or GitLab.
 
 ## Testing guidelines
 
@@ -205,7 +208,7 @@ Changes here need tests and careful review.
 - **Fixtures:** `OpenSSH_GUI.Tests/Assets/Testfiles/`, embedded as `OpenSSH_GUI.Tests.Assets.Testfiles.<file>`.
 - **Real keys:** generate with SshNet.Keygen (`SshKey.Generate`); see `BasicSshKeyFileInformationTests`, `SshKeyManagerPasswordTests`.
 - **Cross-platform:** CI runs tests on Ubuntu, Windows and macOS; tests must pass on all three.
-- **Real programs:** `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests` and `UploadKeyUiTests` start `sshd` (`SshTestServer`) as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
+- **Real programs:** `GitSetupUiTests` run `git` with a configuration of their own (`GIT_CONFIG_GLOBAL`). `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests` and `UploadKeyUiTests` start `sshd` (`SshTestServer`) as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
 - **Coverage gaps:** no tests for the key details window, and only the names of controls, the options menu and the row of a locked key are tested in the main and settings windows. Add tests when you change these areas.
 
 ## Branches, versioning, commits and PRs

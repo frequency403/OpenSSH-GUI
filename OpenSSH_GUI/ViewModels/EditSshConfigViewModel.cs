@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.Lib.Git;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Resources;
@@ -71,6 +72,34 @@ public sealed partial class EditSshConfigViewModel(
                 ? string.Format(StringsAndTexts.EditSshConfigWindowSyntaxError, e.Message)
                 : e.Message;
             CloseOnBooleanSubmit = false;
+        }
+    }
+
+    /// <summary>
+    ///     Adds a block for a Git host to the text. If its name is already in use, for example by the key of another account,
+    ///     the block gets an alias of its own. A block that already exists is not added again.
+    /// </summary>
+    public void AddGitHost(GitHostKey target)
+    {
+        var (host, key) = target;
+        var keyName = string.Join('-', (key.FileName ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        SshHostEntry[] entries =
+        [
+            ..new[] { host.HostName, $"{host.HostName}-{keyName}" }.Select(alias =>
+                new SshHostEntry(alias, host.HostName, host.User, IdentityFile: ToConfigPath(key.AbsoluteFilePath!), IdentitiesOnly: true))
+        ];
+        try
+        {
+            if (entries.Any(entry => SshConfigTextEditor.ContainsBlock(ConfigText, entry))) return;
+            if (entries.FirstOrDefault(entry => !SshConfigTextEditor.ContainsHost(ConfigText, entry.Alias)) is { } free)
+                ConfigText = SshConfigTextEditor.AddHost(ConfigText, free);
+            else
+                ErrorText = string.Format(StringsAndTexts.EditSshConfigWindowHostExists, entries[^1].Alias);
+        }
+        catch (ArgumentException e)
+        {
+            logger.LogWarning(e, "Invalid host entry");
+            ErrorText = StringsAndTexts.EditSshConfigWindowInvalidHost;
         }
     }
 

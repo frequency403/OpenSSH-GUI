@@ -1,0 +1,17 @@
+using System.ComponentModel;
+using OpenSSH_GUI.Core.Lib.Git;
+using OpenSSH_GUI.Core.Lib.Keys;
+
+namespace OpenSSH_GUI.Core.Interfaces;
+
+/// <summary>Reads and changes the global Git configuration with the installed <c>git</c>.</summary>
+public interface IGitConfigService
+{
+    /// <summary>Gets the settings that must change so that Git signs every commit with the key. Changes nothing.</summary>
+    /// <exception cref="Win32Exception">Git is not installed.</exception>
+    Task<IReadOnlyList<GitSetting>> GetSigningChangesAsync(SshKeyFile key, CancellationToken cancellationToken = default);
+
+    /// <summary>Writes the settings.</summary>
+    /// <exception cref="Win32Exception">Git is not installed.</exception>
+    Task ApplyAsync(IEnumerable<GitSetting> settings, CancellationToken cancellationToken = default);
+}
