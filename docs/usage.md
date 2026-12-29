@@ -38,6 +38,16 @@ The app is not notarized, so macOS blocks it after the download until you remove
 xattr -dr com.apple.quarantine "/Applications/OpenSSH GUI.app"
 ```
 
+### Verify a download
+
+The files of all releases after 3.5.0 have a signed [build attestation](https://docs.github.com/en/actions/concepts/security/artifact-attestations). It proves that GitHub Actions built the file from this repository and that nobody changed it afterwards. Check it with the [GitHub CLI](https://cli.github.com):
+
+```bash
+gh attestation verify OpenSSH-GUI-Setup.exe --repo frequency403/OpenSSH-GUI
+```
+
+The attestation does not replace a code signature, so Windows and macOS still show their warnings.
+
 ### Files created on first launch
 
 The application creates these paths if they do not exist:

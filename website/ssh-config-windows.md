@@ -58,7 +58,7 @@ SSH uses the first value it finds for each option. Put specific hosts first and 
 
 - **Wrong name.** Notepad may have saved `config.txt`. Turn on file name extensions in Explorer and rename the file to `config`.
 - **Wrong encoding.** Windows PowerShell 5 writes UTF-16 when you use `>`. SSH cannot read that. Save the file as UTF-8.
-- **"Bad owner or permissions".** Other users may write to the file. In its properties under "Security", allow access only for your account, SYSTEM and Administrators.
+- **"Bad owner or permissions".** Other users may write to the file. In its properties under "Security", allow access only for your account, SYSTEM and Administrators. The commands for a [key file with too open permissions]({{ '/unprotected-private-key-file/' | relative_url }}) also work for this file.
 - **Another SSH client.** PuTTY does not read this file. Git for Windows has its own `ssh`, which does.
 
 This command shows which values SSH uses for a host:

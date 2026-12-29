@@ -14,7 +14,7 @@ OpenSSH-GUI is designed with security as a core principle. We take vulnerabiliti
 3. Submit details via private form
 
 ### Alternative: Email
-Send to: [frequency403@noreply.github.com](mailto:frequency403@noreply.github.com)
+Send to: [frequency403@proton.me](mailto:frequency403@proton.me)
 
 **Include:**
 - Affected version(s)
@@ -63,7 +63,7 @@ Stay informed by:
 ## Best Practices for Users
 
 1. **Keep OpenSSH-GUI updated** — Security patches are released regularly
-2. **Verify checksums** — Download releases from official GitHub Releases only
+2. **Verify downloads** — Download releases from official GitHub Releases only and [check their build attestation](docs/usage.md#verify-a-download)
 3. **Use strong passphrases** — GUI doesn't weaken key encryption
 4. **Audit installed keys** — Regularly review authorized_keys/known_hosts
 

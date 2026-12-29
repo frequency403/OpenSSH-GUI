@@ -148,6 +148,30 @@ jobs:
       - name: Start the application
         run: xvfb-run --auto-servernum dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter "Category=Package"
 
+  # Fedora has other library versions than Ubuntu, and normal users cannot read /etc/ssh/sshd_config.
+  start-fedora:
+    name: Start OpenSSH-GUI-linux-x64 on Fedora
+    needs: binaries
+    runs-on: ubuntu-latest
+    # Without a fixed version, because the test is about the current state of Fedora.
+    container: fedora:latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: package-linux-x64
+          path: artifacts
+
+      - name: Prepare
+        run: |
+          dnf install -y --setopt=install_weak_deps=False xorg-x11-server-Xvfb util-linux openssh-server fontconfig libicu libICE libSM libX11 libXcursor libXext libXi libXrandr
+          useradd --create-home tester
+          install -Dm755 artifacts/OpenSSH-GUI-linux-x64 /usr/local/bin/openssh-gui
+
+      # The time limit ends the application with exit code 137. Every other code means that it stopped by itself.
+      - name: Start the application
+        run: timeout --preserve-status --signal=KILL 25 runuser --login tester --command "xvfb-run --auto-servernum openssh-gui" || test $? -eq 137
+
   start-windows:
     name: Start OpenSSH-GUI-win-x64.exe
     needs: binaries
