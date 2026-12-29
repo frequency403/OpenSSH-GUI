@@ -14,7 +14,7 @@
 
 ; ── Output ────────────────────────────────────────────────
 Name             "${APP_NAME} ${APP_VERSION}"
-OutFile          "OpenSSH-GUI-${APP_VERSION}-Setup.exe"
+OutFile          "OpenSSH-GUI-Setup.exe"
 InstallDir       "${INSTALL_DIR}"
 InstallDirRegKey HKLM "Software\OpenSSH-GUI" "Install_Dir"
 RequestExecutionLevel admin
