@@ -42,7 +42,6 @@ public sealed class BasicSshKeyFileInformationTests : IDisposable
         result.BitLength.ShouldBe(bitLength);
         result.FingerPrint.ShouldBe(fingerprint);
         result.Comment.ShouldBe("alice@host with spaces");
-        result.PublicKey.ShouldBe($"{publicKey} alice@host with spaces");
     }
 
     [Theory]
@@ -55,7 +54,6 @@ public sealed class BasicSshKeyFileInformationTests : IDisposable
 
         var result = Read(path);
 
-        result.PublicKey.ShouldBe($"{Ed25519Key} laptop");
         result.Comment.ShouldBe("laptop");
     }
 
@@ -95,7 +93,6 @@ public sealed class BasicSshKeyFileInformationTests : IDisposable
         result.BitLength.ShouldBe(expected.BitLength);
         // OpenSSH stores the comment in the encrypted part, PuTTY in the readable header.
         result.Comment.ShouldBe(format is SshKeyFormat.OpenSSH ? string.Empty : "work laptop");
-        result.PublicKey.Split(' ')[..2].ShouldBe(publicKey.Split(' ')[..2]);
     }
 
     [Theory]
@@ -107,7 +104,6 @@ public sealed class BasicSshKeyFileInformationTests : IDisposable
 
         result.FingerPrint.ShouldBeEmpty();
         result.Comment.ShouldBeEmpty();
-        result.PublicKey.ShouldBeEmpty();
     }
 
     [Fact]

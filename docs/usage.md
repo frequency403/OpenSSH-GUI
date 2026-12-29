@@ -86,13 +86,23 @@ The main window lists all discovered SSH keys in a table. Each row shows:
 - File name; the tooltip shows the complete path
 - SHA-256 fingerprint; password-protected keys show a **Provide Password** button below it
 - Comment
-- Action buttons: export public key, export private key, open FileInfo window
+- Action buttons: upload the public key to the server (only while connected), export public key, export private key, open FileInfo window
 
 The fingerprint is also shown for locked keys. The exception is a locked key in an older PEM format without a `.pub` file. The export buttons work after you unlocked the key.
 
 Keys are recognized by their content, so names with dots such as `server.example.com` work. Backup copies (`.bak`, `.old`) are left out.
 
 Hosts from `~/.ssh/config` are offered for a quick connection.
+
+### Upload a key to a server
+
+![Question before a key is uploaded to the connected server](images/upload-key.png)
+
+[Connect to the server](#connect-to-server) first. Then each key has a green button with a cloud. A key with a passphrase must be unlocked before. After a confirmation, the public key is added to `~/.ssh/authorized_keys` on the connected server, like with `ssh-copy-id`. Existing lines are kept, and a key that is already there is not added again.
+
+Afterwards the application logs in with the key as a test and shows the result. The open connection stays as it is.
+
+On Windows servers, OpenSSH reads the keys of administrators from `C:\ProgramData\ssh\administrators_authorized_keys`. The application does not change this file and shows a note if the login fails.
 
 ### SSH config editor
 

@@ -84,7 +84,7 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
 
     public static ServerConnection Empty { get; } = new();
 
-    private ConnectionCredentials ConnectionCredentials
+    internal ConnectionCredentials ConnectionCredentials
     {
         get;
         init => this.RaiseAndSetIfChanged(ref field, value);

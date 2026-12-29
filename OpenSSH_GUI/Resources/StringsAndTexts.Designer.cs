@@ -1124,5 +1124,53 @@ namespace OpenSSH_GUI.Resources {
                 return ResourceManager.GetString("ApplicationSettingsFolderAlreadyAddedText", resourceCulture);
             }
         }
+        
+        public static string MainWindowUploadKey {
+            get {
+                return ResourceManager.GetString("MainWindowUploadKey", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowUploadKeyTitle {
+            get {
+                return ResourceManager.GetString("MainWindowUploadKeyTitle", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowUploadKeyQuestion {
+            get {
+                return ResourceManager.GetString("MainWindowUploadKeyQuestion", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowUploadKeyAdded {
+            get {
+                return ResourceManager.GetString("MainWindowUploadKeyAdded", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowUploadKeyAlreadyAdded {
+            get {
+                return ResourceManager.GetString("MainWindowUploadKeyAlreadyAdded", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowUploadKeyLoginSucceeded {
+            get {
+                return ResourceManager.GetString("MainWindowUploadKeyLoginSucceeded", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowUploadKeyLoginFailed {
+            get {
+                return ResourceManager.GetString("MainWindowUploadKeyLoginFailed", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowUploadKeyLoginFailedWindows {
+            get {
+                return ResourceManager.GetString("MainWindowUploadKeyLoginFailedWindows", resourceCulture);
+            }
+        }
     }
 }

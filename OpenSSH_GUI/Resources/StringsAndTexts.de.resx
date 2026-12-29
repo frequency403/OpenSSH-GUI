@@ -562,4 +562,28 @@ eval "$(ssh-agent)"</value>
     <data name="ConnectToServerStatusBase" xml:space="preserve">
         <value>Status: {0}</value>
     </data>
+    <data name="MainWindowUploadKey" xml:space="preserve">
+        <value>Öffentlichen Schlüssel auf den verbundenen Server hochladen</value>
+    </data>
+    <data name="MainWindowUploadKeyTitle" xml:space="preserve">
+        <value>Schlüssel hochladen</value>
+    </data>
+    <data name="MainWindowUploadKeyQuestion" xml:space="preserve">
+        <value>Sind Sie sicher? Der öffentliche Schlüssel von {0} wird in die Datei authorized_keys von {1} eingetragen. Danach kann sich dieser Schlüssel dort anmelden.</value>
+    </data>
+    <data name="MainWindowUploadKeyAdded" xml:space="preserve">
+        <value>Der Schlüssel wurde auf dem Server eingetragen.</value>
+    </data>
+    <data name="MainWindowUploadKeyAlreadyAdded" xml:space="preserve">
+        <value>Der Schlüssel war auf dem Server bereits eingetragen.</value>
+    </data>
+    <data name="MainWindowUploadKeyLoginSucceeded" xml:space="preserve">
+        <value>Die Anmeldung damit funktioniert.</value>
+    </data>
+    <data name="MainWindowUploadKeyLoginFailed" xml:space="preserve">
+        <value>Die Anmeldung damit ist fehlgeschlagen. Möglicherweise erlaubt der Server keine Schlüssel oder liest sie aus einer anderen Datei.</value>
+    </data>
+    <data name="MainWindowUploadKeyLoginFailedWindows" xml:space="preserve">
+        <value>Die Anmeldung damit ist fehlgeschlagen. Auf Windows-Servern gehören die Schlüssel von Administratoren in C:\ProgramData\ssh\administrators_authorized_keys.</value>
+    </data>
 </root>

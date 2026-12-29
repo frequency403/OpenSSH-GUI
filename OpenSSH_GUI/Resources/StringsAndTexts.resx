@@ -572,4 +572,28 @@ eval "$(ssh-agent)"</value>
     <data name="ApplicationSettingsFolderAlreadyAddedText" xml:space="preserve">
         <value>This folder is already in the lookup paths.</value>
     </data>
+    <data name="MainWindowUploadKey" xml:space="preserve">
+        <value>Upload the public key to the connected server</value>
+    </data>
+    <data name="MainWindowUploadKeyTitle" xml:space="preserve">
+        <value>Upload public key</value>
+    </data>
+    <data name="MainWindowUploadKeyQuestion" xml:space="preserve">
+        <value>Are you sure? The public key of {0} will be added to the authorized_keys file of {1}. After that, this key can log in there.</value>
+    </data>
+    <data name="MainWindowUploadKeyAdded" xml:space="preserve">
+        <value>The key was added to the server.</value>
+    </data>
+    <data name="MainWindowUploadKeyAlreadyAdded" xml:space="preserve">
+        <value>The server already had this key.</value>
+    </data>
+    <data name="MainWindowUploadKeyLoginSucceeded" xml:space="preserve">
+        <value>The login with it works.</value>
+    </data>
+    <data name="MainWindowUploadKeyLoginFailed" xml:space="preserve">
+        <value>The login with it failed. The server may not allow keys, or it reads them from another file.</value>
+    </data>
+    <data name="MainWindowUploadKeyLoginFailedWindows" xml:space="preserve">
+        <value>The login with it failed. On Windows servers, the keys of administrators belong in C:\ProgramData\ssh\administrators_authorized_keys.</value>
+    </data>
 </root>

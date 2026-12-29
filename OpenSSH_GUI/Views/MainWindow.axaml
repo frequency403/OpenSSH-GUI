@@ -8,10 +8,10 @@
         xmlns:converters="clr-namespace:OpenSSH_GUI.Converters"
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:keys="clr-namespace:OpenSSH_GUI.Core.Lib.Keys;assembly=OpenSSH_GUI.Core"
-        mc:Ignorable="d" d:DesignWidth="1150" d:DesignHeight="450"
+        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="450"
         x:Class="OpenSSH_GUI.Views.MainWindow"
         x:DataType="viewModels:MainWindowViewModel"
-        Width="1150"
+        Width="1200"
         Height="450"
         Title="{Binding WindowTitle}">
     <Window.Styles>
@@ -161,7 +161,7 @@
                 </DataGridTemplateColumn>
 
                 <!-- Export / Actions column -->
-                <DataGridTemplateColumn Width="190" CanUserSort="False" CanUserResize="False"
+                <DataGridTemplateColumn Width="240" CanUserSort="False" CanUserResize="False"
                                         CanUserReorder="False" CellTemplate="{StaticResource SshKeyExportButtons}">
                     <DataGridTemplateColumn.Header>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="3" Margin="5">

@@ -8,6 +8,7 @@ OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH
 - find, load, generate, re-encrypt, rename, convert (OpenSSH/PuTTY) and delete SSH keys;
 - list, add and remove the keys of the SSH agent (`ISshAgentService`, based on SshNet.Agent);
 - edit `known_hosts` and `authorized_keys` locally, and on remote servers over SFTP;
+- upload a public key to the connected server and test the login (`ServerConnectionService.InstallPublicKeyAsync`);
 - verify server host keys against `known_hosts` (TOFU);
 - parse `ssh_config`/`sshd_config` and expose them through `Microsoft.Extensions.Configuration`.
 
@@ -135,6 +136,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
   - Use resx (`OpenSSH_GUI/Resources/StringsAndTexts.resx`) for user-facing text, and add every new key to **both** `StringsAndTexts.resx` and `StringsAndTexts.de.resx`. Both files hold the same keys (checked by `ResourceTests`). The texts of the dialogs are in `OpenSSH_GUI.Dialogs/Resources/DialogTexts.resx`, in the same way.
   - Window-specific keys use the window-name prefix (e.g. `MainWindow...`); shared keys (e.g. `Error`, `CancelAndClose`, `SaveAndClose`, `HostKeyUnknownTitle`) may be unprefixed.
   - The generated class lives in `OpenSSH_GUI.Resources`: `using OpenSSH_GUI.Resources;` in C#; `xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"` and `{x:Static openSshGui:StringsAndTexts.Key}` in XAML.
+- **Buttons:** an icon shows what a button does, and its tooltip explains it. Do not add buttons with a text, and no texts in a window that explain a button. `Provide Password` in the key list is the exception. Do not squeeze windows: use the spacing of the existing ones.
 - **Keyboard and screen readers:** buttons without text and all input fields need `AutomationProperties.Name` with a resx string (checked by `KeyFileEditorsUiTests`). `SubmitButtons.UseDefaultKeys` binds Enter and Escape; do not set it in windows that edit files, because they save or discard without asking.
 - **Namespaces and files:** file-scoped namespaces matching the folder. Views in `Views/*Window.axaml`, ViewModels in `ViewModels/*ViewModel.cs`, reusable controls in `OpenSSH_GUI/Resources/Controls/`.
 - **Async:** pass `CancellationToken` through; use `IAsyncEnumerable` with `[EnumeratorCancellation]`. `ValueTask` is used in `SshKeyManager`, the generator, `InitializeAsync` and `ResolveViewAsync`; dialog (`IMessageBoxProvider`), config (`IMutableConfiguration<T>`), trust-prompt (`IHostKeyTrustPrompt`) interfaces and `BooleanSubmitAsync` use `Task`. Match the signature of the interface you implement.
@@ -180,6 +182,7 @@ Changes here need tests and careful review.
    - `RemoteSshDirectoryMode = 700` and `RemoteSshFileMode = 600` are SSH.NET "decimal-octal" literals. **Do not change them to `0x1C0` or other octal forms.** They are applied only when the server OS is Unix/MacOSX and only on newly created entries; existing remote modes are left unchanged.
    - Never truncate a remote file before its new content is transferred: an empty `authorized_keys` locks the user out. `WriteRemoteFileAsync` writes a temporary file and renames it. It writes into the existing file (shortened only at the end) on Windows servers and where the server does not allow the replacement.
    - Read and write text files through `TextContent`, locally and on the server. It keeps bytes that are not UTF-8.
+   - `InstallPublicKeyAsync` writes only to the connected server, after a confirmation in the main window. It tests the login with a connection of its own and the same host key check, and never replaces the current connection.
    - `WouldLockOut` makes the window ask before the last key of the current connection is removed.
    - Keep `OperationTimeout` and `KeepAliveInterval`: without a limit, a dead connection blocks a window forever. `ErrorOccurred` sets `IsConnected` to `false`, on the context that connected.
    - Use SFTP for remote file access. The only remote shell commands are the fixed strings `uname -s` and `ver` in `GetServerOsAsync`. Never interpolate user or file data into `CreateCommand`.
@@ -202,7 +205,7 @@ Changes here need tests and careful review.
 - **Fixtures:** `OpenSSH_GUI.Tests/Assets/Testfiles/`, embedded as `OpenSSH_GUI.Tests.Assets.Testfiles.<file>`.
 - **Real keys:** generate with SshNet.Keygen (`SshKey.Generate`); see `BasicSshKeyFileInformationTests`, `SshKeyManagerPasswordTests`.
 - **Cross-platform:** CI runs tests on Ubuntu, Windows and macOS; tests must pass on all three.
-- **Real programs:** `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests` start `sshd` as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
+- **Real programs:** `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests` and `UploadKeyUiTests` start `sshd` (`SshTestServer`) as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
 - **Coverage gaps:** no tests for the key details window, and only the names of controls, the options menu and the row of a locked key are tested in the main and settings windows. Add tests when you change these areas.
 
 ## Branches, versioning, commits and PRs

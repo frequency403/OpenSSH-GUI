@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
 using OpenSSH_GUI.Core.Lib.Keys;
+using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Resources.Wrapper;
 using OpenSSH_GUI.Core.Services;
@@ -164,6 +165,39 @@ public partial class MainWindowViewModel : ViewModelBase
     [ReactiveCommand]
     private Task ShowPublicKeyExportWindow(SshKeyFile key, CancellationToken token = default) =>
         ShowExportWindow(key, key.PublicKey, null, token);
+
+    /// <summary>Adds the public key to the server that is connected, after a confirmation.</summary>
+    [ReactiveCommand]
+    private async Task UploadPublicKeyAsync(SshKeyFile key, CancellationToken cancellationToken = default)
+    {
+        var title = StringsAndTexts.MainWindowUploadKeyTitle;
+        var server = ServerConnectionService.ServerConnection.ConnectionString;
+        if (await _messageBoxProvider.ShowMessageBoxAsync(
+                title, string.Format(StringsAndTexts.MainWindowUploadKeyQuestion, key.FileName, server),
+                MessageBoxButtons.YesNo, MaterialIconKind.QuestionBoxOutline) is not MessageBoxResult.Yes) return;
+        try
+        {
+            var result = await ServerConnectionService.InstallPublicKeyAsync(key, cancellationToken);
+            await _messageBoxProvider.ShowMessageBoxAsync(
+                title, DescribeUpload(result), MessageBoxButtons.Ok,
+                result.LoginWorks ? MaterialIconKind.InformationOutline : MaterialIconKind.WarningOutline);
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Error uploading the public key");
+            await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
+        }
+    }
+
+    private static string DescribeUpload(KeyInstallation result) => string.Join(
+        " ",
+        result.Added ? StringsAndTexts.MainWindowUploadKeyAdded : StringsAndTexts.MainWindowUploadKeyAlreadyAdded,
+        result switch
+        {
+            { LoginWorks: true } => StringsAndTexts.MainWindowUploadKeyLoginSucceeded,
+            { ServerOs: PlatformID.Win32NT } => StringsAndTexts.MainWindowUploadKeyLoginFailedWindows,
+            _ => StringsAndTexts.MainWindowUploadKeyLoginFailed
+        });
 
     private async Task ShowExportWindow(SshKeyFile key, string content, string? windowTitle = null,
         CancellationToken token = default)

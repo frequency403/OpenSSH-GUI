@@ -18,6 +18,7 @@
         </p>
         <ul>
             <li>Generate RSA, ECDSA and ED25519 keys</li>
+            <li>Upload a public key to a server and test the login, like ssh-copy-id</li>
             <li>Convert keys between OpenSSH and PuTTY formats</li>
             <li>Change passphrases, rename and delete keys</li>
             <li>Edit the SSH config with a form, a syntax check and a backup</li>

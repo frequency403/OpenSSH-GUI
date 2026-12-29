@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.HostKeys;
+using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
 using ReactiveUI;
 using ReactiveUI.Primitives;
@@ -82,10 +83,16 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     {
         try
         {
-            var (connected, rejectedKey) = await TryConnectAsync(connectionCredentials, token);
-            if (rejectedKey is null) return connected;
+            DisposeCurrentConnection();
+            ServerConnection = ServerConnection.Empty;
+            var (connection, usable, rejectedKey) = await TryConnectAsync(connectionCredentials, token);
+            if (connection is not null)
+            {
+                ServerConnection = connection;
+                return usable;
+            }
 
-            if (rejectedKey.Status is not HostKeyVerificationStatus.Unknown)
+            if (rejectedKey!.Status is not HostKeyVerificationStatus.Unknown)
                 throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
 
             // Trust on first use: the user has to confirm the fingerprint before the key is stored.
@@ -93,10 +100,9 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
                 throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
 
             _knownHostKeyStore.Add(rejectedKey.HostKey);
-            (connected, rejectedKey) = await TryConnectAsync(connectionCredentials, token);
-            return rejectedKey is null
-                ? connected
-                : throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
+            (connection, usable, rejectedKey) = await TryConnectAsync(connectionCredentials, token);
+            ServerConnection = connection ?? throw new HostKeyVerificationException(rejectedKey!.HostKey, rejectedKey.Status);
+            return usable;
         }
         catch (Exception e)
         {
@@ -106,18 +112,56 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     }
 
     /// <summary>
+    ///     Adds the public key to the <c>authorized_keys</c> file of the connected server and then logs in with the key to
+    ///     test it. The test uses a connection of its own, <see cref="ServerConnection" /> stays as it is.
+    /// </summary>
+    /// <param name="key">The unlocked key.</param>
+    /// <param name="token">A token to cancel the operation.</param>
+    /// <exception cref="InvalidOperationException">There is no connection to a server.</exception>
+    public async ValueTask<KeyInstallation> InstallPublicKeyAsync(SshKeyFile key, CancellationToken token = default)
+    {
+        var server = ServerConnection;
+        try
+        {
+            var authorizedKeys = await server.GetAuthorizedKeysFromServerAsync(token);
+            var added = authorizedKeys.Add(key.AuthorizedKey);
+            await server.WriteAuthorizedKeysChangesToServerAsync(authorizedKeys, token);
+            return new KeyInstallation(added, server.ServerOs, await TestLoginAsync(server.ConnectionCredentials, key, token));
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Error setting up the key on the server");
+            throw;
+        }
+    }
+
+    private async ValueTask<bool> TestLoginAsync(ConnectionCredentials server, SshKeyFile key, CancellationToken token)
+    {
+        try
+        {
+            var credentials = new KeyConnectionCredentials($"[{server.Hostname}]:{server.Port}", server.Username, key);
+            using var connection = (await TryConnectAsync(credentials, token)).Connection;
+            return connection is not null;
+        }
+        catch (Exception e) when (!token.IsCancellationRequested)
+        {
+            _logger.LogWarning(e, "The login with the new key failed");
+            return false;
+        }
+    }
+
+    /// <summary>
     ///     Connects with host key verification against <c>known_hosts</c>.
     /// </summary>
     /// <returns>
-    ///     The connection result, or the rejected host key if the connection was aborted
-    ///     because the host key could not be verified.
+    ///     The open connection and whether the operating system of the server is supported, or the rejected host key if the
+    ///     connection was aborted because the host key could not be verified.
     /// </returns>
-    private async ValueTask<(bool Connected, RejectedHostKey? RejectedKey)> TryConnectAsync(
+    private async ValueTask<(ServerConnection? Connection, bool Usable, RejectedHostKey? RejectedKey)> TryConnectAsync(
         ConnectionCredentials connectionCredentials, CancellationToken token)
     {
         RejectedHostKey? rejectedKey = null;
-        DisposeCurrentConnection();
-        ServerConnection = ServerConnection.WithCredentials(
+        var connection = ServerConnection.WithCredentials(
             connectionCredentials, hostKey =>
             {
                 var status = _knownHostKeyStore.Verify(hostKey);
@@ -130,16 +174,16 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(ConnectTimeout);
-            return (await ServerConnection.ConnectToServerAsync(timeout.Token), null);
+            return (connection, await connection.ConnectToServerAsync(timeout.Token), null);
         }
-        catch (Exception e) when (rejectedKey is not null)
+        catch (Exception e)
         {
+            connection.Dispose();
+            if (rejectedKey is null) throw;
             _logger.LogWarning(
                 e, "Host key {fingerprint} of {host} rejected: {status}", rejectedKey.HostKey.FingerprintSha256,
                 rejectedKey.HostKey.KnownHostsName, rejectedKey.Status);
-            DisposeCurrentConnection();
-            ServerConnection = ServerConnection.Empty;
-            return (false, rejectedKey);
+            return (null, false, rejectedKey);
         }
     }
 
