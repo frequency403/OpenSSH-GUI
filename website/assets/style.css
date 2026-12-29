@@ -108,6 +108,10 @@ pre code { background: none; padding: 0; overflow-wrap: normal; }
 .guide .get-app h2 { margin: 0 0 0.5rem; }
 .guide .get-app p:last-child { margin-bottom: 0; }
 
+.guide .more ul { list-style: none; padding: 0; }
+
+.not-found { max-width: 46.5rem; margin: 0 auto; padding: 3.5rem 1.25rem 0; }
+
 .site-footer { max-width: 74.5rem; margin: 5rem auto 0; padding: 1.5rem 1.25rem 3rem; color: var(--soft-text); font-size: 0.95rem; }
 .site-footer a { margin-right: 1.25rem; }
 .site-footer p:first-child a { margin-right: 0; }

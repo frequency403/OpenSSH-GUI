@@ -3,6 +3,8 @@ title: Convert a PuTTY .ppk key to OpenSSH
 description: Convert a .ppk private key to the OpenSSH format on Windows, Linux and macOS, with a GUI or with puttygen on the command line.
 permalink: /convert-ppk-to-openssh/
 guide: true
+order: 1
+summary: With a GUI on Windows, Linux and macOS, or with puttygen.
 ---
 
 # Convert a PuTTY .ppk key to OpenSSH

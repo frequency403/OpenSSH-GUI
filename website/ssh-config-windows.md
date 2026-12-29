@@ -3,6 +3,8 @@ title: Create and edit the SSH config file on Windows
 description: Where the SSH config file is on Windows, how to add a host with user, port and key, and how to fix a config file that is ignored.
 permalink: /ssh-config-windows/
 guide: true
+order: 2
+summary: Where the file is, what goes into it and why it is ignored.
 ---
 
 # Create and edit the SSH config file on Windows
