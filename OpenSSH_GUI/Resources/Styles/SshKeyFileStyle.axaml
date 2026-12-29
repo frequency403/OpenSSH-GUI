@@ -54,7 +54,7 @@
     <DataTemplate x:Key="SshKeyExportButtons" DataType="keys:SshKeyFile">
         <UniformGrid Rows="1" Columns="0" ColumnSpacing="10" HorizontalAlignment="Center">
             <Button Name="InstallKeyButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowSetUpOnServer}" Padding="5" Background="{DynamicResource VerifiedBrush}"
-                    HorizontalAlignment="Stretch" IsEnabled="{Binding HasPublicKey}"
+                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}"
                     Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).OpenInstallKeyWindowCommand}"
                     CommandParameter="{Binding .}">
                 <ToolTip.Tip>

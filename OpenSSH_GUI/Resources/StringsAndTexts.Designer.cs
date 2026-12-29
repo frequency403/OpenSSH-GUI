@@ -1161,12 +1161,6 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string InstallKeyWindowLoginNotTested {
-            get {
-                return ResourceManager.GetString("InstallKeyWindowLoginNotTested", resourceCulture);
-            }
-        }
-        
         public static string InstallKeyWindowLoginFailed {
             get {
                 return ResourceManager.GetString("InstallKeyWindowLoginFailed", resourceCulture);

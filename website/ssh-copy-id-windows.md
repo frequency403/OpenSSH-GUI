@@ -17,14 +17,14 @@ You need an SSH key and a login that already works, for example with a password.
 
 This works from version 3.8.0, on Windows, Linux and macOS.
 
-1. Click "Set up on server" in the row of the key.
+1. Click the green button with the server in the row of the key. If the key has a passphrase, unlock it first with "Provide Password".
 2. Choose a host from your SSH config, or enter the host name and the user. Add a port with a colon, such as `web.example.com:2222`.
-3. Enter the password and click "Set up key".
+3. Enter the password and click the green button.
 4. On the first connection, compare the fingerprint of the server and confirm it.
 
-![Window that sets up a key on a server and shows that the login works]({{ '/assets/set-up-key.png' | relative_url }}){: width="480" height="280"}
+![Window that sets up a key on a server and shows that the login works]({{ '/assets/set-up-key.png' | relative_url }}){: width="600" height="WH"}
 
-OpenSSH GUI adds the key and then logs in with it as a test. You can save the server under a short name in your SSH config, so that `ssh web` is enough to connect.
+OpenSSH GUI adds the key and then logs in with it as a test. Then you can enter a short name and save the server in your SSH config, so that `ssh web` is enough to connect.
 
 ## With PowerShell
 

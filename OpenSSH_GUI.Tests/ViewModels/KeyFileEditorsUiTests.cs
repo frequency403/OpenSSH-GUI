@@ -198,7 +198,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
 
         window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text)
             .Intersect(["id_locked", key.Fingerprint]).Count().ShouldBe(2);
-        IsEnabled(StringsAndTexts.MainWindowSetUpOnServer).ShouldBeTrue();
+        IsEnabled(StringsAndTexts.MainWindowSetUpOnServer).ShouldBeFalse();
         IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText).ShouldBeTrue();
         IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText).ShouldBeFalse();
         window.Close();

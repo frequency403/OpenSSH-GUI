@@ -100,7 +100,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     ///     It uses connections of its own, <see cref="ServerConnection" /> stays as it is.
     /// </summary>
     /// <param name="connectionCredentials">A login that already works, for example with a password.</param>
-    /// <param name="key">The key to set up. It can be locked, but then the login is not tested.</param>
+    /// <param name="key">The key to set up. It must be unlocked for the test.</param>
     /// <param name="token">A token to cancel the operation.</param>
     /// <exception cref="HostKeyVerificationException">The host key is not trusted.</exception>
     /// <exception cref="NotSupportedException">The operating system of the server is unknown.</exception>
@@ -127,19 +127,18 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         }
     }
 
-    private async ValueTask<KeyLoginTest> TestLoginAsync(ConnectionCredentials server, SshKeyFile key, CancellationToken token)
+    private async ValueTask<bool> TestLoginAsync(ConnectionCredentials server, SshKeyFile key, CancellationToken token)
     {
-        if (key.PrivateKeyFile is null) return KeyLoginTest.KeyIsLocked;
         try
         {
             var credentials = new KeyConnectionCredentials($"[{server.Hostname}]:{server.Port}", server.Username, key);
             (await OpenConnectionAsync(credentials, token)).Connection.Dispose();
-            return KeyLoginTest.Succeeded;
+            return true;
         }
         catch (Exception e) when (!token.IsCancellationRequested)
         {
             _logger.LogWarning(e, "The login with the new key failed");
-            return KeyLoginTest.Failed;
+            return false;
         }
     }
 

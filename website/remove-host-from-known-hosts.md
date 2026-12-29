@@ -31,7 +31,7 @@ Compare it with the fingerprint in the warning.
 
 Use a version after 3.4.2. Older versions do not save this change.
 
-1. Click "known_hosts" at the bottom of the main window. Up to version 3.7.0 it is the blue button.
+1. Click the blue button at the bottom of the main window to open `known_hosts`.
 2. Find the server in the list. Expand it if you want to remove only one of its keys.
 3. Click the green check mark of the host or key to mark it for deletion.
 4. Click the green save button.

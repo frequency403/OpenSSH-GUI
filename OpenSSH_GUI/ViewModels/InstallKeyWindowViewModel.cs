@@ -127,8 +127,8 @@ public sealed partial class InstallKeyWindowViewModel : ViewModelBase<SshKeyFile
             var result = await _serverConnectionService.InstallPublicKeyAsync(login, _key!, cancellationToken);
             Password = string.Empty;
             _server = login;
-            if (result.LoginTest is KeyLoginTest.Failed) ErrorText = Describe(result);
-            else ResultText = Describe(result);
+            if (result.LoginWorks) ResultText = Describe(result);
+            else ErrorText = Describe(result);
             OfferToSaveHost(login);
         }
         catch (NotSupportedException)
@@ -148,11 +148,10 @@ public sealed partial class InstallKeyWindowViewModel : ViewModelBase<SshKeyFile
     private static string Describe(KeyInstallation result) => string.Join(
         " ",
         result.Added ? StringsAndTexts.InstallKeyWindowAdded : StringsAndTexts.InstallKeyWindowAlreadyAdded,
-        result.LoginTest switch
+        result switch
         {
-            KeyLoginTest.Succeeded => StringsAndTexts.InstallKeyWindowLoginSucceeded,
-            KeyLoginTest.KeyIsLocked => StringsAndTexts.InstallKeyWindowLoginNotTested,
-            _ when result.ServerOs is PlatformID.Win32NT => StringsAndTexts.InstallKeyWindowLoginFailedWindows,
+            { LoginWorks: true } => StringsAndTexts.InstallKeyWindowLoginSucceeded,
+            { ServerOs: PlatformID.Win32NT } => StringsAndTexts.InstallKeyWindowLoginFailedWindows,
             _ => StringsAndTexts.InstallKeyWindowLoginFailed
         });
 

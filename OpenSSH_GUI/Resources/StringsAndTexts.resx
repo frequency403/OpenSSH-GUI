@@ -590,9 +590,6 @@ eval "$(ssh-agent)"</value>
     <data name="InstallKeyWindowLoginSucceeded" xml:space="preserve">
         <value>The login with it works.</value>
     </data>
-    <data name="InstallKeyWindowLoginNotTested" xml:space="preserve">
-        <value>The login with it was not tested, because the key is locked.</value>
-    </data>
     <data name="InstallKeyWindowLoginFailed" xml:space="preserve">
         <value>The login with it failed. The server may not allow keys, or it reads them from another file.</value>
     </data>

@@ -57,19 +57,17 @@ public sealed class ServerConnectionServiceTests : IDisposable
         await _prompt.Received(1).ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>(), Arg.Any<IReadOnlyList<string>>());
     }
 
-    [AvaloniaTheory]
-    [InlineData(null, KeyLoginTest.Succeeded)]
-    [InlineData("secret", KeyLoginTest.KeyIsLocked)]
-    public async Task InstallPublicKey_AddsTheKeyOnceAndTestsTheLogin(string? passphrase, KeyLoginTest expected)
+    [AvaloniaFact]
+    public async Task InstallPublicKey_AddsTheKeyOnceAndTestsTheLogin()
     {
         var address = await StartServerAsync(useHomeDirectory: true);
         var path = Path.Combine(RemoteSshDirectory, "authorized_keys");
         await File.WriteAllTextAsync(path, "# keep\n", Token);
-        var key = await LoadKeyAsync(CreateKey("new", passphrase));
+        var key = await LoadKeyAsync(CreateKey("new"));
         var login = new KeyConnectionCredentials(address, Environment.UserName, await LoadKeyAsync(ClientKeyPath));
 
-        (await _service.InstallPublicKeyAsync(login, key, Token)).ShouldBe(new KeyInstallation(true, PlatformID.Unix, expected));
-        (await _service.InstallPublicKeyAsync(login, key, Token)).ShouldBe(new KeyInstallation(false, PlatformID.Unix, expected));
+        (await _service.InstallPublicKeyAsync(login, key, Token)).ShouldBe(new KeyInstallation(true, PlatformID.Unix, true));
+        (await _service.InstallPublicKeyAsync(login, key, Token)).ShouldBe(new KeyInstallation(false, PlatformID.Unix, true));
 
         var publicKey = (await File.ReadAllTextAsync(Path.Combine(_directory.FullName, "new.pub"), Token)).Trim();
         (await File.ReadAllTextAsync(path, Token)).ShouldBe($"# keep\n{publicKey}\n");
@@ -85,7 +83,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
 
         var result = await _service.InstallPublicKeyAsync(login, await LoadKeyAsync(CreateKey("new")), Token);
 
-        result.ShouldBe(new KeyInstallation(true, PlatformID.Unix, KeyLoginTest.Failed));
+        result.ShouldBe(new KeyInstallation(true, PlatformID.Unix, false));
         _service.IsConnected.ShouldBeTrue();
         (await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token)).AuthorizedKeys.ShouldHaveSingleItem().Comment.ShouldBe("new key");
     }

@@ -24,7 +24,7 @@ These steps are the same on Windows, Linux and macOS.
 2. **Check for a key with the same name.** `server.ppk` becomes `server` and `server.pub`. Version 3.4.0 and earlier overwrite existing files with these names without asking.
 3. **Copy the `.ppk` file to your `.ssh` folder** and start OpenSSH GUI. You can also add another folder in the application settings under "Lookup Paths".
 4. **Enter the passphrase**, if the key has one. Click "Provide Password" in its row.
-5. **Open the key details** with the "…" button at the end of the row and "Key details". Up to version 3.7.0 it is the purple button.
+5. **Open the key details** with the purple button at the end of the row.
 6. **Click the wide button next to "Current: PuTTYv3".** It converts the key to OpenSSH. The arrow beside it lists the other formats.
 
 ![Key details of a .ppk file with the convert button next to the current format]({{ '/assets/key-details.png' | relative_url }}){: width="400" height="375"}
