@@ -19,6 +19,7 @@
     <PackageReference Include="Serilog.Sinks.Console" />
     <PackageReference Include="Serilog.Sinks.File" />
     <PackageReference Include="SSH.NET" />
+    <PackageReference Include="SshNet.Agent" />
     <PackageReference Include="SshNet.Keygen" />
     <PackageReference Include="SshNet.PuttyKeyFile" />
     <PackageReference Include="System.Interactive" />

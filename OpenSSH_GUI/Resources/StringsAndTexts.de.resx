@@ -437,4 +437,51 @@ Fahren Sie nur fort, wenn Sie diesen Fingerprint überprüft haben. Diesem Host 
     <data name="EditSshConfigWindowInvalidHost" xml:space="preserve">
         <value>Bitte einen Alias angeben. Leerzeichen und die Zeichen " ' \ = # sind nicht erlaubt.</value>
     </data>
+    <data name="MainWindowOpenSshAgent" xml:space="preserve">
+        <value>Keys im SSH-Agent</value>
+    </data>
+    <data name="SshAgentWindowTitle" xml:space="preserve">
+        <value>SSH-Agent</value>
+    </data>
+    <data name="SshAgentWindowDescription" xml:space="preserve">
+        <value>Der Agent hält entsperrte Keys bereit, sodass SSH nicht erneut nach der Passphrase fragt.</value>
+    </data>
+    <data name="SshAgentWindowRefresh" xml:space="preserve">
+        <value>Liste neu laden</value>
+    </data>
+    <data name="SshAgentWindowAdd" xml:space="preserve">
+        <value>Key zum Agent hinzufügen</value>
+    </data>
+    <data name="SshAgentWindowRemove" xml:space="preserve">
+        <value>Key aus dem Agent entfernen. Die Key-Datei bleibt erhalten.</value>
+    </data>
+    <data name="SshAgentWindowRemoveAll" xml:space="preserve">
+        <value>Alle Keys aus dem Agent entfernen</value>
+    </data>
+    <data name="SshAgentWindowRemoveAllQuestion" xml:space="preserve">
+        <value>Alle Keys aus dem Agent entfernen? Die Key-Dateien bleiben erhalten.</value>
+    </data>
+    <data name="SshAgentWindowEmpty" xml:space="preserve">
+        <value>Der Agent enthält keine Keys.</value>
+    </data>
+    <data name="SshAgentWindowNoKeyToAdd" xml:space="preserve">
+        <value>Kein Key zum Hinzufügen</value>
+    </data>
+    <data name="SshAgentWindowLockedKeys" xml:space="preserve">
+        <value>Keys mit Passphrase erscheinen hier, nachdem du sie im Hauptfenster entsperrt hast.</value>
+    </data>
+    <data name="SshAgentWindowUnavailable" xml:space="preserve">
+        <value>Es läuft kein SSH-Agent.</value>
+    </data>
+    <data name="SshAgentWindowUnavailableWindows" xml:space="preserve">
+        <value>Öffne PowerShell als Administrator, führe diesen Befehl aus und lade danach die Liste neu:
+Set-Service ssh-agent -StartupType Automatic -Status Running</value>
+    </data>
+    <data name="SshAgentWindowUnavailableUnix" xml:space="preserve">
+        <value>Die Variable SSH_AUTH_SOCK muss beim Start von OpenSSH GUI auf einen laufenden Agent zeigen. Führe diesen Befehl in einem Terminal aus und starte OpenSSH GUI danach aus demselben Terminal:
+eval "$(ssh-agent)"</value>
+    </data>
+    <data name="SshAgentWindowChangeFailed" xml:space="preserve">
+        <value>Der Agent hat die Änderung nicht angenommen: {0}</value>
+    </data>
 </root>

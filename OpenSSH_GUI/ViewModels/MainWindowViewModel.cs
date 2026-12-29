@@ -116,6 +116,9 @@ public partial class MainWindowViewModel : ViewModelBase
     private Task OpenEditSshConfigWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<EditSshConfigWindow, EditSshConfigViewModel>(cancellationToken);
 
     [ReactiveCommand]
+    private Task OpenSshAgentWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<SshAgentWindow, SshAgentWindowViewModel>(cancellationToken);
+
+    [ReactiveCommand]
     private Task OpenConnectToServerWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<ConnectToServerWindow, ConnectToServerViewModel>(cancellationToken);
 
     [ReactiveCommand]

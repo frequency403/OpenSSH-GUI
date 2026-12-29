@@ -182,6 +182,96 @@ namespace OpenSSH_GUI.Resources {
                 return ResourceManager.GetString("EditSshConfigWindowInvalidHost", resourceCulture);
             }
         }
+
+        public static string MainWindowOpenSshAgent {
+            get {
+                return ResourceManager.GetString("MainWindowOpenSshAgent", resourceCulture);
+            }
+        }
+
+        public static string SshAgentWindowTitle {
+            get {
+                return ResourceManager.GetString("SshAgentWindowTitle", resourceCulture);
+            }
+        }
+
+        public static string SshAgentWindowDescription {
+            get {
+                return ResourceManager.GetString("SshAgentWindowDescription", resourceCulture);
+            }
+        }
+
+        public static string SshAgentWindowRefresh {
+            get {
+                return ResourceManager.GetString("SshAgentWindowRefresh", resourceCulture);
+            }
+        }
+
+        public static string SshAgentWindowAdd {
+            get {
+                return ResourceManager.GetString("SshAgentWindowAdd", resourceCulture);
+            }
+        }
+
+        public static string SshAgentWindowRemove {
+            get {
+                return ResourceManager.GetString("SshAgentWindowRemove", resourceCulture);
+            }
+        }
+
+        public static string SshAgentWindowRemoveAll {
+            get {
+                return ResourceManager.GetString("SshAgentWindowRemoveAll", resourceCulture);
+            }
+        }
+
+        public static string SshAgentWindowRemoveAllQuestion {
+            get {
+                return ResourceManager.GetString("SshAgentWindowRemoveAllQuestion", resourceCulture);
+            }
+        }
+
+        public static string SshAgentWindowEmpty {
+            get {
+                return ResourceManager.GetString("SshAgentWindowEmpty", resourceCulture);
+            }
+        }
+
+        public static string SshAgentWindowNoKeyToAdd {
+            get {
+                return ResourceManager.GetString("SshAgentWindowNoKeyToAdd", resourceCulture);
+            }
+        }
+
+        public static string SshAgentWindowLockedKeys {
+            get {
+                return ResourceManager.GetString("SshAgentWindowLockedKeys", resourceCulture);
+            }
+        }
+
+        public static string SshAgentWindowUnavailable {
+            get {
+                return ResourceManager.GetString("SshAgentWindowUnavailable", resourceCulture);
+            }
+        }
+
+        public static string SshAgentWindowUnavailableWindows {
+            get {
+                return ResourceManager.GetString("SshAgentWindowUnavailableWindows", resourceCulture);
+            }
+        }
+
+        public static string SshAgentWindowUnavailableUnix {
+            get {
+                return ResourceManager.GetString("SshAgentWindowUnavailableUnix", resourceCulture);
+            }
+        }
+
+        public static string SshAgentWindowChangeFailed {
+            get {
+                return ResourceManager.GetString("SshAgentWindowChangeFailed", resourceCulture);
+            }
+        }
         
         public static string Error {
             get {

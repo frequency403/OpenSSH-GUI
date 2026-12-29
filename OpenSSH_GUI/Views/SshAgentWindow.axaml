@@ -1,0 +1,103 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:viewModels="clr-namespace:OpenSSH_GUI.ViewModels"
+        xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"
+        xmlns:agent="clr-namespace:OpenSSH_GUI.Core.Lib.Agent;assembly=OpenSSH_GUI.Core"
+        xmlns:keys="clr-namespace:OpenSSH_GUI.Core.Lib.Keys;assembly=OpenSSH_GUI.Core"
+        mc:Ignorable="d"
+        x:Class="OpenSSH_GUI.Views.SshAgentWindow"
+        x:DataType="viewModels:SshAgentWindowViewModel"
+        Width="900"
+        Height="450"
+        MinWidth="700"
+        MinHeight="300"
+        Title="{x:Static openSshGui:StringsAndTexts.SshAgentWindowTitle}">
+    <Grid RowDefinitions="Auto * Auto Auto" RowSpacing="10" Margin="10">
+
+        <Grid Grid.Row="0" ColumnDefinitions="* Auto Auto" ColumnSpacing="5">
+            <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
+                       Text="{x:Static openSshGui:StringsAndTexts.SshAgentWindowDescription}" />
+            <Button Name="RefreshButton" Grid.Column="1" Command="{Binding RefreshCommand}">
+                <ToolTip.Tip>
+                    <Label Content="{x:Static openSshGui:StringsAndTexts.SshAgentWindowRefresh}" />
+                </ToolTip.Tip>
+                <avalonia:MaterialIcon Kind="Reload" />
+            </Button>
+            <Button Name="RemoveAllButton" Grid.Column="2" Command="{Binding RemoveAllKeysCommand}"
+                    IsEnabled="{Binding Identities.Count}" Background="{DynamicResource RevokedBrush}">
+                <ToolTip.Tip>
+                    <Label Content="{x:Static openSshGui:StringsAndTexts.SshAgentWindowRemoveAll}" />
+                </ToolTip.Tip>
+                <avalonia:MaterialIcon Kind="DeleteSweepOutline" />
+            </Button>
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding IsAvailable}">
+            <ItemsControl Name="IdentitiesControl" ItemsSource="{Binding Identities}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="agent:SshAgentIdentity">
+                        <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0 0 0 1" Padding="5 8">
+                            <Grid ColumnDefinitions="140 3* 2* Auto" ColumnSpacing="10">
+                                <TextBlock Grid.Column="0" Text="{Binding DisplayType}" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Fingerprint}" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Fingerprint}" />
+                                <TextBlock Grid.Column="2" Text="{Binding Comment}" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Comment}" />
+                                <Button Grid.Column="3" Classes="remove-identity" Padding="5"
+                                        Background="{DynamicResource RevokedBrush}"
+                                        Command="{Binding $parent[Window].((viewModels:SshAgentWindowViewModel)DataContext).RemoveKeyCommand}"
+                                        CommandParameter="{Binding .}">
+                                    <ToolTip.Tip>
+                                        <Label Content="{x:Static openSshGui:StringsAndTexts.SshAgentWindowRemove}" />
+                                    </ToolTip.Tip>
+                                    <avalonia:MaterialIcon Kind="KeyMinus" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <TextBlock Name="EmptyTextBlock" Grid.Row="1" IsVisible="{Binding IsEmpty}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Text="{x:Static openSshGui:StringsAndTexts.SshAgentWindowEmpty}" />
+
+        <StackPanel Name="UnavailablePanel" Grid.Row="1" IsVisible="{Binding !IsAvailable}" Spacing="10"
+                    MaxWidth="650" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock FontWeight="Bold" TextWrapping="Wrap"
+                       Text="{x:Static openSshGui:StringsAndTexts.SshAgentWindowUnavailable}" />
+            <SelectableTextBlock TextWrapping="Wrap" Text="{Binding UnavailableHint}" />
+        </StackPanel>
+
+        <Grid Grid.Row="2" ColumnDefinitions="* Auto" ColumnSpacing="5" IsVisible="{Binding IsAvailable}">
+            <ComboBox Name="AvailableKeysComboBox" Grid.Column="0" HorizontalAlignment="Stretch"
+                      PlaceholderText="{x:Static openSshGui:StringsAndTexts.SshAgentWindowNoKeyToAdd}"
+                      IsEnabled="{Binding AvailableKeys.Count}"
+                      ItemsSource="{Binding AvailableKeys}" SelectedItem="{Binding SelectedKey}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate DataType="keys:SshKeyFile">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <TextBlock Text="{Binding FileName}" />
+                            <TextBlock Text="{Binding Comment}" Foreground="{DynamicResource ForegroundSecondaryBrush}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Name="AddKeyButton" Grid.Column="1" Command="{Binding AddKeyCommand}"
+                    IsEnabled="{Binding SelectedKey, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    Background="{DynamicResource VerifiedBrush}">
+                <ToolTip.Tip>
+                    <Label Content="{x:Static openSshGui:StringsAndTexts.SshAgentWindowAdd}" />
+                </ToolTip.Tip>
+                <avalonia:MaterialIcon Kind="KeyPlus" />
+            </Button>
+        </Grid>
+
+        <TextBlock Name="LockedKeysTextBlock" Grid.Row="3" IsVisible="{Binding HasLockedKeys}" TextWrapping="Wrap"
+                   Text="{x:Static openSshGui:StringsAndTexts.SshAgentWindowLockedKeys}" />
+    </Grid>
+</Window>
