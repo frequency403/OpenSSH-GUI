@@ -17,7 +17,7 @@
 
 | Platform | Command or download |
 |---|---|
-| **Windows** | `winget install frequency403.OpenSSHGUI` or the `Setup.exe` from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest) |
+| **Windows** | `winget install frequency403.OpenSSHGUI` or the [setup file](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-Setup.exe) |
 | **Arch Linux** | `yay -S openssh-gui-bin` |
 | **Linux** | `OpenSSH-GUI-x86_64.AppImage` from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest) |
 | **macOS** | `.app.zip` from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest) (`osx-arm64` for Apple Silicon, `osx-x64` for Intel) |
