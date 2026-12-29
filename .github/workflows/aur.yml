@@ -21,6 +21,8 @@ permissions:
 jobs:
   package:
     name: ${{ matrix.package }}
+    # The release pull request already contains the new version, but its files exist only after the release.
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     # Arch Linux has no versions, and its users always have the current state.
     container: archlinux:base-devel
