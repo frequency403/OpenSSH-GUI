@@ -1,0 +1,25 @@
+name: Dependabot
+
+# Merges NuGet updates as soon as the required checks and the approval of claude-review.yml are there.
+# Updates of the actions need a click, because GITHUB_TOKEN must not merge changes to workflows.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  merge:
+    name: Enable auto-merge
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/nuget/')
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # The empty body keeps the title from appearing twice in the changelog.
+      - run: gh pr merge --auto --merge --body "" "$PR_URL"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
