@@ -4,7 +4,7 @@
 
 ## Building from source
 
-Requirements: .NET 10 SDK.
+Requirements: .NET 11 SDK.
 
 ```bash
 git clone https://github.com/frequency403/OpenSSH-GUI

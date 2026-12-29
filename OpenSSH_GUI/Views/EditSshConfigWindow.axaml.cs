@@ -4,7 +4,7 @@ using OpenSSH_GUI.ViewModels;
 
 namespace OpenSSH_GUI.Views;
 
-[UsedImplicitly]
+[UsedImplicitly, ExcludeFromViewRegistration]
 public partial class EditSshConfigWindow : WindowBase<EditSshConfigViewModel>
 {
     public EditSshConfigWindow() { InitializeComponent(); }

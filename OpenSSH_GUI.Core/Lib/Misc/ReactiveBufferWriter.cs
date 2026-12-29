@@ -14,6 +14,8 @@ public sealed class ReactiveBufferWriter<T> : IReactiveObject, IBufferWriter<T>
     private readonly ArrayBufferWriter<T> _inner;
     private readonly Lock _lockObject = new();
     private readonly string[] _propertyNames = [nameof(WrittenCount), nameof(WrittenMemory)];
+    private PropertyChangedEventHandler? _propertyChanged;
+    private PropertyChangingEventHandler? _propertyChanging;
 
     /// <summary>
     ///     Initializes a new instance with an optional initial capacity.
@@ -87,12 +89,33 @@ public sealed class ReactiveBufferWriter<T> : IReactiveObject, IBufferWriter<T>
         }
     }
 
-    public event PropertyChangedEventHandler? PropertyChanged;
-    public event PropertyChangingEventHandler? PropertyChanging;
+    /// <inheritdoc />
+    /// <remarks>ReactiveUI raises the event only after the subscription in the accessor.</remarks>
+    public event PropertyChangedEventHandler? PropertyChanged
+    {
+        add
+        {
+            this.SubscribePropertyChangedEvents();
+            _propertyChanged += value;
+        }
+        remove => _propertyChanged -= value;
+    }
 
-    void IReactiveObject.RaisePropertyChanging(PropertyChangingEventArgs args) { PropertyChanging?.Invoke(this, args); }
+    /// <inheritdoc />
+    /// <remarks>ReactiveUI raises the event only after the subscription in the accessor.</remarks>
+    public event PropertyChangingEventHandler? PropertyChanging
+    {
+        add
+        {
+            this.SubscribePropertyChangingEvents();
+            _propertyChanging += value;
+        }
+        remove => _propertyChanging -= value;
+    }
 
-    void IReactiveObject.RaisePropertyChanged(PropertyChangedEventArgs args) { PropertyChanged?.Invoke(this, args); }
+    void IReactiveObject.RaisePropertyChanging(PropertyChangingEventArgs args) { _propertyChanging?.Invoke(this, args); }
+
+    void IReactiveObject.RaisePropertyChanged(PropertyChangedEventArgs args) { _propertyChanged?.Invoke(this, args); }
 
     /// <summary>Resets the writer and notifies subscribers.</summary>
     public void Clear()

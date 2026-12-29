@@ -1,11 +1,10 @@
 using System.Buffers;
-using System.Reactive.Disposables;
-using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
 using System.Text;
+using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Lib.Misc;
 using ReactiveUI;
-using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 using SshNet.Keygen;
 using SshNet.Keygen.SshKeyEncryption;
@@ -22,7 +21,7 @@ namespace OpenSSH_GUI.Core.Lib.Keys;
 public sealed partial record SshKeyFilePassword : ReactiveRecord, IDisposable
 {
     private readonly ReactiveBufferWriter<byte> _bufferWriter = new(ushort.MaxValue);
-    private readonly CompositeDisposable _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
     private Encoding _encoding = Encoding.UTF8;
 
     /// <summary>
@@ -38,7 +37,7 @@ public sealed partial record SshKeyFilePassword : ReactiveRecord, IDisposable
     public SshKeyFilePassword()
     {
         _bufferWriter.WhenAnyValue(vm => vm.WrittenCount)
-            .ObserveOn(AvaloniaScheduler.Instance)
+            .ObserveOnUiThread()
             .Select(e => e != 0)
             .Subscribe(eval =>
             {

@@ -1,13 +1,14 @@
-using System.Reactive.Disposables;
-using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Enums;
+using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.MVVM;
 using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 
 namespace OpenSSH_GUI.Core.Resources.Wrapper;
 
@@ -27,7 +28,7 @@ public abstract class WindowBase<TViewModel, TViewModelInitializer> : WindowBase
 public abstract class WindowBase<TViewModel> : ReactiveWindow<TViewModel>, IDisposable
     where TViewModel : ViewModelBase
 {
-    private CompositeDisposable Disposables { get; } = new();
+    private MultipleDisposable Disposables { get; } = new();
     public required ILogger<WindowBase<TViewModel>> Logger { get; set; }
     public required IServiceProvider Services { get; set; }
     public required AppIconStore AppIconStore { get; set; }
@@ -37,10 +38,10 @@ public abstract class WindowBase<TViewModel> : ReactiveWindow<TViewModel>, IDisp
     protected void WindowInitialize(WindowStartupLocation startupLocation = WindowStartupLocation.CenterScreen)
     {
         EnsureInitialized();
-        Observable.FromEventPattern(
+        Signal.FromEventPattern(
                 h => ActualThemeVariantChanged += h,
                 h => ActualThemeVariantChanged -= h)
-            .ObserveOn(AvaloniaScheduler.Instance)
+            .ObserveOnUiThread()
             .Subscribe(_ => SetIcon())
             .DisposeWith(Disposables);
         try

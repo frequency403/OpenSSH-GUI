@@ -1,5 +1,5 @@
 using System.Text;
-using Avalonia.Headless.XUnit;
+using OpenSSH_GUI.Tests.Headless;
 using Avalonia.Threading;
 using OpenSSH_GUI.Core.Lib.Keys;
 using Shouldly;

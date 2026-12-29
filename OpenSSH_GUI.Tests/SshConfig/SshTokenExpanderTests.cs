@@ -1,4 +1,4 @@
-using Avalonia.Headless.XUnit;
+using OpenSSH_GUI.Tests.Headless;
 using OpenSSH_GUI.SshConfig.Parsers;
 using Shouldly;
 using Xunit;

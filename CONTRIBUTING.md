@@ -71,7 +71,7 @@ Start a [Discussion](https://github.com/frequency403/OpenSSH-GUI/discussions) fi
 
 - Follow existing code style
 - Keep commits focused (one thing per commit)
-- Start the pull request title with a type: `fix: ...`, `feat: ...`, `docs: ...`, `ci: ...` or `build: ...`. It becomes the changelog entry.
+- Start the pull request title with a type: `fix: ...`, `feat: ...`, `docs: ...`, `ci: ...` or `build: ...`. Write the commits the same way, the changelog is made from them.
 
 5. Test Locally
     ```bash
@@ -88,7 +88,7 @@ Start a [Discussion](https://github.com/frequency403/OpenSSH-GUI/discussions) fi
 ## Development Setup
 
 ### Prerequisites
-   - .NET SDK 10.0.100 or later
+   - .NET SDK 11.0.100 or later
    - Git
    - IDE: Visual Studio, VS Code, or Rider
 ### First Build

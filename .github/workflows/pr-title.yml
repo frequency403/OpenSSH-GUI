@@ -1,6 +1,6 @@
 name: Pull Request Title
 
-# The title becomes the squash commit, from which release-please derives the version and the changelog.
+# The title becomes the merge or squash commit, from which release-please derives the version and the changelog.
 on:
   pull_request:
     types: [ opened, edited, reopened, synchronize ]

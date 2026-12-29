@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using Avalonia.Headless.XUnit;
+using OpenSSH_GUI.Tests.Headless;
 using OpenSSH_GUI.SshConfig.Extensions;
 using OpenSSH_GUI.SshConfig.Models;
 using Xunit;

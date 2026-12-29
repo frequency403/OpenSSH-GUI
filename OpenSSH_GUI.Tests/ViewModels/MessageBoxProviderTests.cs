@@ -1,5 +1,5 @@
 using Avalonia.Controls;
-using Avalonia.Headless.XUnit;
+using OpenSSH_GUI.Tests.Headless;
 using Avalonia.Threading;
 using OpenSSH_GUI.Dialogs.Services;
 using Shouldly;

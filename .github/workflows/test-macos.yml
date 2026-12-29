@@ -70,4 +70,4 @@ jobs:
       - name: Start the app bundle
         env:
           OPENSSH_GUI_BINARY: ${{ github.workspace }}/artifacts/${{ matrix.rid }}/OpenSSH GUI.app/Contents/MacOS/OpenSSH_GUI
-        run: dotnet test OpenSSH_GUI.slnx --configuration Release --no-build --filter "Category=Package"
+        run: dotnet test OpenSSH_GUI.slnx --configuration Release --no-build --filter-trait "Category=Package"

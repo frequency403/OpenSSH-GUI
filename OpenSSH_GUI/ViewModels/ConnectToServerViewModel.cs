@@ -1,8 +1,5 @@
 ﻿using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Reactive;
-using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Media;
 using JetBrains.Annotations;
@@ -17,6 +14,9 @@ using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.SshConfig.Models;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 
 namespace OpenSSH_GUI.ViewModels;
@@ -82,8 +82,8 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         SelectedPublicKey = SshKeyManager.SshKeys.FirstOrDefault();
 
         this
-            .WhenAnyValue<ConnectToServerViewModel, SshHostSettings?>(viewModel => viewModel.SelectedHostSettings)
-            .SelectMany(async settings =>
+            .WhenAnyValue(viewModel => viewModel.SelectedHostSettings)
+            .SelectMany(settings => Signal.FromAsync(async () =>
             {
                 try
                 {
@@ -95,23 +95,23 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
                     logger.LogError(e, "Error testing connection");
                 }
 
-                return Unit.Default;
-            })
+                return RxVoid.Default;
+            }))
             .Subscribe()
             .DisposeWith(Disposables);
 
         this
             .WhenAnyValue(
                 viewModel => viewModel.AuthWithPublicKey, model => model.AuthWithAllKeys,
-                model => model._serverConnectionService.IsConnected)
-            .Subscribe(tuple => { KeyComboBoxEnabled = tuple is { Item3: false, Item1: true, Item2: false }; })
+                model => model._serverConnectionService.IsConnected,
+                (withPublicKey, withAllKeys, isConnected) => withPublicKey && !withAllKeys && !isConnected)
+            .Subscribe(enabled => { KeyComboBoxEnabled = enabled; })
             .DisposeWith(Disposables);
 
         this.WhenAnyValue(viewModel => viewModel.ConnectionCredentials)
             .Subscribe(credentials => { CanConnectToServer = credentials is not null; }).DisposeWith(Disposables);
 
-        Observable
-            .FromEventPattern<NotifyCollectionChangedEventHandler, NotifyCollectionChangedEventArgs>(
+        Signal.FromEventPattern<NotifyCollectionChangedEventHandler, NotifyCollectionChangedEventArgs>(
                 h => ((INotifyCollectionChanged)SshHostSettings).CollectionChanged += h,
                 h => ((INotifyCollectionChanged)SshHostSettings).CollectionChanged -= h)
             .Select(_ => SshHostSettings.Count)
@@ -211,7 +211,7 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
     }
 
     [ReactiveCommand]
-    private async ValueTask TestConnectionAsync(CancellationToken cancellationToken = default)
+    private async Task TestConnectionAsync(CancellationToken cancellationToken = default)
     {
         ConnectionCredentials = null;
         try

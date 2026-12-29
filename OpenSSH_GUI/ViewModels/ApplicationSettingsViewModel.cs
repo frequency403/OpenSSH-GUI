@@ -1,8 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Reactive;
-using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Platform.Storage;
 using JetBrains.Annotations;
@@ -10,6 +7,7 @@ using Material.Icons;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Enums;
+using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.MVVM;
@@ -18,7 +16,9 @@ using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
 using OpenSSH_GUI.Resources;
 using ReactiveUI;
-using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 using Serilog.Core;
 using Serilog.Events;
@@ -34,8 +34,8 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
     private readonly IMessageBoxProvider _messageBoxProvider;
     private readonly IMutableConfiguration<ApplicationConfiguration> _mutableConfiguration;
 
-    [ObservableAsProperty(ReadOnly = true)]
-    private ApplicationConfiguration _applicationConfiguration = ApplicationConfiguration.Default;
+    [ObservableAsProperty]
+    public partial ApplicationConfiguration ApplicationConfiguration { get; }
 
     [Reactive] private bool _canDeleteOldLogFiles;
 
@@ -63,26 +63,24 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
         _currentThemeVariant = _mutableConfiguration.Current.PreferredTheme;
         _daysToDeleteSelected = DaysToDelete[0];
 
-        _applicationConfigurationHelper = Observable.FromEventPattern<ApplicationConfiguration>(
+        _applicationConfigurationHelper = Signal.FromEvent<EventHandler<ApplicationConfiguration>, ApplicationConfiguration>(
+                onNext => (_, configuration) => onNext(configuration),
                 handler => mutableConfiguration.ConfigurationChanged += handler,
                 handler => mutableConfiguration.ConfigurationChanged -= handler)
-            .ObserveOn(AvaloniaScheduler.Instance)
-            .Select(pattern => pattern.EventArgs)
+            .ObserveOnUiThread()
             .StartWith(mutableConfiguration.Current)
-            .ToProperty(this, vm => vm.ApplicationConfiguration)
+            .ToProperty(this, vm => vm.ApplicationConfiguration, ApplicationConfiguration.Default)
             .DisposeWith(Disposables);
 
-        Observable
-            .FromEventPattern<LoggingLevelSwitchChangedEventArgs>(
+        Signal.FromEventPattern<LoggingLevelSwitchChangedEventArgs>(
                 handler => levelSwitch.MinimumLevelChanged += handler,
                 handler => levelSwitch.MinimumLevelChanged -= handler
-            ).ObserveOn(AvaloniaScheduler.Instance)
-            .Select(pattern => Observable.FromAsync(async () =>
+            ).ObserveOnUiThread()
+            .SwitchMap(pattern => Signal.FromAsync(async () =>
             {
                 await OnNextLevel(pattern.EventArgs);
-                return Unit.Default;
+                return RxVoid.Default;
             }))
-            .Switch()
             .Subscribe(
                 _ => { },
                 ex => logger.LogError(ex, "Error while changing loglevel")
@@ -93,13 +91,12 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
             .Skip(1)
             .DistinctUntilChanged()
             .Throttle(TimeSpan.FromMilliseconds(300))
-            .ObserveOn(AvaloniaScheduler.Instance)
-            .Select(x => Observable.FromAsync(async () =>
+            .ObserveOnUiThread()
+            .SwitchMap(x => Signal.FromAsync(async () =>
             {
                 await OnNextLevel(new LoggingLevelSwitchChangedEventArgs(_levelSwitch.MinimumLevel, x));
-                return Unit.Default;
+                return RxVoid.Default;
             }))
-            .Switch()
             .Subscribe(
                 _ => { },
                 ex => logger.LogError(ex, "Error while changing loglevel")
@@ -107,19 +104,19 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
             .DisposeWith(Disposables);
 
         this.WhenAnyValue(model => model.DaysToDeleteSelected)
-            .ObserveOn(AvaloniaScheduler.Instance)
+            .ObserveOnUiThread()
             .Subscribe(OnNextDaysToDelete)
             .DisposeWith(Disposables);
 
         this.WhenAnyValue(vm => vm.LogFiles.Count)
-            .ObserveOn(AvaloniaScheduler.Instance)
+            .ObserveOnUiThread()
             .DistinctUntilChanged()
             .Subscribe(count => { CanDeleteOldLogFiles = count > 0; })
             .DisposeWith(Disposables);
 
         this.WhenAnyValue(vm => vm.CurrentThemeVariant)
             .Skip(1)
-            .ObserveOn(AvaloniaScheduler.Instance)
+            .ObserveOnUiThread()
             .DistinctUntilChanged()
             .Subscribe(OnNextTheme)
             .DisposeWith(Disposables);
@@ -128,13 +125,12 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
             .Skip(1)
             .DistinctUntilChanged()
             .Throttle(TimeSpan.FromMilliseconds(300))
-            .ObserveOn(AvaloniaScheduler.Instance)
-            .Select(x => Observable.FromAsync(async () =>
+            .ObserveOnUiThread()
+            .SwitchMap(x => Signal.FromAsync(async () =>
             {
                 await OnNextFontSize(x);
-                return Unit.Default;
+                return RxVoid.Default;
             }))
-            .Switch()
             .Subscribe(
                 _ => { },
                 ex => logger.LogError(ex, "Error while changing font size")

@@ -1,4 +1,4 @@
-using Avalonia.Headless.XUnit;
+using OpenSSH_GUI.Tests.Headless;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using OpenSSH_GUI.Core.Lib.Keys;

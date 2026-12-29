@@ -15,9 +15,6 @@
         <AssemblyTitle>OpenSSH GUI</AssemblyTitle>
         <Description>GUI for OpenSSH key and configuration management</Description>
         <NeutralLanguage>en</NeutralLanguage>
-        <AssemblyOriginatorKeyFile>OpenSSH-GUI.snk</AssemblyOriginatorKeyFile>
-        <PublicSign>false</PublicSign>
-        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="Avalonia" />
@@ -31,12 +28,12 @@
         <PackageReference Include="ReactiveUI"/>
         <PackageReference Include="ReactiveUI.Validation"/>
         <PackageReference Include="Serilog.Enrichers.Environment"/>
-        <PackageReference Include="System.Interactive.Async"/>
-        <PackageReference Include="System.Reactive"/>
+        <!-- Needed at runtime by DynamicData (ReactiveUI.Validation). Its extension methods collide with ReactiveUI.Primitives. -->
+        <PackageReference Include="System.Reactive" ExcludeAssets="compile"/>
         <PackageReference Include="Xaml.Behaviors.Avalonia"/>
         <PackageReference Include="ReactiveUI.SourceGenerators">
             <PrivateAssets>all</PrivateAssets>
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <IncludeAssets>compile; runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
     </ItemGroup>
     <ItemGroup>

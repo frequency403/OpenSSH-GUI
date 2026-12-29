@@ -1,6 +1,4 @@
 ﻿using System.Collections.Specialized;
-using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
 using System.Reflection;
 using Avalonia.Platform.Storage;
 using JetBrains.Annotations;
@@ -19,7 +17,9 @@ using OpenSSH_GUI.Dialogs.Models;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.Views;
 using ReactiveUI;
-using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 using Renci.SshNet;
 using SshNet.Keygen.Extensions;
@@ -37,17 +37,17 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IMessageBoxProvider _messageBoxProvider;
     private readonly IServiceProvider _serviceProvider;
 
-    [ObservableAsProperty(ReadOnly = true)]
-    private bool _isProvidePasswordExecuting;
+    [ObservableAsProperty]
+    public partial bool IsProvidePasswordExecuting { get; }
 
-    [ObservableAsProperty(ReadOnly = true)]
-    private string _itemsCountTooltip = string.Empty;
+    [ObservableAsProperty]
+    public partial string ItemsCountTooltip { get; }
 
     [Reactive(SetModifier = AccessModifier.Private)]
     private string _version;
 
-    [ObservableAsProperty(ReadOnly = true)]
-    private string _windowTitle = string.Empty;
+    [ObservableAsProperty]
+    public partial string WindowTitle { get; }
 
     public MainWindowViewModel(
         ILogger<MainWindowViewModel> logger,
@@ -68,20 +68,19 @@ public partial class MainWindowViewModel : ViewModelBase
 
         _windowTitleHelper = this.WhenAnyValue(vm => vm.Version)
             .Select(v => string.Join(" v", Program.AppName, v))
-            .ToProperty(this, vm => vm.WindowTitle)
+            .ToProperty(this, vm => vm.WindowTitle, string.Empty)
             .DisposeWith(Disposables);
 
-        var sshKeysCountChanged = Observable
-            .FromEventPattern<NotifyCollectionChangedEventHandler, NotifyCollectionChangedEventArgs>(
+        var sshKeysCountChanged = Signal.FromEventPattern<NotifyCollectionChangedEventHandler, NotifyCollectionChangedEventArgs>(
                 h => ((INotifyCollectionChanged)SshKeyManager.SshKeys).CollectionChanged += h,
                 h => ((INotifyCollectionChanged)SshKeyManager.SshKeys).CollectionChanged -= h)
             .Select(_ => SshKeyManager.SshKeys.Count)
             .StartWith(SshKeyManager.SshKeys.Count)
-            .ObserveOn(AvaloniaScheduler.Instance);
+            .ObserveOnUiThread();
 
         _itemsCountTooltipHelper = sshKeysCountChanged
             .Select(count => string.Format(StringsAndTexts.MainWindowFoundKeyPairsCountLabel, count))
-            .ToProperty(this, vm => vm.ItemsCountTooltip)
+            .ToProperty(this, vm => vm.ItemsCountTooltip, string.Empty)
             .DisposeWith(Disposables);
         _isProvidePasswordExecutingHelper = ProvidePasswordCommand.IsExecuting
             .ToProperty(this, vm => vm.IsProvidePasswordExecuting)

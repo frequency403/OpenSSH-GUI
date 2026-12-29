@@ -48,7 +48,7 @@ jobs:
       - name: Unit tests
         env:
           OPENSSH_GUI_WINDOWS_AGENT: 1
-        run: dotnet test OpenSSH_GUI.slnx --configuration Release --no-build --filter "Category!=UI"
+        run: dotnet test OpenSSH_GUI.slnx --configuration Release --no-build --filter-not-trait "Category=UI"
 
       - name: UI tests
-        run: dotnet test OpenSSH_GUI.slnx --configuration Release --no-build --filter "Category=UI"
+        run: dotnet test OpenSSH_GUI.slnx --configuration Release --no-build --filter-trait "Category=UI"
