@@ -1,5 +1,0 @@
-rules:
-  ref-version-mismatch:
-    ignore:
-      # A change to this file prevents its own review, so the comment is corrected together with the next change.
-      - claude-review.yml
