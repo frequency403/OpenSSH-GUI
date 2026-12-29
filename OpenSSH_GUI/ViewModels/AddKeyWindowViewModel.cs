@@ -156,6 +156,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
     private static bool IsKeyFileNameAvailable(string? keyName, string? directory, SshKeyFormat format) =>
         !string.IsNullOrWhiteSpace(keyName)
         && !string.IsNullOrWhiteSpace(directory)
+        && keyName.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
         && !format.GetKeyFilePaths(Path.Combine(directory, keyName)).Any(File.Exists);
 
     /// <inheritdoc />

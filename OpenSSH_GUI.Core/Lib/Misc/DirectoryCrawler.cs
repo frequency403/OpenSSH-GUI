@@ -1,4 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
+using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Configuration;
@@ -17,6 +18,7 @@ public sealed class DirectoryCrawler(ILogger<DirectoryCrawler> logger, IConfigur
     : IDirectoryCrawler
 {
     private static readonly string[] ImportantFileNames = Enum.GetNames<SshConfigFiles>();
+    private static readonly string[] IgnoredExtensions = [".pub", ".bak", ".old", ".tmp"];
     private readonly List<SshKeyFileSource> _keyFileSources = [];
 
     public bool IsSearching { get; private set; }
@@ -47,7 +49,7 @@ public sealed class DirectoryCrawler(ILogger<DirectoryCrawler> logger, IConfigur
                         cancellationToken.ThrowIfCancellationRequested();
 
                         var alreadyTracked = _keyFileSources.Any(e =>
-                            e.AbsolutePath.Equals(resolvedPath, StringComparison.OrdinalIgnoreCase));
+                            Path.FileSystemComparer.Equals(e.AbsolutePath, resolvedPath));
 
                         var exists = await Task.Run(() => File.Exists(resolvedPath), cancellationToken);
 
@@ -85,6 +87,12 @@ public sealed class DirectoryCrawler(ILogger<DirectoryCrawler> logger, IConfigur
     {
         foreach (var directoryInfo in mutableConfiguration.Current.LookupPaths.Select(e => new DirectoryInfo(e)) ?? [])
         {
+            if (!directoryInfo.Exists)
+            {
+                logger.LogWarning("The lookup path {Directory} does not exist", directoryInfo);
+                continue;
+            }
+
             logger.LogDebug("Processing directory {Directory}", directoryInfo);
             if (cancellationToken.IsCancellationRequested)
                 yield break;
@@ -96,15 +104,37 @@ public sealed class DirectoryCrawler(ILogger<DirectoryCrawler> logger, IConfigur
                              }).Where(e => !ImportantFileNames.Any(ifn =>
                              ifn.Equals(e.Name, StringComparison.OrdinalIgnoreCase)))
                          .Where(e => !_keyFileSources.Any(k =>
-                             k.AbsolutePath.Equals(e.FullName, StringComparison.OrdinalIgnoreCase)))
-                         .Where(e => string.IsNullOrWhiteSpace(e.Extension) || Path.IsPuTTYKey(e.Name))
-                         .DistinctBy(e => e.FullName, StringComparer.OrdinalIgnoreCase))
+                             Path.FileSystemComparer.Equals(k.AbsolutePath, e.FullName)))
+                         .Where(IsPrivateKey)
+                         .DistinctBy(e => e.FullName, Path.FileSystemComparer))
             {
                 logger.LogDebug("Found key file {KeyFile}", keyFile);
                 yield return SshKeyFileSource.FromDisk(keyFile.FullName);
                 if (cancellationToken.IsCancellationRequested)
                     yield break;
             }
+        }
+    }
+
+    /// <summary>
+    ///     Recognizes a private key by its first line, because the file name can contain dots, as in "server.example.com".
+    ///     Backup copies are left out.
+    /// </summary>
+    private bool IsPrivateKey(FileInfo file)
+    {
+        if (IgnoredExtensions.Contains(file.Extension, StringComparer.OrdinalIgnoreCase) || file.Name.EndsWith('~')) return false;
+        if (Path.IsPuTTYKey(file.Name)) return true;
+        try
+        {
+            using var stream = file.OpenRead();
+            Span<byte> buffer = stackalloc byte[64];
+            var start = Encoding.ASCII.GetString(buffer[..stream.ReadAtLeast(buffer, buffer.Length, false)]);
+            return start.TrimStart().StartsWith("-----BEGIN ", StringComparison.Ordinal) && start.Contains("PRIVATE KEY-----", StringComparison.Ordinal);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            logger.LogDebug(e, "Skipping unreadable file {File}", file);
+            return false;
         }
     }
 }

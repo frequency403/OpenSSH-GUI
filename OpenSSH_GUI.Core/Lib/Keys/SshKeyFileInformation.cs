@@ -31,14 +31,14 @@ public sealed record SshKeyFileInformation
         DirectoryName = FileInfo.DirectoryName;
         Exists = FileInfo.Exists;
 
-        CurrentFormat = FileInfo.Extension.EndsWith(PathExtensions.PuttyKeyFileExtension)
-            ? SshKeyFormat.PuTTYv3
+        CurrentFormat = Path.IsPuTTYKey(FileInfo.Name)
+            ? ReadPuttyFormat(FileInfo)
             : SshKeyFormat.OpenSSH;
 
         IsOpenSshKey = CurrentFormat == SshKeyFormat.OpenSSH;
 
         PublicKeyFileName = IsOpenSshKey
-            ? Path.ChangeExtension(FullFileName, PathExtensions.OpenSshPublicKeyFileExtension)
+            ? Path.WithOpenSshPublicKeyExtension(FullFileName)
             : null;
 
         AvailableFormatsForConversion = AvailableFormats
@@ -106,8 +106,23 @@ public sealed record SshKeyFileInformation
     public bool CanChangeFileName { get; }
 
     /// <inheritdoc />
-    public bool Equals(SshKeyFileInformation? other) => other is not null && KeyFileSource == other.KeyFileSource;
+    public bool Equals(SshKeyFileInformation? other) => other is not null && KeyFileSource == other.KeyFileSource && CurrentFormat == other.CurrentFormat;
 
     /// <inheritdoc />
     public override int GetHashCode() => KeyFileSource.GetHashCode();
+
+    /// <summary>Reads the version of a PuTTY key from its first line. Unreadable files count as the current version.</summary>
+    private static SshKeyFormat ReadPuttyFormat(FileInfo file)
+    {
+        try
+        {
+            return File.ReadLines(file.FullName).FirstOrDefault()?.StartsWith("PuTTY-User-Key-File-2", StringComparison.Ordinal) is true
+                ? SshKeyFormat.PuTTYv2
+                : SshKeyFormat.PuTTYv3;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return SshKeyFormat.PuTTYv3;
+        }
+    }
 }

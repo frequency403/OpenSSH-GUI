@@ -48,7 +48,7 @@ public static class PathExtensions
         /// <param name="baseName">The base name of the file to which the extension will be appended.</param>
         /// <returns>The modified file name with the OpenSSH Public Key file extension.</returns>
         public static string WithOpenSshPublicKeyExtension(string baseName)
-            => Path.ChangeExtension(baseName, OpenSshPublicKeyFileExtension);
+            => $"{Path.WithoutKeyExtension(baseName)}.{OpenSshPublicKeyFileExtension}";
 
         /// <summary>
         ///     Changes the file extension of the given base name to the PuTTY private key extension (.ppk).
@@ -57,7 +57,25 @@ public static class PathExtensions
         /// <returns>The file name with the PuTTY private key file extension (.ppk).</returns>
         [SuppressMessage("ReSharper", "InconsistentNaming")]
         public static string WithPuTTYKeyExtension(string baseName)
-            => Path.ChangeExtension(baseName, PuttyKeyFileExtension);
+            => $"{Path.WithoutKeyExtension(baseName)}.{PuttyKeyFileExtension}";
+
+        /// <summary>
+        ///     Removes ".pub" or ".ppk" from the end. Other dots belong to the name, for example in "server.example.com".
+        /// </summary>
+        /// <param name="path">The path or name of a key file.</param>
+        /// <returns>The path without the extension of a key file.</returns>
+        public static string WithoutKeyExtension(string path)
+        {
+            foreach (var extension in (string[])[$".{OpenSshPublicKeyFileExtension}", $".{PuttyKeyFileExtension}"])
+                if (path.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+                    return path[..^extension.Length];
+            return path;
+        }
+
+        /// <summary>Compares paths in the way the file system of this operating system does.</summary>
+        public static StringComparer FileSystemComparer => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+            ? StringComparer.OrdinalIgnoreCase
+            : StringComparer.Ordinal;
 
         /// <summary>
         ///     Determines whether the provided file path has a JSON file extension.

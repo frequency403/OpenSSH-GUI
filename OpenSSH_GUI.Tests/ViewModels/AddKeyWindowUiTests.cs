@@ -108,7 +108,7 @@ public sealed class AddKeyWindowUiTests : IDisposable
     [InlineData(SshKeyFormat.PuTTYv3, "id_taken", "id_taken.ppk")]
     [InlineData(SshKeyFormat.PuTTYv2, "id_taken", "id_taken.ppk")]
     [InlineData(SshKeyFormat.OpenSSH, "id_taken", "id_taken.pub")]
-    [InlineData(SshKeyFormat.OpenSSH, "id_taken.work", "id_taken")]
+    [InlineData(SshKeyFormat.OpenSSH, "id_taken.work", "id_taken.work.pub")]
     public async Task Submit_WhenWrittenFileExists_IsDisabledAndKeepsFile(SshKeyFormat format, string keyName, string existingFile)
     {
         var existing = Path.Combine(SshDirectory, existingFile);

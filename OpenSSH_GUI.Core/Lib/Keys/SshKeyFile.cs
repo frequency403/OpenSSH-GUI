@@ -155,7 +155,7 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
         _needsPasswordHelper = privateKeyFileAndBasicFileInfoObservable.Select(tuple => tuple.Item1 == null)
             .ToProperty(this, x => x.NeedsPassword).DisposeWith(_disposables);
 
-        _fingerprintHelper = privateKeyFileAndBasicFileInfoObservable.Select(tuple => tuple.Item2.FingerPrint)
+        _fingerprintHelper = privateKeyFileAndBasicFileInfoObservable.Select(tuple => GetFingerprint(tuple))
             .ToProperty(this, x => x.Fingerprint).DisposeWith(_disposables);
 
         _commentHelper = privateKeyFileAndBasicFileInfoObservable
@@ -191,7 +191,7 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
             .ToProperty(this, x => x.IsPuttyKey).DisposeWith(_disposables);
 
         _keyFilesHelper = privateKeyFileAndFileInfoObservable
-            .Select(tuple => tuple.Item2 is not null ? tuple.Item2.Files : [])
+            .Select(tuple => tuple.Item2?.Files.Where(file => file.Exists).ToArray() ?? [])
             .ToProperty(this, x => x.KeyFiles).DisposeWith(_disposables);
 
         _fileNameHelper = privateKeyFileAndFileInfoObservable.Select(tuple => tuple.Item2?.FileName)
@@ -267,6 +267,14 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
     ///     Implicit conversion to the underlying <see cref="Renci.SshNet.PrivateKeyFile" />.
     /// </summary>
     public static implicit operator PrivateKeyFile?(SshKeyFile sshKeyFile) => sshKeyFile.PrivateKeyFile;
+
+    /// <summary>Older key formats contain no readable public key, so the fingerprint comes from the decrypted key.</summary>
+    private static string GetFingerprint((PrivateKeyFile? Key, BasicSshKeyFileInformation? Information) source) => source switch
+    {
+        { Information.FingerPrint: { Length: > 0 } fingerprint } => fingerprint,
+        { Key.HostKeyAlgorithms: { Count: > 0 } algorithms } => PublicKeyText.GetFingerprint(algorithms.First().Data),
+        _ => string.Empty
+    };
 
     /// <summary>
     ///     Resets the state of the current SSH key file instance, clearing any previously set password,

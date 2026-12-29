@@ -497,4 +497,7 @@ eval "$(ssh-agent)"</value>
     <data name="SshAgentWindowChangeFailed" xml:space="preserve">
         <value>The agent did not accept the change: {0}</value>
     </data>
+    <data name="FileInfoWindowFilenameInvalid" xml:space="preserve">
+        <value>The filename contains characters that are not allowed.</value>
+    </data>
 </root>

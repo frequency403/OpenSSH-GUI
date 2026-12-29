@@ -67,9 +67,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     /// </summary>
     public async ValueTask InitialSearchAsync(CancellationToken token = default)
     {
-        Processing = true;
-        await SearchForKeysAndUpdateCollectionAsync(token);
-        Processing = false;
+        (await RerunSearchAsync(token)).ThrowIfFailure();
     }
 
     /// <summary>
@@ -182,6 +180,9 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         {
             Processing = true;
             semaphoreAcquired = await _semaphoreSlim.WaitAsync(TimeSpan.FromSeconds(5), token);
+            if (!semaphoreAcquired)
+                throw new InvalidOperationException("Another key operation is in progress");
+
             foreach (var keyFile in key.KeyFiles)
                 try
                 {
@@ -226,8 +227,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     ///     After a successful rename, the key is reloaded from the new primary file.
     /// </param>
     /// <param name="newFileName">
-    ///     The new base file name (without extension) to assign to all files of the key.
-    ///     Each file retains its original extension.
+    ///     The new file name. ".pub" and ".ppk" at the end are ignored, because each file retains its extension.
     /// </param>
     /// <param name="overwrite">A flag to indicate forceful overwrite of any existent files.</param>
     /// <param name="token">
@@ -259,48 +259,40 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
             if (!semaphoreAcquired)
                 throw new InvalidOperationException("Another key operation is in progress");
 
-            backupFiles = _backupService.BackupFiles(key.KeyFiles).ToArray();
-            var filePairs = (key.KeyFileInfo?.Files ?? []).Select(file =>
-            {
-                ArgumentNullException.ThrowIfNull(file.Directory);
-                var newFileNameForFile = Path.ChangeExtension(
-                    newFileName,
-                    string.IsNullOrEmpty(file.Extension) ? null : file.Extension);
-                var destinationForFile = Path.Combine(file.Directory.FullName, newFileNameForFile);
-                Log(LogLevel.Debug, "Renaming file {file} to {newFileName}", file.FullName, newFileNameForFile);
-                Log(LogLevel.Debug, "Destination: {destination}", destinationForFile);
-                return (Source: file, Target: destinationForFile);
-            }).ToArray();
+            if (key is not { AbsoluteFilePath: { } currentPath, Format: { } format })
+                throw new InvalidOperationException("Key file not initialized");
+            if (newFileName != Path.GetFileName(newFileName) || newFileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                throw new ArgumentException($"{newFileName} is not a valid file name.", nameof(newFileName));
 
-            if (!overwrite && filePairs.Any(p => File.Exists(p.Target)))
+            var newPath = format.ChangeExtension(Path.Combine(Path.GetDirectoryName(currentPath)!, newFileName), false);
+            if (newPath == currentPath) return KeyManagerOperationResult.Success();
+
+            // A different capitalization is the same file on Windows and macOS, so it is not a conflict.
+            var ownFiles = format.GetKeyFilePaths(currentPath);
+            var existingFiles = format.GetKeyFilePaths(newPath)
+                .Except(ownFiles, Path.FileSystemComparer)
+                .Where(File.Exists)
+                .ToArray();
+            if (!overwrite && existingFiles.Length > 0)
             {
                 Log(LogLevel.Debug, "Destination files already exist");
                 return KeyManagerOperationResult.Conflict(new Exception("Destination files already exist"));
             }
 
-            foreach (var (source, target) in filePairs)
+            backupFiles = _backupService.BackupFiles(key.KeyFiles).ToArray();
+
+            // Without this, the public key of the overwritten key would stay when this key has none.
+            foreach (var existingFile in existingFiles) File.Delete(existingFile);
+            foreach (var (source, target) in ownFiles.Zip(format.GetKeyFilePaths(newPath)).Where(pair => File.Exists(pair.First)))
             {
-                await Task.Run(() => source.MoveTo(target, true), token);
-                Log(LogLevel.Debug, "Successfully renamed file {file} to {newFileName}", source.FullName, source.Name);
+                await Task.Run(() => File.Move(source, target, true), token);
+                Log(LogLevel.Debug, "Successfully renamed file {file} to {newFileName}", source, target);
             }
 
-            var expectedExtension = key.Format?.GetExtension(false);
-            if (filePairs.Select(p => p.Source).FirstOrDefault(file =>
-                    string.Equals(
-                        string.IsNullOrEmpty(file.Extension) ? null : file.Extension,
-                        expectedExtension,
-                        StringComparison.OrdinalIgnoreCase) &&
-                    file.Exists) is { } keyFileToLoad)
-            {
-                Log(LogLevel.Debug, "Loading key file {keyFile}", keyFileToLoad.FullName);
-                key.Load(SshKeyFileSource.FromDisk(keyFileToLoad.FullName));
-                Log(LogLevel.Debug, "Successfully loaded key file {keyFile}", keyFileToLoad.FullName);
-                _backupService.DeleteBackupFiles(backupFiles);
-                return KeyManagerOperationResult.Success();
-            }
-
-            Log(LogLevel.Warning, "No valid key file found for key format {format}", key.Format);
-            throw new Exception("No valid key file found for key format");
+            key.Load(SshKeyFileSource.FromDisk(newPath));
+            Log(LogLevel.Debug, "Successfully loaded key file {keyFile}", newPath);
+            _backupService.DeleteBackupFiles(backupFiles);
+            return KeyManagerOperationResult.Success();
         }
         catch (Exception e)
         {
@@ -347,7 +339,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         // The key may replace its own files, but never the files of another key with the same name.
         var ownFiles = key.Format?.GetKeyFilePaths(Path.GetFullPath(key.AbsoluteFilePath)) ?? [];
         var foreignFile = newFormat.GetKeyFilePaths(Path.GetFullPath(key.AbsoluteFilePath))
-            .Except(ownFiles, StringComparer.OrdinalIgnoreCase)
+            .Except(ownFiles, Path.FileSystemComparer)
             .FirstOrDefault(File.Exists);
         if (foreignFile is not null)
             return KeyManagerOperationResult.Failure(
@@ -382,7 +374,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
 
             foreach (var backupFile in backupFiles)
             {
-                if (!writtenFiles.Contains(backupFile.InitialFile.FullName, StringComparer.OrdinalIgnoreCase))
+                if (!writtenFiles.Contains(backupFile.InitialFile.FullName, Path.FileSystemComparer))
                 {
                     backupFile.InitialFile.Delete();
                     Log(LogLevel.Debug, "Deleted source key file {file}", backupFile.InitialFile.FullName);
@@ -482,14 +474,15 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     /// <returns>A <see cref="KeyManagerOperationResult" /> indicating the outcome of the operation.</returns>
     public async ValueTask<KeyManagerOperationResult> RerunSearchAsync(CancellationToken token = default)
     {
-        if (!await _semaphoreSlim.WaitAsync(100, token))
+        if (_directoryCrawler.IsSearching || !await _semaphoreSlim.WaitAsync(100, token))
             return KeyManagerOperationResult.FromException(
                 new InvalidOperationException("Another key operation is in progress"));
         try
         {
             Processing = true;
             _sshKeysInternal.Clear();
-            await SearchForKeysAndUpdateCollectionAsync(token);
+            await foreach (var sshKey in _directoryCrawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(token))
+                AddKey(sshKey);
         }
         catch (Exception e)
         {
@@ -508,9 +501,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     private void AddKey(SshKeyFileSource keyFileSource)
     {
         if (_sshKeysInternal.Any(k =>
-                string.Equals(
-                    k.AbsoluteFilePath, keyFileSource.AbsolutePath,
-                    StringComparison.OrdinalIgnoreCase)))
+                Path.FileSystemComparer.Equals(k.AbsoluteFilePath, keyFileSource.AbsolutePath)))
             return;
         try
         {
@@ -521,35 +512,6 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         catch (Exception e)
         {
             Log(LogLevel.Error, e, "Error loading keyfile {filePath}", keyFileSource.AbsolutePath);
-        }
-    }
-
-    private async ValueTask<KeyManagerOperationResult> SearchForKeysAndUpdateCollectionAsync(
-        CancellationToken token = default)
-    {
-        if (_directoryCrawler.IsSearching)
-            return KeyManagerOperationResult.Conflict(new InvalidOperationException("Key search already in progress"));
-        var semaphoreAcquired = false;
-        var errorsOccured = false;
-        _backupService.BeginOperationLog();
-        try
-        {
-            semaphoreAcquired = await _semaphoreSlim.WaitAsync(TimeSpan.FromSeconds(5), token);
-            await foreach (var sshKey in _directoryCrawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(token))
-                AddKey(sshKey);
-            return KeyManagerOperationResult.Success();
-        }
-        catch (Exception e)
-        {
-            errorsOccured = true;
-            Log(LogLevel.Error, e, "Error searching for keys");
-            return KeyManagerOperationResult.Failure(e);
-        }
-        finally
-        {
-            if (semaphoreAcquired)
-                _semaphoreSlim.Release();
-            _backupService.EndOperationLog(errorsOccured);
         }
     }
 

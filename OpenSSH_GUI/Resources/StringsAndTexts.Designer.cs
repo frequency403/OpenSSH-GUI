@@ -183,6 +183,12 @@ namespace OpenSSH_GUI.Resources {
             }
         }
 
+        public static string FileInfoWindowFilenameInvalid {
+            get {
+                return ResourceManager.GetString("FileInfoWindowFilenameInvalid", resourceCulture);
+            }
+        }
+
         public static string MainWindowOpenSshAgent {
             get {
                 return ResourceManager.GetString("MainWindowOpenSshAgent", resourceCulture);

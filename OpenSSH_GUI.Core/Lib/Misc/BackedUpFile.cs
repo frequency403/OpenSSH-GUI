@@ -5,7 +5,7 @@ public record BackedUpFile
     public required FileInfo InitialFile { get; init; }
     public required FileInfo BackupFile { get; init; }
 
-    public void Backup() { InitialFile.CopyTo(BackupFile.FullName); }
+    public void Backup() { InitialFile.CopyTo(BackupFile.FullName, true); }
 
     public void Restore() { BackupFile.MoveTo(InitialFile.FullName, true); }
 
