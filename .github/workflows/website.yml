@@ -27,11 +27,20 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1.0.13
         with:
-          source: website
-          destination: _site
+          fetch-depth: 0 # lastmod in the sitemap is the date of the last commit
+
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+          working-directory: website
+
+      - name: Build
+        working-directory: website
+        run: bundle exec jekyll build --destination ../_site
+        env:
+          JEKYLL_ENV: production
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.event_name != 'pull_request'
@@ -51,3 +60,29 @@ jobs:
     steps:
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         id: deployment
+
+  # Reports new and changed pages to Bing and the other search engines that take part in IndexNow.
+  indexnow:
+    name: IndexNow
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {} # the image of the action is referenced by a tag, which can be moved
+    env:
+      SITE: https://frequency403.github.io/OpenSSH-GUI
+      KEY: 73b3786928b06074f9a57c3a9bc2aa2f # public by design, the same as website/<key>.txt
+    steps:
+      # Remembers which pages were reported with which lastmod. Without the cache all pages are reported again.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .indexnow
+          key: indexnow-${{ github.run_id }}
+          restore-keys: indexnow-
+
+      - uses: indexnowkit/indexnow-action@5a2e9393d037a956f78134c7d00e08f1a8a881e2 # v1.0.2
+        with:
+          key: ${{ env.KEY }}
+          base-url: ${{ env.SITE }}
+          key-location: ${{ env.SITE }}/${{ env.KEY }}.txt
+          sitemap: ${{ env.SITE }}/sitemap.xml
+          new-only: true
