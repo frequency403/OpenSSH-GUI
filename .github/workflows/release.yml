@@ -104,3 +104,45 @@ jobs:
           installers-regex: 'Setup\.exe$'
           # Without max-versions-to-keep, because every removed version opens another pull request at winget-pkgs.
           token: ${{ secrets.WINGET_PUBLISH_TOKEN }}
+
+  # Skipped until the variable MICROSOFT_STORE_ID exists, because the API only updates an application that is already published.
+  store:
+    name: Microsoft Store
+    needs: [ release-please, publish ]
+    if: vars.MICROSOFT_STORE_ID != ''
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      STORE_ID: ${{ vars.MICROSOFT_STORE_ID }}
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: store-package
+
+      - uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
+        with:
+          version: v0.4.5
+
+      - name: Sign in
+        env:
+          TENANT_ID: ${{ secrets.MICROSOFT_STORE_TENANT_ID }}
+          SELLER_ID: ${{ secrets.MICROSOFT_STORE_SELLER_ID }}
+          CLIENT_ID: ${{ secrets.MICROSOFT_STORE_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.MICROSOFT_STORE_CLIENT_SECRET }}
+        run: msstore reconfigure --tenantId $env:TENANT_ID --sellerId $env:SELLER_ID --clientId $env:CLIENT_ID --clientSecret $env:CLIENT_SECRET
+
+      # The Store accepts one submission at a time, and "msstore publish" deletes a pending one.
+      # With frequent releases, no version might ever get through the certification.
+      - name: Look for a pending submission
+        id: pending
+        run: |
+          $application = msstore apps get $env:STORE_ID | ConvertFrom-Json
+          "submission=$($application.PendingApplicationSubmission.Id)" >> $env:GITHUB_OUTPUT
+
+      - name: Skip this version
+        if: steps.pending.outputs.submission != ''
+        run: echo "::warning title=Microsoft Store::${{ needs.release-please.outputs.tag }} was not submitted, because another submission is pending. The next release includes its changes. To submit this version, run this job again after the certification."
+
+      - name: Submit
+        if: steps.pending.outputs.submission == ''
+        run: msstore publish OpenSSH-GUI-x64.msix --appId $env:STORE_ID --replacePackages
