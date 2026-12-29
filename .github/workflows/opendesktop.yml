@@ -35,6 +35,9 @@ jobs:
   upload:
     name: Upload
     runs-on: ubuntu-latest
+    # GitHub fills in the secrets of this environment, also when a caller passes them by name and they exist only here:
+    # https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows#using-inputs-and-secrets-in-a-reusable-workflow
+    environment: { name: release, deployment: false }
     timeout-minutes: 15
     steps:
       # The store has no API for uploads. The action uses its web forms, so it needs the password of the account.

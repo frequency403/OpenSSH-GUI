@@ -11,7 +11,6 @@ using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
-using OpenSSH_GUI.Core.Resources;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Core.Services.Hosted;
 using OpenSSH_GUI.Dialogs.Interfaces;
@@ -32,7 +31,6 @@ public static class DependencyInjectionExtensions
             {
                 services.AddSingleton<App>();
                 services.AddSingleton<Application>(sp => sp.GetRequiredService<App>());
-                services.AddSingleton<AppIconStore>();
                 services.AddSingleton<ExceptionHandler>();
                 services.PostConfigure<ApplicationConfiguration>(configuration =>
                 {

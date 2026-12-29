@@ -41,7 +41,6 @@ internal sealed class Program
 
         loggerConfiguration
             .Enrich.FromLogContext()
-            .Enrich.WithCaller()
             .MinimumLevel.ControlledBy(levelSwitch)
 #if DEBUG
             .WriteTo.Console(
