@@ -6,6 +6,7 @@ Instructions for AI coding agents working in this repository. Paths are relative
 
 OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 10) for managing SSH keys and SSH files. It can:
 - find, load, generate, re-encrypt, rename, convert (OpenSSH/PuTTY) and delete SSH keys;
+- list, add and remove the keys of the SSH agent (`ISshAgentService`, based on SshNet.Agent);
 - edit `known_hosts` and `authorized_keys` locally, and on remote servers over SFTP;
 - verify server host keys against `known_hosts` (TOFU);
 - parse `ssh_config`/`sshd_config` and expose them through `Microsoft.Extensions.Configuration`.
@@ -30,7 +31,7 @@ Reference graph: App → Core → (Dialogs, SshConfig). Tests reference all four
 - **UI:** Avalonia 12.1 with the Fluent theme (Compact), DataGrid, Material.Icons, Xaml.Behaviors.
 - **MVVM:** ReactiveUI, ReactiveUI.SourceGenerators (`[Reactive]`, `[ObservableAsProperty]`, `[ReactiveCommand]`), ReactiveUI.Validation, ReactiveUI.Avalonia, System.Reactive. **No CommunityToolkit.Mvvm.**
 - **Infrastructure:** Microsoft.Extensions.Hosting / DI / Options (DataAnnotations validation), Serilog (console sink in DEBUG only, plus a daily rolling file).
-- **SSH:** SSH.NET 2025.1.0, SshNet.Keygen, SshNet.PuttyKeyFile.
+- **SSH:** SSH.NET 2025.1.0, SshNet.Keygen, SshNet.PuttyKeyFile, SshNet.Agent.
 - **Tests:** xunit.v3, Avalonia.Headless.XUnit, NSubstitute, Shouldly, coverlet.collector. Tests run in VSTest mode (Microsoft.NET.Test.Sdk + xunit.runner.visualstudio; no Microsoft.Testing.Platform opt-in in `global.json`). `--filter` and `--collect` below depend on this. The test project is `OutputType=Exe`, `SelfContained=true`.
 
 ## Commands

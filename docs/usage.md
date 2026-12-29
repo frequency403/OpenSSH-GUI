@@ -73,6 +73,22 @@ Open it from the settings icon in the main window. It edits the local `~/.ssh/co
 - **Save:** the syntax is checked first. On an error the window shows the position and the file is not changed. Unknown keywords are not detected.
 - **Backup:** the previous version is kept as `config.bak`. Saving stops if another program changed the file in the meantime.
 
+### SSH agent
+
+![SSH agent window](images/ssh-agent.png)
+
+Open it with the purple button in the main window. The window lists the keys that the running SSH agent holds. Every change takes effect immediately, and the key files are never changed.
+
+- **Add:** choose a key at the bottom and click the green button. A key with a passphrase appears there after you unlocked it in the main window with **Provide Password**.
+- **Remove:** remove a single key with the button in its row, or all keys with the button at the top.
+
+| System | Which agent is used |
+|---|---|
+| Linux and macOS | The agent in the environment variable `SSH_AUTH_SOCK` |
+| Windows | The agent in `SSH_AUTH_SOCK` if it is set, otherwise the Windows service "OpenSSH Authentication Agent". The service is disabled by default. To enable it, run `Set-Service ssh-agent -StartupType Automatic -Status Running` in PowerShell as administrator. |
+
+The Windows service stores its keys permanently, so they are still there after a restart. The agents on Linux and macOS forget them when they end. PuTTY's Pageant is not supported.
+
 ### Add new SSH key
 
 ![Add Key Window](../images/AddKeyWindow.png)

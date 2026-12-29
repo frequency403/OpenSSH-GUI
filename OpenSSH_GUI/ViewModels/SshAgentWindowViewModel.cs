@@ -24,7 +24,7 @@ public sealed partial class SshAgentWindowViewModel(
     /// <summary>The unlocked keys that the agent does not hold yet.</summary>
     [Reactive] private IReadOnlyList<SshKeyFile> _availableKeys = [];
 
-    /// <summary>Whether a key is missing in <see cref="AvailableKeys" /> because its passphrase is not known.</summary>
+    /// <summary>Whether a key is missing in <see cref="AvailableKeys" /> only because its passphrase is not known.</summary>
     [Reactive] private bool _hasLockedKeys;
 
     [Reactive] private IReadOnlyList<SshAgentIdentity> _identities = [];
@@ -63,7 +63,7 @@ public sealed partial class SshAgentWindowViewModel(
         var loaded = Identities.Select(identity => identity.Fingerprint).ToHashSet();
         var missing = sshKeyManager.SshKeys.Where(key => !loaded.Contains(key.Fingerprint)).ToArray();
         AvailableKeys = [..missing.Where(key => key.PrivateKeyFile is not null)];
-        HasLockedKeys = missing.Any(key => key.PrivateKeyFile is null);
+        HasLockedKeys = IsAvailable && missing.Any(key => key.PrivateKeyFile is null);
         SelectedKey = AvailableKeys.FirstOrDefault();
     }
 
