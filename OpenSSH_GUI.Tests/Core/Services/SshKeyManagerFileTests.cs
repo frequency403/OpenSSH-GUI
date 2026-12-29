@@ -343,6 +343,24 @@ public sealed class SshKeyManagerFileTests : IDisposable
         key.Password.WrittenSpan.Length.ShouldBe(0);
     }
 
+    [AvaloniaFact]
+    public async Task Search_EncryptedPkcs8Key_IsLockedAndCanBeUnlocked()
+    {
+        using var rsa = System.Security.Cryptography.RSA.Create(2048);
+        var parameters = new System.Security.Cryptography.PbeParameters(
+            System.Security.Cryptography.PbeEncryptionAlgorithm.Aes256Cbc, System.Security.Cryptography.HashAlgorithmName.SHA256, 2048);
+        await File.WriteAllTextAsync(FilePath("pkcs8.pem"), rsa.ExportEncryptedPkcs8PrivateKeyPem("secret", parameters), Token);
+
+        (await _manager.RerunSearchAsync(Token)).ThrowIfFailure();
+        var key = _manager.SshKeys.ShouldHaveSingleItem();
+        key.NeedsPassword.ShouldBeTrue();
+
+        (await key.SetPasswordAsync(Encoding.UTF8.GetBytes("secret"))).ShouldBeTrue();
+        key.NeedsPassword.ShouldBeFalse();
+        key.Reset();
+        key.NeedsPassword.ShouldBeTrue();
+    }
+
     private string FilePath(string name) => Path.Combine(SshDirectory, name);
 
     private string[] Files() => [..new DirectoryInfo(SshDirectory).GetFiles().Select(file => file.Name).Order(StringComparer.Ordinal)];

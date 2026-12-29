@@ -300,11 +300,8 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
             PrivateKeyFile?.Dispose();
             PrivateKeyFile = null;
             Password.Clear();
-            PrivateKeyFile = new PrivateKeyFile(KeyFileInfo!.FullFileName);
-        }
-        catch (SshPassPhraseNullOrEmptyException)
-        {
-            if (KeyFileInfo is not null)
+            PrivateKeyFile = Open(KeyFileInfo!.FullFileName, []);
+            if (PrivateKeyFile is null)
                 BasicSshKeyFileInformation = BasicSshKeyFileInformation.FromKeyFileInfo(KeyFileInfo);
         }
         catch (Exception e)
@@ -364,11 +361,15 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
         {
             return passphrase.IsEmpty ? new PrivateKeyFile(path) : new PrivateKeyFile(path, Encoding.UTF8.GetString(passphrase));
         }
-        catch (SshPassPhraseNullOrEmptyException)
+        catch (Exception e) when (passphrase.IsEmpty && (e is SshPassPhraseNullOrEmptyException || IsEncryptedPkcs8(path)))
         {
             return null;
         }
     }
+
+    /// <summary>SSH.NET decrypts these files without a passphrase as well and then reports a random decryption error.</summary>
+    private static bool IsEncryptedPkcs8(string path) =>
+        File.ReadLines(path).Any(line => line.StartsWith("-----BEGIN ENCRYPTED PRIVATE KEY-----", StringComparison.Ordinal));
 
     /// <summary>Unlocks the key with the passphrase.</summary>
     /// <returns><see langword="false" /> if the key could not be decrypted. It then stays as it was.</returns>
