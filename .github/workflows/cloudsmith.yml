@@ -15,8 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag of the release. Without a tag, only the sign-in is checked
+        description: Tag of the release
         type: string
+        required: true
 
 permissions:
   contents: read
@@ -33,12 +34,11 @@ jobs:
     steps:
       - uses: cloudsmith-io/cloudsmith-cli-action@588ab68e633b5d891e63f9135ec265c053f2fedf # v3.5.1
         with:
+          # Without verify-auth, because it writes the email address of the user to the public log.
           # The free plan has neither OpenID Connect nor service accounts, so this is the key of a user.
           api-key: ${{ secrets.CLOUDSMITH_API_KEY }}
-          verify-auth: true
 
       - name: Download the packages
-        if: inputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
@@ -46,9 +46,7 @@ jobs:
 
       # With --republish, an upload can be repeated.
       - name: Upload the .deb package
-        if: inputs.tag != ''
         run: cloudsmith push deb --republish "$REPOSITORY" OpenSSH-GUI-x86_64.deb
 
       - name: Upload the .rpm package
-        if: inputs.tag != ''
         run: cloudsmith push rpm --republish "$REPOSITORY" OpenSSH-GUI-x86_64.rpm
