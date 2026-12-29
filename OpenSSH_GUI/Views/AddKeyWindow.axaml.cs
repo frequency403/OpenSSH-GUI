@@ -19,6 +19,9 @@ public partial class AddKeyWindow : WindowBase<AddKeyWindowViewModel>
             this.BindValidation<AddKeyWindow, AddKeyWindowViewModel, string, string>(
                 ViewModel, model => model.KeyName,
                 window => window.KeyFileNameValidation.Text!).DisposeWith(disposables);
+            this.BindValidation<AddKeyWindow, AddKeyWindowViewModel, string, string>(
+                ViewModel, model => model.RepeatedPassword,
+                window => window.PasswordValidation.Text!).DisposeWith(disposables);
         });
     }
 }

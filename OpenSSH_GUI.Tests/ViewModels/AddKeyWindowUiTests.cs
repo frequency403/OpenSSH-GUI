@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using OpenSSH_GUI.Tests.Headless;
 using Avalonia.Input;
@@ -17,9 +18,12 @@ using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Resources;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
+using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
 using Renci.SshNet;
+using Renci.SshNet.Common;
+using Renci.SshNet.Security;
 using Shouldly;
 using SshNet.Keygen;
 using Xunit;
@@ -128,6 +132,63 @@ public sealed class AddKeyWindowUiTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Submit_WithoutChangingTheType_CreatesEd25519Key()
+    {
+        var window = await ShowAsync();
+        SetFileName(window, "id_ui_type");
+
+        await SubmitAsync(window);
+
+        using var key = new PrivateKeyFile(Path.Combine(SshDirectory, "id_ui_type"));
+        key.Key.ShouldBeOfType<ED25519Key>();
+    }
+
+    [AvaloniaTheory]
+    [InlineData("correct horse")]
+    [InlineData("   ")]
+    public async Task Submit_WithRepeatedPassphrase_EncryptsKeyWithIt(string passphrase)
+    {
+        var window = await ShowAsync();
+        SetFileName(window, "id_ui_encrypted");
+        SetText(window, "PasswordTextBox", passphrase);
+        SetText(window, "RepeatPasswordTextBox", passphrase);
+
+        await SubmitAsync(window);
+
+        var path = Path.Combine(SshDirectory, "id_ui_encrypted");
+        Should.Throw<SshPassPhraseNullOrEmptyException>(() => new PrivateKeyFile(path));
+        using var key = new PrivateKeyFile(path, passphrase);
+        key.Key.ShouldBeOfType<ED25519Key>();
+    }
+
+    [AvaloniaTheory]
+    [InlineData("secret", "")]
+    [InlineData("secret", "secre")]
+    [InlineData("", "secret")]
+    public async Task Submit_WithDifferentPassphrases_IsDisabled(string passphrase, string repeated)
+    {
+        var window = await ShowAsync();
+        SetFileName(window, "id_ui_mismatch");
+        SetText(window, "PasswordTextBox", passphrase);
+        SetText(window, "RepeatPasswordTextBox", repeated);
+
+        SubmitButton(window).IsEffectivelyEnabled.ShouldBeFalse();
+        window.FindControl<TextBlock>("PasswordValidation")!.Text.ShouldBe(StringsAndTexts.AddKeyWindowPasswordMismatch);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("PasswordTextBox")]
+    [InlineData("RepeatPasswordTextBox")]
+    public async Task Passphrase_WhenTyped_IsNotShown(string textBox)
+    {
+        var window = await ShowAsync();
+        SetText(window, textBox, "secret");
+
+        window.FindControl<TextBox>(textBox)!.GetVisualDescendants().OfType<TextPresenter>().Single().TextLayout.TextLines
+            .SelectMany(line => line.TextRuns).ShouldAllBe(run => !run.Text.ToString().Contains('s'));
+    }
+
+    [AvaloniaFact]
     public async Task Submit_WithNonDefaultKeySize_UsesSelectedKeySize()
     {
         var window = await ShowAsync();
@@ -203,12 +264,14 @@ public sealed class AddKeyWindowUiTests : IDisposable
         return window;
     }
 
-    private static void SetFileName(AddKeyWindow window, string name)
+    private static void SetFileName(AddKeyWindow window, string name) => SetText(window, "KeyFileNameTextBox", name);
+
+    private static void SetText(AddKeyWindow window, string textBox, string text)
     {
-        var box = window.FindControl<TextBox>("KeyFileNameTextBox")!;
+        var box = window.FindControl<TextBox>(textBox)!;
         box.Focus();
         box.SelectAll();
-        window.KeyTextInput(name);
+        window.KeyTextInput(text);
         Dispatcher.UIThread.RunJobs();
     }
 
