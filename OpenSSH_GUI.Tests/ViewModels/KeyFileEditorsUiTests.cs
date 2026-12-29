@@ -129,6 +129,90 @@ public sealed class KeyFileEditorsUiTests : IDisposable
     [AvaloniaFact]
     public async Task Save_WhenFileCannotBeWritten_ShowsErrorAndKeepsWindow()
     {
+        await WriteAsync("known_hosts", $"a ssh-ed25519 {KeyBlob}\n");
+        var files = Substitute.For<ITextConfigFileService>();
+        files.ReadAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns($"a ssh-ed25519 {KeyBlob}\n");
+        files.WriteAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new IOException("disk full")));
+        var window = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>(files);
+        window.ViewModel!.KnownHostsLocal[0].KeysDeletionSwitch();
+
+        await SubmitAsync(window, true, () => _messageBoxes.ReceivedCalls().Any());
+
+        window.IsVisible.ShouldBeTrue();
+        await _messageBoxes.Received(1).ShowErrorMessageBoxAsync(Arg.Is<Exception>(e => e!.Message == "disk full"));
+    }
+
+    [AvaloniaFact]
+    public async Task Connect_ListsHostsOfTheSshConfigWithTheValuesOfSsh()
+    {
+        await WriteAsync("config", "Host *\n  User all\nHost web\n  HostName %h.example.com\n  User deploy\n  Port 2222\nHost nas *.lan\n");
+
+        var window = await ShowAsync<ConnectToServerWindow, ConnectToServerViewModel>();
+
+        window.ViewModel!.SshHostSettings.Select(host => (host.HostName, host.User, host.Port))
+            .ShouldBe([("web.example.com", "deploy", 2222), ("nas", Environment.UserName, null)]);
+    }
+
+    [AvaloniaFact]
+    public async Task KeyComboBoxes_WithLockedKeyFirst_ShowTheKey()
+    {
+        var authorizedKeys = await ShowAsync<EditAuthorizedKeysWindow, EditAuthorizedKeysViewModel>(withLockedKey: true);
+        authorizedKeys.ViewModel!.SelectedKey!.NeedsPassword.ShouldBeTrue();
+        authorizedKeys.ViewModel.SelectedKey.ToString().ShouldBe("id_locked");
+        authorizedKeys.ViewModel.AddButtonEnabled.ShouldBeFalse();
+        authorizedKeys.Close();
+
+        var connect = await ShowAsync<ConnectToServerWindow, ConnectToServerViewModel>(withLockedKey: true);
+        connect.ViewModel!.AuthWithPublicKey = true;
+        Dispatcher.UIThread.RunJobs();
+        connect.IsVisible.ShouldBeTrue();
+        connect.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Connect_EnterTestsTheConnection_EscapeCloses()
+    {
+        var window = await ShowAsync<ConnectToServerWindow, ConnectToServerViewModel>();
+        window.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "HostNameTextBox").Focus();
+
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        await WaitAsync(() => window.ViewModel!.StatusButtonToolTip == StringsAndTexts.ConnectToServerValidationError);
+        window.IsVisible.ShouldBeTrue();
+
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        await WaitAsync(() => !window.IsVisible);
+        window.IsVisible.ShouldBeFalse();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(Key.Enter, PhysicalKey.Enter)]
+    [InlineData(Key.Escape, PhysicalKey.Escape)]
+    public async Task Editor_WithUnsavedChange_IgnoresEnterAndEscape(Key key, PhysicalKey physicalKey)
+    {
+        var content = $"ssh-ed25519 {KeyBlob} admin\n";
+        var path = await WriteAsync("authorized_keys", content);
+        var window = await ShowAsync<EditAuthorizedKeysWindow, EditAuthorizedKeysViewModel>();
+        window.ViewModel!.AuthorizedKeysFileLocal.AuthorizedKeys[0].MarkedForDeletion = true;
+
+        window.KeyPress(key, RawInputModifiers.None, physicalKey, null);
+        Dispatcher.UIThread.RunJobs();
+
+        window.IsVisible.ShouldBeTrue();
+        (await File.ReadAllTextAsync(path, Token)).ShouldBe(content);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task IconButtonsAndFields_HaveANameForScreenReaders()
+    {
+        await WriteAsync("authorized_keys", $"ssh-ed25519 {KeyBlob} admin\n");
+
+        await WriteAsync("known_hosts", $"a ssh-ed25519 {KeyBlob}\n");
+        var knownHosts = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
+        knownHosts.ViewModel!.KnownHostsLocal[0].IsExpanded = true;
+        Dispatcher.UIThread.RunJobs();
+        ControlsWithoutName(knownHosts).ShouldBeEmpty();
         ControlsWithoutName(await ShowAsync<EditAuthorizedKeysWindow, EditAuthorizedKeysViewModel>()).ShouldBeEmpty();
         ControlsWithoutName(await ShowAsync<EditSshConfigWindow, EditSshConfigViewModel>()).ShouldBeEmpty();
         ControlsWithoutName(await ShowAsync<ConnectToServerWindow, ConnectToServerViewModel>()).ShouldBeEmpty();
