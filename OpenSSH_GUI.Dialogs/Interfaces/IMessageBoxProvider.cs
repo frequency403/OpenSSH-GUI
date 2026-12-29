@@ -102,7 +102,7 @@ public interface IMessageBoxProvider
         string prompt,
         Func<string, string?> validator,
         string initialValue = "",
-        string watermark = "Enter value…");
+        string? watermark = null);
 
     /// <summary>
     ///     Shows a modal text-input dialog with live validation.

@@ -170,8 +170,8 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
                         {
                             Buttons = MessageBoxButtons.Ok,
                             Icon = MaterialIconKind.FolderRemoveOutline,
-                            Message = "This folder is not accessible.",
-                            Title = "Folder not accessible"
+                            Message = StringsAndTexts.ApplicationSettingsFolderNotAccessibleText,
+                            Title = StringsAndTexts.ApplicationSettingsFolderNotAccessibleTitle
                         });
                     continue;
                 }
@@ -183,8 +183,8 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
                         {
                             Buttons = MessageBoxButtons.Ok,
                             Icon = MaterialIconKind.FolderRemoveOutline,
-                            Message = "This folder is already in the lookup paths.",
-                            Title = "Folder already in lookup paths"
+                            Message = StringsAndTexts.ApplicationSettingsFolderAlreadyAddedText,
+                            Title = StringsAndTexts.ApplicationSettingsFolderAlreadyAddedTitle
                         });
                     continue;
                 }

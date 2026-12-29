@@ -132,9 +132,10 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
   3. For analyzers/source generators use child elements `<PrivateAssets>all</PrivateAssets>` and `<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>` (as in `OpenSSH_GUI.Core.csproj`).
 - **Compiled bindings** are on by default (`AvaloniaUseCompiledBindingsByDefault=true`). Every view `.axaml` must declare `x:DataType="viewModels:..."`. Converters go in `OpenSSH_GUI/Converters/Converter.cs` (static `FuncValueConverter`s) or `OpenSSH_GUI.Core/Resources/Converter/`.
 - **Strings:**
-  - Use resx (`OpenSSH_GUI/Resources/StringsAndTexts.resx`) for user-facing text, and add every new key to **both** `StringsAndTexts.resx` and `StringsAndTexts.de.resx`. Known gap: `ConnectToServerStatusBase` is missing from `de.resx` (166 vs 165 keys).
+  - Use resx (`OpenSSH_GUI/Resources/StringsAndTexts.resx`) for user-facing text, and add every new key to **both** `StringsAndTexts.resx` and `StringsAndTexts.de.resx`. Both files hold the same keys (checked by `ResourceTests`). The texts of the dialogs are in `OpenSSH_GUI.Dialogs/Resources/DialogTexts.resx`, in the same way.
   - Window-specific keys use the window-name prefix (e.g. `MainWindow...`); shared keys (e.g. `Error`, `CancelAndClose`, `SaveAndClose`, `HostKeyUnknownTitle`) may be unprefixed.
   - The generated class lives in `OpenSSH_GUI.Resources`: `using OpenSSH_GUI.Resources;` in C#; `xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"` and `{x:Static openSshGui:StringsAndTexts.Key}` in XAML.
+- **Keyboard and screen readers:** buttons without text and all input fields need `AutomationProperties.Name` with a resx string (checked by `KeyFileEditorsUiTests`). `SubmitButtons.UseDefaultKeys` binds Enter and Escape; do not set it in windows that edit files, because they save or discard without asking.
 - **Namespaces and files:** file-scoped namespaces matching the folder. Views in `Views/*Window.axaml`, ViewModels in `ViewModels/*ViewModel.cs`, reusable controls in `OpenSSH_GUI/Resources/Controls/`.
 - **Async:** pass `CancellationToken` through; use `IAsyncEnumerable` with `[EnumeratorCancellation]`. `ValueTask` is used in `SshKeyManager`, the generator, `InitializeAsync` and `ResolveViewAsync`; dialog (`IMessageBoxProvider`), config (`IMutableConfiguration<T>`), trust-prompt (`IHostKeyTrustPrompt`) interfaces and `BooleanSubmitAsync` use `Task`. Match the signature of the interface you implement.
 - **Code style** follows `OpenSSH_GUI.sln.DotSettings` (no `.editorconfig`): expression bodies where possible; `string.Empty` instead of `""`; no `this.`; remove redundant parentheses; joined attribute lists (`[A, B]`); wrap limit 182; object and collection initializers always chopped.
@@ -198,7 +199,7 @@ Changes here need tests and careful review.
 - **Real keys:** generate with SshNet.Keygen (`SshKey.Generate`); see `BasicSshKeyFileInformationTests`, `SshKeyManagerPasswordTests`.
 - **Cross-platform:** CI runs tests on Ubuntu, Windows and macOS; tests must pass on all three.
 - **Real programs:** `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests` start `sshd` as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
-- **Coverage gaps:** no tests for the main, settings and key details windows. Add tests when you change these areas.
+- **Coverage gaps:** no tests for the key details window, and only the names of controls and the options menu are tested in the main and settings windows. Add tests when you change these areas.
 
 ## Branches, versioning, commits and PRs
 

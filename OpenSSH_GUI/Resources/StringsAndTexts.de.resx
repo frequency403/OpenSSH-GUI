@@ -103,7 +103,7 @@
         <value>Verbunden seit:</value>
     </data>
     <data name="MainWindowConnectionTooltipDisconnected" xml:space="preserve">
-        <value>Aktuell nicht verbunden. Rechtsklick, um das Verbindungsmenü zu öffnen und eine Verbindung herzustellen.</value>
+        <value>Nicht verbunden. Klicken, um eine Verbindung herzustellen.</value>
     </data>
     <data name="MainWindowConnectionTooltipServerOs" xml:space="preserve">
         <value>Server-Betriebssystem:</value>
@@ -153,11 +153,11 @@
     <data name="MainWindowKeyFormatType" xml:space="preserve">
         <value>Schlüsselformat/-art:</value>
     </data>
-    <data name="MainWindowRightClickHelp" xml:space="preserve">
-        <value>Rechtsklick für Hilfe</value>
+    <data name="MainWindowHelp" xml:space="preserve">
+        <value>Hilfe</value>
     </data>
-    <data name="MainWindowRightClickOptions" xml:space="preserve">
-        <value>Rechtsklick für Optionen</value>
+    <data name="MainWindowOptions" xml:space="preserve">
+        <value>Optionen</value>
     </data>
     <data name="MainWindowViewModelDeleteKeyTitleText" xml:space="preserve">
         <value>{0} löschen?</value>
@@ -182,12 +182,6 @@
     </data>
     <data name="MainWindowViewModelDeleteKeyQuestionTextPair" xml:space="preserve">
         <value>SSH-Schlüsselpaar wiklich löschen?</value>
-    </data>
-    <data name="NotImplementedBoxText" xml:space="preserve">
-        <value>Diese Funktion ist noch nicht implementiert, aber geplant!</value>
-    </data>
-    <data name="NotImplementedBoxTitle" xml:space="preserve">
-        <value>Noch nicht implementiert</value>
     </data>
     <data name="AddKeyWindowFilenameError" xml:space="preserve">
         <value>Dateiname exisitert bereits!</value>
@@ -221,15 +215,6 @@
     </data>
     <data name="MainWindowSettingsMenuLocalUserSshConfig" xml:space="preserve">
         <value>SSH-Konfiguration (Lokaler Nutzer)</value>
-    </data>
-    <data name="MainWindowSettingsMenuMachineSshdConfig" xml:space="preserve">
-        <value>SSH-Konfiguration (PC)</value>
-    </data>
-    <data name="MainWindowSettingsMenuRemoteMachineSshdConfig" xml:space="preserve">
-        <value>SSH-Konfiguration (Server Nutzer)</value>
-    </data>
-    <data name="MainWindowSettingsMenuRemoteUserSshConfig" xml:space="preserve">
-        <value>SSH-Konfiguration (Server)</value>
     </data>
     <data name="MainWindowHelpMenuAbout" xml:space="preserve">
         <value>Über OpenSSH-GUI</value>
@@ -522,5 +507,47 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="ErrorReportClose" xml:space="preserve">
         <value>Schließen</value>
+    </data>
+    <data name="ApplicationSettingsOpenCacheFolder" xml:space="preserve">
+        <value>Cache-Ordner öffnen</value>
+    </data>
+    <data name="ApplicationSettingsDeleteOldLogs" xml:space="preserve">
+        <value>Alte Protokolldateien löschen</value>
+    </data>
+    <data name="ApplicationSettingsResetFontSize" xml:space="preserve">
+        <value>Schriftgröße zurücksetzen</value>
+    </data>
+    <data name="ApplicationSettingsAddLookupPath" xml:space="preserve">
+        <value>Ordner hinzufügen</value>
+    </data>
+    <data name="ApplicationSettingsRemoveLookupPath" xml:space="preserve">
+        <value>Ordner entfernen</value>
+    </data>
+    <data name="FileInfoWindowCopyPassword" xml:space="preserve">
+        <value>Passwort kopieren</value>
+    </data>
+    <data name="FileInfoWindowConvertKey" xml:space="preserve">
+        <value>Schlüssel konvertieren</value>
+    </data>
+    <data name="AddKeyWindowDirectory" xml:space="preserve">
+        <value>Ordner</value>
+    </data>
+    <data name="MainWindowConnection" xml:space="preserve">
+        <value>Verbindung</value>
+    </data>
+    <data name="ApplicationSettingsFolderNotAccessibleTitle" xml:space="preserve">
+        <value>Kein Zugriff auf den Ordner</value>
+    </data>
+    <data name="ApplicationSettingsFolderNotAccessibleText" xml:space="preserve">
+        <value>Auf diesen Ordner kann nicht zugegriffen werden.</value>
+    </data>
+    <data name="ApplicationSettingsFolderAlreadyAddedTitle" xml:space="preserve">
+        <value>Ordner bereits vorhanden</value>
+    </data>
+    <data name="ApplicationSettingsFolderAlreadyAddedText" xml:space="preserve">
+        <value>Dieser Ordner ist bereits in den Suchpfaden.</value>
+    </data>
+    <data name="ConnectToServerStatusBase" xml:space="preserve">
+        <value>Status: {0}</value>
     </data>
 </root>

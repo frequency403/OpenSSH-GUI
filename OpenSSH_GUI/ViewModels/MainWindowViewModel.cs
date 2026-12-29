@@ -197,14 +197,6 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     [ReactiveCommand]
-    private async Task ShowNotImplementedMessageBoxAsync(CancellationToken cancellationToken = default)
-    {
-        await _messageBoxProvider.ShowMessageBoxAsync(
-            StringsAndTexts.NotImplementedBoxTitle,
-            StringsAndTexts.NotImplementedBoxText, MessageBoxButtons.Ok, MaterialIconKind.InformationOutline);
-    }
-
-    [ReactiveCommand]
     private async Task OpenBrowserAsync(int commandTypeParameter, CancellationToken cancellationToken = default)
     {
         var url = commandTypeParameter switch

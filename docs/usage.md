@@ -58,6 +58,8 @@ The application creates these paths if they do not exist:
 
 ## Windows and features
 
+All windows can be used with the keyboard, and buttons and fields have names for screen readers. In the windows for a new key, the server connection and the export, Enter confirms and Escape cancels. While no server is connected, Enter tests the connection. Windows that edit a file ignore both keys, so that nothing is saved or discarded by accident; in the SSH config editor, Enter in the fields above the text adds the host.
+
 ### Main window
 
 ![Main window](images/main-window.png)
@@ -203,5 +205,5 @@ The file is created automatically on first run. You can also edit it by hand, an
 ## Known limitations
 
 - Private key files of security keys (`ed25519-sk`, `ecdsa-sk`) are not listed. The SSH agent window shows them when the agent holds them.
-- Editing `sshd_config` and the remote SSH config is not yet implemented (placeholder menu items exist).
+- Editing `sshd_config` and the remote SSH config is not possible.
 - Remote server operations require the connecting user to have read/write access to `~/.ssh/known_hosts` and `~/.ssh/authorized_keys` on the remote machine.

@@ -166,13 +166,13 @@
         <value>Connected on:</value>
     </data>
     <data name="MainWindowConnectionTooltipDisconnected" xml:space="preserve">
-        <value>Currenty disconnected. Right click to open connection menu to establish a connection</value>
+        <value>Not connected. Click to connect to a server.</value>
     </data>
-    <data name="MainWindowRightClickOptions" xml:space="preserve">
-        <value>Right click for options</value>
+    <data name="MainWindowOptions" xml:space="preserve">
+        <value>Options</value>
     </data>
-    <data name="MainWindowRightClickHelp" xml:space="preserve">
-        <value>Right click for help</value>
+    <data name="MainWindowHelp" xml:space="preserve">
+        <value>Help</value>
     </data>
     <data name="MainWindowConvertTooltip" xml:space="preserve">
         <value>Convert to opposite format</value>
@@ -191,12 +191,6 @@
     </data>
     <data name="MainWindowDisconnectBoxTextNone" xml:space="preserve">
         <value>Nothing to disconnect from!</value>
-    </data>
-    <data name="NotImplementedBoxTitle" xml:space="preserve">
-        <value>Not implemented yet</value>
-    </data>
-    <data name="NotImplementedBoxText" xml:space="preserve">
-        <value>This function is not implemented yet, but planned!</value>
     </data>
     <data name="AddKeyWindowFilenameError" xml:space="preserve">
         <value>Filename does already exist!</value>
@@ -234,15 +228,6 @@
     </data>
     <data name="MainWindowSettingsMenuLocalUserSshConfig" xml:space="preserve">
         <value>Local user ssh config</value>
-    </data>
-    <data name="MainWindowSettingsMenuMachineSshdConfig" xml:space="preserve">
-        <value>Machine sshd config</value>
-    </data>
-    <data name="MainWindowSettingsMenuRemoteUserSshConfig" xml:space="preserve">
-        <value>Remote machine sshd config</value>
-    </data>
-    <data name="MainWindowSettingsMenuRemoteMachineSshdConfig" xml:space="preserve">
-        <value>Remote user ssh config</value>
     </data>
     <data name="MainWindowHelpMenuWebsite" xml:space="preserve">
         <value>Website/Manual</value>
@@ -535,5 +520,44 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="ErrorReportClose" xml:space="preserve">
         <value>Close</value>
+    </data>
+    <data name="ApplicationSettingsOpenCacheFolder" xml:space="preserve">
+        <value>Open cache folder</value>
+    </data>
+    <data name="ApplicationSettingsDeleteOldLogs" xml:space="preserve">
+        <value>Delete old log files</value>
+    </data>
+    <data name="ApplicationSettingsResetFontSize" xml:space="preserve">
+        <value>Reset font size</value>
+    </data>
+    <data name="ApplicationSettingsAddLookupPath" xml:space="preserve">
+        <value>Add folder</value>
+    </data>
+    <data name="ApplicationSettingsRemoveLookupPath" xml:space="preserve">
+        <value>Remove folder</value>
+    </data>
+    <data name="FileInfoWindowCopyPassword" xml:space="preserve">
+        <value>Copy password</value>
+    </data>
+    <data name="FileInfoWindowConvertKey" xml:space="preserve">
+        <value>Convert key</value>
+    </data>
+    <data name="AddKeyWindowDirectory" xml:space="preserve">
+        <value>Folder</value>
+    </data>
+    <data name="MainWindowConnection" xml:space="preserve">
+        <value>Connection</value>
+    </data>
+    <data name="ApplicationSettingsFolderNotAccessibleTitle" xml:space="preserve">
+        <value>Folder not accessible</value>
+    </data>
+    <data name="ApplicationSettingsFolderNotAccessibleText" xml:space="preserve">
+        <value>This folder is not accessible.</value>
+    </data>
+    <data name="ApplicationSettingsFolderAlreadyAddedTitle" xml:space="preserve">
+        <value>Folder already added</value>
+    </data>
+    <data name="ApplicationSettingsFolderAlreadyAddedText" xml:space="preserve">
+        <value>This folder is already in the lookup paths.</value>
     </data>
 </root>

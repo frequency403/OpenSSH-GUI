@@ -50,7 +50,7 @@
                         <Grid RowDefinitions="*" ColumnDefinitions="* *" HorizontalAlignment="Stretch">
                             <TextBlock Grid.Column="0" Text="{Binding Host}" HorizontalAlignment="Center"
                                        FontWeight="Bold" />
-                            <ToggleButton Grid.Column="1" IsChecked="{Binding SwitchToggled, Mode=OneWay}" Classes="whole-host"
+                            <ToggleButton AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}" Grid.Column="1" IsChecked="{Binding SwitchToggled, Mode=OneWay}" Classes="whole-host"
                                           Command="{Binding KeysDeletionSwitch}" HorizontalAlignment="Right">
                                 <ToolTip.Tip>
                                     <Label
@@ -94,7 +94,7 @@
                                                 <Label Content="{Binding Fingerprint}" />
                                             </ToolTip.Tip>
                                         </TextBlock>
-                                        <ToggleButton Grid.Column="2" IsChecked="{Binding MarkedForDeletion}"
+                                        <ToggleButton AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}" Grid.Column="2" IsChecked="{Binding MarkedForDeletion}"
                                                       HorizontalAlignment="Center" VerticalAlignment="Top">
                                             <ToolTip.Tip>
                                                 <Label

@@ -51,7 +51,7 @@
             <Label Target="SelectConnectionFromConfig" Grid.Row="0"
                    Content="{x:Static openSshGui:StringsAndTexts.ConnectToServerPreconfiguredConnections}"
                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-            <ComboBox x:Name="SelectConnectionFromConfig" Grid.Row="1"
+            <ComboBox x:Name="SelectConnectionFromConfig" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectToServerPreconfiguredConnections}"  Grid.Row="1"
                       HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                       ItemsSource="{Binding SshHostSettings}"
                       SelectedItem="{Binding SelectedHostSettings}">
@@ -66,13 +66,13 @@
                 </ComboBox.ItemTemplate>
             </ComboBox>
         </Grid>
-        <TextBox Grid.Row="2" Grid.Column="0" Text="{Binding HostName}"
+        <TextBox Name="HostNameTextBox" Grid.Row="2" Grid.Column="0" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectToServerHostname}" Text="{Binding HostName}"
                  PlaceholderText="{x:Static openSshGui:StringsAndTexts.ConnectToServerHostname}" Margin="5 10"
                  Height="30"
                  VerticalContentAlignment="Center"
                  IsEnabled="{Binding !CanConnectToServer}" VerticalAlignment="Bottom" />
 
-        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Username}"
+        <TextBox Name="UsernameTextBox" Grid.Row="2" Grid.Column="1" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectToServerUsername}" Text="{Binding Username}"
                  PlaceholderText="{x:Static openSshGui:StringsAndTexts.ConnectToServerUsername}" Margin="5 10"
                  Height="30"
                  VerticalContentAlignment="Center"
@@ -80,24 +80,24 @@
 
         <StackPanel Margin="5 10" Height="30" Grid.Row="2" Grid.Column="2"
                     VerticalAlignment="Bottom">
-            <TextBox Height="30"
+            <TextBox Name="PasswordTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectToServerPassword}" Height="30"
                      VerticalContentAlignment="Center"
                      Text="{Binding Password}"
                      PlaceholderText="{x:Static openSshGui:StringsAndTexts.ConnectToServerPassword}" PasswordChar="*"
                      RevealPassword="False"
                      IsEnabled="{Binding !CanConnectToServer}"
                      IsVisible="{Binding !AuthWithPublicKey}" />
-            <ComboBox MaxHeight="30" HorizontalAlignment="Stretch" IsEnabled="{Binding KeyComboBoxEnabled}"
+            <ComboBox AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectWindowUsePubKey}" MaxHeight="30" HorizontalAlignment="Stretch" IsEnabled="{Binding KeyComboBoxEnabled}"
                       IsVisible="{Binding AuthWithPublicKey}"
                       ItemsSource="{Binding SshKeyManager.SshKeys}"
                       SelectedItem="{Binding SelectedPublicKey}"
                       ItemContainerTheme="{StaticResource SshKeyItemContainerTheme}"
                       ItemTemplate="{StaticResource SshKeyComboBoxStyle}" />
         </StackPanel>
-        <Button Grid.Row="3" Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="5"
+        <Button Name="TestConnectionButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectWindowTestConnection}" Grid.Row="3" Grid.Column="0" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="5"
                 Command="{Binding TestConnectionCommand}"
                 IsEnabled="{Binding !CanConnectToServer}"
-                HotKey="Enter">
+                IsDefault="True">
             <ToolTip.Tip>
                 <Label Content="{x:Static openSshGui:StringsAndTexts.ConnectWindowTestConnection}" />
             </ToolTip.Tip>
@@ -117,7 +117,7 @@
                 <Label Content="{Binding StatusButtonToolTip}" />
             </ToolTip.Tip>
             <TextBlock Text="{Binding StatusButtonText}" VerticalAlignment="Center" />
-            <Button HorizontalAlignment="Right" Background="{DynamicResource ForegroundSecondaryBrush}"
+            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectWindowResetValues}" HorizontalAlignment="Right" Background="{DynamicResource ForegroundSecondaryBrush}"
                     Command="{Binding ResetCommand}"
                     IsVisible="{Binding CanConnectToServer}">
                 <ToolTip.Tip>
@@ -126,7 +126,7 @@
                 <avalonia:MaterialIcon Kind="Replay" />
             </Button>
         </TextBlock>
-        <controls:SubmitButtons Margin="5" Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3"
+        <controls:SubmitButtons UseDefaultKeys="True" Margin="5" Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3"
                                 HorizontalAlignment="Stretch" VerticalAlignment="Bottom"
                                 BooleanSubmit="{Binding BooleanSubmitCommand}"
                                 SubmitButtonEnabled="{Binding CanConnectToServer}"
