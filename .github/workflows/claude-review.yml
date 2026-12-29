@@ -25,11 +25,10 @@ concurrency:
 jobs:
   review:
     name: Claude Review
-    # Fork PRs get no secrets, Dependabot is rejected by the action, drafts are not reviewed.
+    # Fork PRs get no secrets, drafts are not reviewed. Dependabot PRs read the token from the Dependabot secrets.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.draft == false &&
-      github.actor != 'dependabot[bot]'
+      github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -39,7 +38,7 @@ jobs:
       id-token: write      # Claude GitHub App authentication
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -58,6 +57,7 @@ jobs:
         uses: anthropics/claude-code-action@925afb53776cf1a2b738c6bdbed37b4d4000ef13 # v1.0.262
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          allowed_bots: dependabot[bot],opensshguiapp[bot]
           prompt: |
             You are the code reviewer for pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
 

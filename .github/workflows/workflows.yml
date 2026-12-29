@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/**'
       - '.github/actions/**'
+      - '.github/dependabot.yml'
 
 permissions:
   contents: read

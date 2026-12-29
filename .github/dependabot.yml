@@ -1,0 +1,27 @@
+# One pull request per month and ecosystem. The cooldown leaves time to notice a compromised release.
+# Security updates are not affected by the schedule and the cooldown.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      nuget:
+        patterns: [ '*' ]
+    commit-message:
+      prefix: build
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: [ '*' ]
+    commit-message:
+      prefix: ci
