@@ -27,20 +27,28 @@ jobs:
         run: Add-AppxPackage OpenSSH-GUI-x64.msix; Get-AppxPackage *OpenSSHGUI* | Format-List PackageFamilyName,Status,InstallLocation,SignatureKind
       - name: Probe
         run: |
-          Get-ChildItem packaging/Assets | Select-Object Name,Length
-          Get-Item OpenSSH-GUI-x64.msix | Select-Object Length
-          "before: ssh folder"; Get-ChildItem $HOME\.ssh -Force -ErrorAction SilentlyContinue | Select-Object Name
           Set-Service ssh-agent -StartupType Manual; Start-Service ssh-agent
-          $p = Start-Process "$env:LOCALAPPDATA\Microsoft\WindowsApps\openssh-gui.exe" -PassThru
-          Start-Sleep 20
-          Get-Process OpenSSH_GUI | Select-Object Id,MainWindowTitle,Path
-          "after: ssh folder"; Get-ChildItem $HOME\.ssh -Force | Select-Object Name,Length
-          "real AppData exists: $(Test-Path $env:APPDATA\OpenSSH_GUI)"
           $f = (Get-AppxPackage *OpenSSHGUI*).PackageFamilyName
-          "package copy:"; Get-ChildItem $env:LOCALAPPDATA\Packages\$f\LocalCache -Recurse -File -ErrorAction SilentlyContinue | Select-Object FullName
-          ssh-keygen -q -t ed25519 -N '""' -C probe -f $HOME\.ssh\probe
-          Invoke-CommandInDesktopPackage -PackageFamilyName $f -AppId App -Command cmd.exe -Args "/c ssh-add %USERPROFILE%\.ssh\probe > %USERPROFILE%\.ssh\out.txt 2>&1 & ssh-add -l >> %USERPROFILE%\.ssh\out.txt 2>&1 & dir %APPDATA%\OpenSSH_GUI >> %USERPROFILE%\.ssh\out.txt 2>&1"
-          Start-Sleep 6
+          Start-Process "$env:LOCALAPPDATA\Microsoft\WindowsApps\openssh-gui.exe"
+          Start-Sleep 20
+          Get-Process OpenSSH_GUI | ForEach-Object { "$($_.Id) | $($_.MainWindowTitle) | $($_.Path)" }
+          "package copy:"; Get-ChildItem $env:LOCALAPPDATA\Packages\$f -Recurse -File | ForEach-Object FullName
+          ssh-keygen -q -t ed25519 -N "" -C probe -f $HOME\.ssh\probe
+          Invoke-CommandInDesktopPackage -PackageFamilyName $f -AppId App -Command cmd.exe -Args "/c (ssh-add %USERPROFILE%\.ssh\probe & ssh-add -l & dir /s /b %APPDATA%\OpenSSH_GUI) > %USERPROFILE%\.ssh\out.txt 2>&1"
+          Start-Sleep 8
           "inside the package:"; Get-Content $HOME\.ssh\out.txt
           "outside:"; ssh-add -l
           Get-Process OpenSSH_GUI | Stop-Process
+          "settings of an installed version stay usable:"
+          Get-AppxPackage *OpenSSHGUI* | Remove-AppxPackage
+          "ssh folder after uninstalling: $((Get-ChildItem $HOME\.ssh).Name -join ', ')"
+          "package data after uninstalling: $(Test-Path $env:LOCALAPPDATA\Packages\$f)"
+          exit 0
+      - name: Check for the Store
+        if: always()
+        shell: pwsh
+        run: |
+          $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+          "appcert available: $(Test-Path $kit)"
+          if (Test-Path $kit) { & $kit reset; & $kit test -appxpackagepath "$PWD\OpenSSH-GUI-x64.msix" -reportoutputpath "$PWD\wack.xml"; [xml]$x = Get-Content wack.xml; "OVERALL $($x.REPORT.OVERALL_RESULT)"; $x.REPORT.REQUIREMENTS.REQUIREMENT.TEST | ForEach-Object { "$($_.RESULT.InnerText) | optional=$($_.OPTIONAL) | $($_.NAME) | $(($_.MESSAGES.MESSAGE.TEXT | Select-Object -First 4) -join ' ; ')" } }
+          exit 0
