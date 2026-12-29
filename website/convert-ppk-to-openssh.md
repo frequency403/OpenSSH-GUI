@@ -17,7 +17,7 @@ These steps are the same on Windows, Linux and macOS.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="{{ '/assets/key-details.png' | relative_url }}" width="400" height="375">
-  <img src="{{ '/assets/convert-ppk-to-openssh.gif' | relative_url }}" width="1000" height="380" alt="Opening the details of a .ppk key and converting it to OpenSSH with one click">
+  <img src="{{ '/assets/convert-ppk-to-openssh.gif' | relative_url }}" width="1000" height="396" alt="Opening the details of a .ppk key and converting it to OpenSSH with one click">
 </picture>
 
 1. **Back up the `.ppk` file.** OpenSSH GUI replaces it with the converted files. Keep a copy if you still use PuTTY or WinSCP.

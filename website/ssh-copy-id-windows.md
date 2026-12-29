@@ -22,7 +22,7 @@ This works from version 3.8.0, on Windows, Linux and macOS.
 3. Enter the password and click the green button.
 4. On the first connection, compare the fingerprint of the server and confirm it.
 
-![Window that sets up a key on a server and shows that the login works]({{ '/assets/set-up-key.png' | relative_url }}){: width="600" height="WH"}
+![Window that sets up a key on a server and shows that the login works]({{ '/assets/set-up-key.png' | relative_url }}){: width="600" height="298"}
 
 OpenSSH GUI adds the key and then logs in with it as a test. Then you can enter a short name and save the server in your SSH config, so that `ssh web` is enough to connect.
 
