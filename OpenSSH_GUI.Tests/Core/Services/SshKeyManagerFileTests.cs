@@ -179,7 +179,7 @@ public sealed class SshKeyManagerFileTests : IDisposable
         await CreateAsync("id_test");
         File.Delete(FilePath("id_test.pub"));
         var key = _keyFactory.Create();
-        key.Load(SshKeyFileSource.FromDisk(FilePath("id_test")));
+        await key.LoadAsync(SshKeyFileSource.FromDisk(FilePath("id_test")));
 
         var result = operation switch
         {
@@ -274,6 +274,73 @@ public sealed class SshKeyManagerFileTests : IDisposable
         (await _manager.RerunSearchAsync(Token)).ThrowIfFailure();
 
         _manager.SshKeys.ShouldHaveSingleItem().Fingerprint.Length.ShouldBe(43);
+    }
+
+    [AvaloniaTheory]
+    [InlineData("generate")]
+    [InlineData("passphrase")]
+    [InlineData("convert")]
+    [InlineData("unlock")]
+    [InlineData("search")]
+    public async Task LongOperation_DoesNotBlockTheUiThread(string operation)
+    {
+        var key = await CreateAsync("id_test", passphrase: "secret");
+        if (operation is "unlock") key.Reset();
+
+        Task running = operation switch
+        {
+            "generate" => _manager.GenerateNewKey(FilePath("id_new"), new SshKeyGenerateInfo(SshKeyType.ED25519)).AsTask(),
+            "passphrase" => _manager.ChangePasswordOfKeyAsync(key, Encoding.UTF8.GetBytes("new"), token: Token).AsTask(),
+            "convert" => _manager.ChangeFormatOfKeyAsync(key, SshKeyFormat.PuTTYv3, Token).AsTask(),
+            "unlock" => key.SetPasswordAsync(Encoding.UTF8.GetBytes("secret")),
+            _ => _manager.RerunSearchAsync(Token).AsTask()
+        };
+
+        // The end of the operation needs the UI thread, so it cannot be over here unless the thread was blocked.
+        running.IsCompleted.ShouldBeFalse();
+        await running;
+    }
+
+    [AvaloniaFact]
+    public async Task Unlock_WrongPassphrase_KeepsTheKeyLocked()
+    {
+        var key = await CreateAsync("id_test", passphrase: "secret");
+        key.Reset();
+
+        (await key.SetPasswordAsync(Encoding.UTF8.GetBytes("wrong"))).ShouldBeFalse();
+        key.NeedsPassword.ShouldBeTrue();
+        key.Password.IsValid.ShouldBeFalse();
+
+        (await key.SetPasswordAsync(Encoding.UTF8.GetBytes("secret"))).ShouldBeTrue();
+        key.NeedsPassword.ShouldBeFalse();
+        key.Password.GetPasswordString().ShouldBe("secret");
+    }
+
+    [AvaloniaFact]
+    public async Task Search_RemovesPassphrasesAndDecryptedKeysOfTheOldList()
+    {
+        var key = await CreateAsync("id_test", passphrase: "secret");
+        var passphrase = key.Password.WrittenMemory;
+
+        (await _manager.RerunSearchAsync(Token)).ThrowIfFailure();
+
+        key.PrivateKeyFile.ShouldBeNull();
+        passphrase.ToArray().ShouldAllBe(value => value == 0);
+        _manager.SshKeys.ShouldHaveSingleItem().NeedsPassword.ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task Unlock_KeyIsRemovedMeanwhile_KeepsNoSecret()
+    {
+        var key = await CreateAsync("id_test", passphrase: "secret");
+        key.Reset();
+
+        var unlock = key.SetPasswordAsync(Encoding.UTF8.GetBytes("secret"));
+        key.Dispose();
+
+        (await unlock).ShouldBeFalse();
+        key.PrivateKeyFile.ShouldBeNull();
+        key.Password.WrittenSpan.Length.ShouldBe(0);
     }
 
     private string FilePath(string name) => Path.Combine(SshDirectory, name);

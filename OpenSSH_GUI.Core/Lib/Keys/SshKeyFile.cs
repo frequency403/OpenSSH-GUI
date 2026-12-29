@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Text;
+using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using ReactiveUI;
@@ -254,13 +255,10 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
     /// </remarks>
     public override string ToString() => FileName ?? string.Empty;
 
-    /// <summary>
-    ///     Asynchronously releases the unmanaged resources used by the SshKeyFile instance
-    ///     and optionally releases the managed resources.
-    /// </summary>
+    /// <inheritdoc cref="Dispose" />
     public ValueTask DisposeAsync()
     {
-        _disposables.Dispose();
+        Dispose();
         return ValueTask.CompletedTask;
     }
 
@@ -318,44 +316,39 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
         _logger.LogInformation("Reset {className} successfully", KeyFileInfo?.FileName ?? string.Empty);
     }
 
-    public void Load(SshKeyFileSource source)
-    {
-        try
-        {
-            KeyFileInfo = new SshKeyFileInformation(source);
-            PrivateKeyFile = Password.IsValid
-                ? new PrivateKeyFile(KeyFileInfo.FullFileName, Password.GetPasswordString())
-                : new PrivateKeyFile(KeyFileInfo.FullFileName);
-        }
-        catch (SshPassPhraseNullOrEmptyException passPhraseNullOrEmptyException)
-        {
-            _logger.LogInformation(
-                passPhraseNullOrEmptyException, "Missing Password for keyfile {filePath}",
-                source.AbsolutePath);
-            if (KeyFileInfo is not null)
-                BasicSshKeyFileInformation = BasicSshKeyFileInformation.FromKeyFileInfo(KeyFileInfo);
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "Failed to Initialize {className}", nameof(SshKeyFile));
-            throw;
-        }
-    }
-
     /// <summary>
-    ///     Loads an SSH key file from the specified file path and initializes it,
-    ///     optionally using the provided passphrase for decryption.
+    ///     Reads and decrypts the key file. The decryption runs in the background, because the key derivation of an
+    ///     encrypted key takes up to several hundred milliseconds. The properties change in the context of the caller.
     /// </summary>
-    /// <param name="keyFileSource">The SSH key file source from with the file is to be loaded.</param>
-    /// <param name="passPhrase">
-    ///     An optional passphrase for the key file, used to unlock encrypted private keys.
+    /// <param name="source">The key file.</param>
+    /// <param name="passphrase">
+    ///     The passphrase. <see langword="null" /> uses the stored one, an empty value means that the file is not encrypted.
     /// </param>
-    public void Load(SshKeyFileSource keyFileSource, ReadOnlySpan<byte> passPhrase)
+    /// <remarks>
+    ///     A missing passphrase is no error, the key is then locked. After any other error, this instance is unchanged.
+    /// </remarks>
+    /// <exception cref="ObjectDisposedException">The key was disposed before or during the decryption.</exception>
+    public async Task LoadAsync(SshKeyFileSource source, ReadOnlyMemory<byte>? passphrase = null)
     {
         try
         {
-            Password.Set(passPhrase);
-            Load(keyFileSource);
+            ObjectDisposedException.ThrowIf(_disposables.IsDisposed, this);
+            var keyFileInfo = new SshKeyFileInformation(source);
+            var bytes = passphrase ?? Password.WrittenMemory;
+            var privateKeyFile = await Task.Run(() => Open(keyFileInfo.FullFileName, bytes.Span));
+            if (_disposables.IsDisposed)
+            {
+                privateKeyFile?.Dispose();
+                throw new ObjectDisposedException(nameof(SshKeyFile));
+            }
+
+            KeyFileInfo = keyFileInfo;
+            if (passphrase is { } newPassphrase) Password.Set(newPassphrase.Span);
+            var oldPrivateKeyFile = PrivateKeyFile;
+            PrivateKeyFile = privateKeyFile;
+            oldPrivateKeyFile?.Dispose();
+            if (privateKeyFile is null)
+                _logger.LogInformation("Missing Password for keyfile {filePath}", source.AbsolutePath);
         }
         catch (Exception e)
         {
@@ -364,31 +357,37 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
         }
     }
 
-    /// <summary>
-    ///     Sets the password for the SSH key file by loading the key file using the provided password.
-    /// </summary>
-    /// <param name="password">A read-only memory block containing the password to initialize the SSH key file.</param>
-    /// <returns>
-    ///     A boolean value indicating whether the password was successfully set.
-    /// </returns>
-    public bool SetPassword(ReadOnlySpan<byte> password)
+    /// <returns>The decrypted key, or <see langword="null" /> if the file needs a passphrase and none was given.</returns>
+    private static PrivateKeyFile? Open(string path, ReadOnlySpan<byte> passphrase)
     {
         try
         {
-            if (KeyFileInfo is not { Exists: true })
-                throw new FileNotFoundException("SshKeyFile not found", KeyFileInfo?.FileName);
-            Load(KeyFileInfo.KeyFileSource, password);
-            return true;
+            return passphrase.IsEmpty ? new PrivateKeyFile(path) : new PrivateKeyFile(path, Encoding.UTF8.GetString(passphrase));
         }
         catch (SshPassPhraseNullOrEmptyException)
         {
-            _logger.LogWarning("Missing Password for keyfile {filePath}", KeyFileInfo?.FullFileName);
+            return null;
         }
-        catch (Exception e)
+    }
+
+    /// <summary>Unlocks the key with the passphrase.</summary>
+    /// <returns><see langword="false" /> if the key could not be decrypted. It then stays as it was.</returns>
+    public async Task<bool> SetPasswordAsync(ReadOnlyMemory<byte> password)
+    {
+        if (KeyFileInfo is not { Exists: true } keyFileInfo)
         {
-            _logger.LogError(e, "Failed to Initialize {className}", nameof(SshKeyFile));
+            _logger.LogError("The key file {filePath} does not exist", KeyFileInfo?.FullFileName);
+            return false;
         }
 
-        return false;
+        try
+        {
+            await LoadAsync(keyFileInfo.KeyFileSource, password);
+            return PrivateKeyFile is not null;
+        }
+        catch (Exception)
+        {
+            return false; // LoadAsync logged the error.
+        }
     }
 }

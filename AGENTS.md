@@ -99,6 +99,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
   - `CloseOnBooleanSubmit` defaults to `true`, so executing `BooleanSubmitCommand` closes the window.
 - `WindowBase<TVM>` / `WindowBase<TVM, TInit>` (`OpenSSH_GUI.Core/Resources/Wrapper/WindowBase.cs`) derive from ReactiveUI.Avalonia `ReactiveWindow<TVM>`, resolve the keyed VM, and wire `Close`. A style in `App.axaml` sets the theme-dependent icon of all windows.
 - Code-behind is mostly just a constructor calling `InitializeComponent()`; views are marked `[UsedImplicitly, ExcludeFromViewRegistration]` (ReactiveUI.Binding would otherwise generate `new XWindow()`, but windows are built from DI). Exceptions: `AddKeyWindow` binds validation in `WhenActivated` (`BindValidation`), and `MainWindow` takes `ILogger<MainWindow>` via its constructor and implements `IDialogHost` (`OpenSSH_GUI.Core/Interfaces/Hosts/IDialogHost.cs`).
+- Encrypting, decrypting and generating keys takes up to seconds. Run it in `Task.Run` and set reactive properties after the `await`, as `SshKeyFile.LoadAsync` does. Do not use `ConfigureAwait(false)` there.
 - Use source-generated reactive properties on `partial` classes and records. Dispose subscriptions with `.DisposeWith(Disposables)`. Marshal to the UI thread with `ObserveOnUiThread()` (`OpenSSH_GUI.Core/Extensions/ObservableExtensions.cs`); `ObserveOn(AvaloniaScheduler.Instance)` always posts, so the next line would read old values.
 - `[ObservableAsProperty]` goes on a `public partial T X { get; }` property. Pass the initial value to `ToProperty(this, vm => vm.X, initial)`.
 - A class that implements `IReactiveObject` itself must call `SubscribePropertyChangedEvents()` / `SubscribePropertyChangingEvents()` in its event accessors, otherwise its changes are not raised (see `ReactiveBufferWriter`).
@@ -161,8 +162,8 @@ Changes here need tests and careful review.
 3. **Passphrase handling:**
    - Passphrases stay **in-process**. Never shell out to `ssh-keygen -P/-N` or put a secret on a command line. `SshKeyManager.ChangePasswordOfKeyAsync` re-encrypts from the decrypted `PrivateKeyFile`.
    - Keep passphrase bytes in `SshKeyFilePassword` (a `ReactiveBufferWriter<byte>`).
-   - Library boundaries (`PrivateKeyFile`, `SshKeyEncryptionAes256`, `PasswordAuthenticationMethod`) require strings. Convert from bytes only at the call site, as late as possible; never store the string in a field or log it. Known gap: `PasswordConnectionCredentials` stores the SSH login password as a `string`.
    - `SshKeyFile.Dispose` clears the passphrase and releases the decrypted key. Dispose every key that leaves the list.
+   - Library boundaries (`PrivateKeyFile`, `SshKeyEncryptionAes256`, `PasswordAuthenticationMethod`) require strings. Convert from bytes only at the call site, as late as possible; never store the string in a field or log it. Known gap: `PasswordConnectionCredentials` stores the SSH login password as a `string`.
    - `SecureInputDialog` must take every change of its text box itself (typing, pasting, deleting, selections). A path it misses means a wrong or empty passphrase.
    - Clear temporary buffers: `ArrayPool.Return(buf, clearArray: true)`, and `.Clear()` on `stackalloc` spans. Known gap: `KeyFileWriterService.WriteToFile` does not clear its `stackalloc byte[256]` buffer (only the rented buffer is cleared); fix with `buffer[..writtenBytes].Clear()` in `finally` when touching it.
    - Dispose `SecureInputResult` (`using var`); its `Dispose` zeroes the memory.

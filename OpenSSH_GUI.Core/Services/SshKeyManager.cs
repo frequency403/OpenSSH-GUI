@@ -108,16 +108,19 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
             // Re-encrypt in-process: the decrypted key is already loaded, so no passphrase has to be
             // handed to an external process (command lines are readable by other local users).
             var format = key.Format ?? SshKeyFormat.OpenSSH;
-            var newEncryption = CreateEncryption(newPassword.Span, encoding, format);
-            var privateKeyContent = format is SshKeyFormat.OpenSSH
-                ? privateKeyFile.ToOpenSshFormat(newEncryption)
-                : privateKeyFile.ToPuttyFormat(newEncryption, format);
+            var privateKeyContent = await Task.Run(() =>
+            {
+                var newEncryption = CreateEncryption(newPassword.Span, encoding, format);
+                return format is SshKeyFormat.OpenSSH
+                    ? privateKeyFile.ToOpenSshFormat(newEncryption)
+                    : privateKeyFile.ToPuttyFormat(newEncryption, format);
+            }, token);
 
             // The public key does not change with the passphrase, only the private key file is rewritten.
             await _keyFileWriterService.WriteToFile(keyFilePath, privateKeyContent, true);
             Log(LogLevel.Debug, "Re-encrypted private key {key}", keyFilePath);
 
-            key.Load(SshKeyFileSource.FromDisk(keyFilePath), newPassword.Span);
+            await key.LoadAsync(SshKeyFileSource.FromDisk(keyFilePath), newPassword);
             Log(LogLevel.Debug, "Successfully changed password of key {key}", keyFilePath);
             return KeyManagerOperationResult.Success();
         }
@@ -260,7 +263,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
                 Log(LogLevel.Debug, "Successfully renamed file {file} to {newFileName}", source, target);
             }
 
-            key.Load(SshKeyFileSource.FromDisk(newPath));
+            await key.LoadAsync(SshKeyFileSource.FromDisk(newPath));
             Log(LogLevel.Debug, "Successfully loaded key file {keyFile}", newPath);
             return KeyManagerOperationResult.Success();
         }
@@ -315,15 +318,14 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
             filePath = newFormat.ChangeExtension(Path.GetFullPath(keyFilePath), false);
             backupFiles = _backupService.BackupFiles(key.KeyFiles).ToArray();
             filesChanged = true;
-            var writtenFiles = new List<string>();
-            writtenFiles.AddRange(
-                await _keyFileWriterService.WriteToFileInSpecificFormat(
-                    newFormat,
-                    key.Password.ToSshKeyEncryption(),
-                    privateKeyFile,
-                    filePath, true));
+            var encryption = key.Password.ToSshKeyEncryption();
+            string[] writtenFiles =
+            [
+                ..await Task.Run(async () =>
+                    await _keyFileWriterService.WriteToFileInSpecificFormat(newFormat, encryption, privateKeyFile, filePath, true), token)
+            ];
 
-            key.Load(SshKeyFileSource.FromDisk(filePath));
+            await key.LoadAsync(SshKeyFileSource.FromDisk(filePath));
             Log(
                 LogLevel.Debug, "Successfully changed format of key {key} to {format}",
                 key.AbsoluteFilePath, newFormat);
@@ -439,7 +441,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
             _sshKeysInternal.Clear();
             foreach (var oldKey in oldKeys) oldKey.Dispose();
             await foreach (var sshKey in _directoryCrawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(token))
-                AddKey(sshKey);
+                await AddKeyAsync(sshKey);
         }
         catch (Exception e)
         {
@@ -455,19 +457,20 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         return KeyManagerOperationResult.Success();
     }
 
-    private void AddKey(SshKeyFileSource keyFileSource)
+    private async Task AddKeyAsync(SshKeyFileSource keyFileSource)
     {
         if (_sshKeysInternal.Any(k =>
                 Path.FileSystemComparer.Equals(k.AbsoluteFilePath, keyFileSource.AbsolutePath)))
             return;
+        var key = _keyFactory.Create();
         try
         {
-            var keyFileGenerated = _keyFactory.Create();
-            keyFileGenerated.Load(keyFileSource);
-            _sshKeysInternal.Add(keyFileGenerated);
+            await key.LoadAsync(keyFileSource);
+            _sshKeysInternal.Add(key);
         }
         catch (Exception e)
         {
+            key.Dispose();
             Log(LogLevel.Error, e, "Error loading keyfile {filePath}", keyFileSource.AbsolutePath);
         }
     }
