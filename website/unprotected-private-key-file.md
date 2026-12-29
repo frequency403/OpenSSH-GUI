@@ -3,7 +3,7 @@ title: Fix "UNPROTECTED PRIVATE KEY FILE" on Windows, Linux and macOS
 description: SSH ignores a private key when other users can read the file. Fix the permissions with icacls on Windows, chmod on Linux and macOS, and in WSL.
 permalink: /unprotected-private-key-file/
 guide: true
-order: 7
+order: 8
 summary: What to do when SSH says that the permissions of a key are too open.
 ---
 

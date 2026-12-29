@@ -39,12 +39,19 @@ jobs:
 
       - name: Build
         working-directory: website
-        run: bundle exec jekyll build --destination ../_site
+        run: bundle exec jekyll build --destination ../_site/OpenSSH-GUI # the path below which the website is published
         env:
           JEKYLL_ENV: production
 
+      # Only links, images and anchors within the website, so an unreachable server does not fail the build.
+      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --offline --include-fragments --no-progress --index-files index.html --root-dir ${{ github.workspace }}/_site _site
+
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.event_name != 'pull_request'
+        with:
+          path: _site/OpenSSH-GUI
 
   deploy:
     name: Deploy

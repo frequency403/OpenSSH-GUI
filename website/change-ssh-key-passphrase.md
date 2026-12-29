@@ -3,7 +3,7 @@ title: Change or remove the passphrase of an SSH key
 description: Add, change or remove the passphrase of an existing SSH key with a GUI or with ssh-keygen. The key stays the same, so servers need no change.
 permalink: /change-ssh-key-passphrase/
 guide: true
-order: 6
+order: 7
 summary: With a GUI or with ssh-keygen, without creating a new key.
 ---
 
