@@ -15,6 +15,14 @@
         x:Name="EditKnownHosts"
         Title="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowTitle}">
     <Window.Styles>
+        <!-- The file can contain hundreds of hosts. Controls are reused, so their state belongs to KnownHost. -->
+        <Style Selector="ItemsControl.hosts">
+            <Setter Property="ItemsPanel">
+                <ItemsPanelTemplate>
+                    <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+            </Setter>
+        </Style>
         <Style Selector="Expander:expanded ToggleButton.whole-host">
             <Setter Property="IsVisible" Value="False" />
         </Style>
@@ -35,13 +43,14 @@
     </Window.Styles>
     <Window.DataTemplates>
         <DataTemplate DataType="knownHosts:KnownHost">
-            <Expander HorizontalAlignment="Stretch" Margin="5" Background="Transparent" Header="{Binding}">
+            <Expander HorizontalAlignment="Stretch" Margin="5" Background="Transparent" Header="{Binding}"
+                      IsExpanded="{Binding IsExpanded}">
                 <Expander.HeaderTemplate>
                     <DataTemplate DataType="{x:Type knownHosts:KnownHost}">
                         <Grid RowDefinitions="*" ColumnDefinitions="* *" HorizontalAlignment="Stretch">
                             <TextBlock Grid.Column="0" Text="{Binding Host}" HorizontalAlignment="Center"
                                        FontWeight="Bold" />
-                            <ToggleButton Grid.Column="1" IsChecked="False" Classes="whole-host"
+                            <ToggleButton Grid.Column="1" IsChecked="{Binding SwitchToggled, Mode=OneWay}" Classes="whole-host"
                                           Command="{Binding KeysDeletionSwitch}" HorizontalAlignment="Right">
                                 <ToolTip.Tip>
                                     <Label
@@ -113,7 +122,7 @@
                                   Grid.Column="0"
                                   Grid.ColumnSpan="3"
                                   Grid.RowSpan="2">
-                        <ItemsControl ItemsSource="{Binding KnownHostsLocal}" />
+                        <ItemsControl Name="KnownHostsLocalControl" ItemsSource="{Binding KnownHostsLocal}" Classes="hosts" />
                     </ScrollViewer>
                 </Grid>
             </TabItem>
@@ -124,7 +133,7 @@
                                   Grid.Column="0"
                                   Grid.ColumnSpan="3"
                                   Grid.RowSpan="2">
-                        <ItemsControl ItemsSource="{Binding KnownHostsRemote}" />
+                        <ItemsControl ItemsSource="{Binding KnownHostsRemote}" Classes="hosts" />
                     </ScrollViewer>
                 </Grid>
             </TabItem>

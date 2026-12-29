@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using OpenSSH_GUI.Tests.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -63,6 +64,35 @@ public sealed class KeyFileEditorsUiTests : IDisposable
 
         window.IsVisible.ShouldBeFalse();
         (await File.ReadAllTextAsync(path, Token)).ShouldBe(expected);
+    }
+
+    [AvaloniaFact]
+    public async Task KnownHosts_ManyHosts_CreatesVisibleHostsOnlyAndKeepsTheirState()
+    {
+        await WriteAsync("known_hosts", string.Concat(Enumerable.Range(0, 300).Select(i => $"host{i:000} ssh-ed25519 {Key}\n")));
+        var window = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
+        var list = window.FindControl<ItemsControl>("KnownHostsLocalControl")!;
+        Expander[] Shown() => [..list.GetVisualDescendants().OfType<Expander>().Where(expander => expander.IsEffectivelyVisible)];
+        Shown().Length.ShouldBeInRange(1, 60);
+
+        var first = Shown().Single(expander => ReferenceEquals(expander.DataContext, window.ViewModel!.KnownHostsLocal[0]));
+        first.IsExpanded = true;
+        window.ViewModel!.KnownHostsLocal[1].KeysDeletionSwitch();
+
+        list.ScrollIntoView(299);
+        Dispatcher.UIThread.RunJobs();
+        Shown().Select(expander => expander.DataContext).ShouldContain(window.ViewModel.KnownHostsLocal[299]);
+        Shown().ShouldAllBe(expander => !expander.IsExpanded);
+        window.GetVisualDescendants().OfType<ToggleButton>().Where(button => button.Classes.Contains("whole-host"))
+            .ShouldAllBe(button => button.IsChecked == false || !button.IsEffectivelyVisible);
+
+        list.ScrollIntoView(0);
+        Dispatcher.UIThread.RunJobs();
+        Shown().Where(expander => expander.IsExpanded).Select(expander => expander.DataContext)
+            .ShouldBe([window.ViewModel.KnownHostsLocal[0]]);
+        Shown().Single(expander => ReferenceEquals(expander.DataContext, window.ViewModel.KnownHostsLocal[1]))
+            .GetVisualDescendants().OfType<ToggleButton>().Single(button => button.Classes.Contains("whole-host")).IsChecked.ShouldBe(true);
+        window.Close();
     }
 
     [AvaloniaFact]
