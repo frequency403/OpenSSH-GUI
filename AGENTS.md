@@ -15,7 +15,7 @@ OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH
 
 | Project | Purpose |
 |---|---|
-| `OpenSSH_GUI/` | The Avalonia app: `Program.cs` (host and bootstrap), `App.axaml(.cs)`, `Views/`, `ViewModels/`, `Services/` (e.g. `HostKeyTrustPrompt`, `ErrorReportPrompt`), `Converters/`, `Extensions/DependencyInjectionExtensions.cs` (app service registrations), `Logging/Enricher/`, `Resources/{Controls,Styles}`, resx strings |
+| `OpenSSH_GUI/` | The Avalonia app: `Program.cs` (host and bootstrap), `App.axaml(.cs)`, `Views/`, `ViewModels/`, `Services/` (e.g. `HostKeyTrustPrompt`, `ErrorReportPrompt`), `Converters/`, `Extensions/DependencyInjectionExtensions.cs` (app service registrations), `Resources/{Controls,Styles}`, resx strings |
 | `OpenSSH_GUI.Core/` | Domain and services: keys (`Lib/Keys`), host keys and TOFU (`Lib/HostKeys`, `Services/KnownHostKeyStore.cs`, `Services/ServerConnectionService.cs`), `known_hosts`/`authorized_keys` models, `ServerConnection` (SSH.NET + SFTP), configuration, MVVM base classes (`MVVM/`, `Resources/Wrapper/WindowBase.cs`), DI helpers (`Extensions/DependencyInjectionExtensions.cs`) |
 | `OpenSSH_GUI.Dialogs/` | Modal dialogs: `IMessageBoxProvider`/`MessageBoxProvider`, `MessageBoxDialog`, `SecureInputDialog`, `ValidatedInputDialog`, `ErrorReportDialog`. Plain Avalonia windows, no ViewModels, no ReactiveUI |
 | `OpenSSH_GUI.SshConfig/` | Reads and edits `ssh_config(5)` for the app, no Avalonia dependency: parser (with `Include`), `SshConfigTextEditor`, `SshWildcardMatcher`, and the `AddSshConfig(...)` configuration provider. It is not a library for others, so it only holds what the app calls |

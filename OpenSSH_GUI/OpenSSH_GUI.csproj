@@ -27,7 +27,6 @@
         <PackageReference Include="Material.Icons.Avalonia"/>
         <PackageReference Include="ReactiveUI"/>
         <PackageReference Include="ReactiveUI.Validation"/>
-        <PackageReference Include="Serilog.Enrichers.Environment"/>
         <!-- Needed at runtime by DynamicData (ReactiveUI.Validation). Its extension methods collide with ReactiveUI.Primitives. -->
         <PackageReference Include="System.Reactive" ExcludeAssets="compile"/>
         <PackageReference Include="Xaml.Behaviors.Avalonia"/>
