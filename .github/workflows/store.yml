@@ -1,0 +1,46 @@
+name: Store package
+on:
+  workflow_dispatch:
+  push:
+    branches: [ feat/msix ]
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    name: MSIX prototype
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - name: Publish
+        run: dotnet publish OpenSSH_GUI --configuration Release --runtime win-x64 -p:PublishSingleFile=false -p:DebugType=None --output artifacts/store
+      - name: Create the icons
+        run: npx --yes @microsoft/winappcli@0.9.0 manifest update-assets images/openssh-gui.svg --manifest packaging/Package.appxmanifest
+      - name: Package
+        run: npx --yes @microsoft/winappcli@0.9.0 pack artifacts/store --manifest packaging/Package.appxmanifest --generate-cert --install-cert --output OpenSSH-GUI-x64.msix
+      - name: Install
+        run: Add-AppxPackage OpenSSH-GUI-x64.msix; Get-AppxPackage *OpenSSHGUI* | Format-List PackageFamilyName,Status,InstallLocation,SignatureKind
+      - name: Probe
+        run: |
+          Get-ChildItem packaging/Assets | Select-Object Name,Length
+          Get-Item OpenSSH-GUI-x64.msix | Select-Object Length
+          "before: ssh folder"; Get-ChildItem $HOME\.ssh -Force -ErrorAction SilentlyContinue | Select-Object Name
+          Set-Service ssh-agent -StartupType Manual; Start-Service ssh-agent
+          $p = Start-Process "$env:LOCALAPPDATA\Microsoft\WindowsApps\openssh-gui.exe" -PassThru
+          Start-Sleep 20
+          Get-Process OpenSSH_GUI | Select-Object Id,MainWindowTitle,Path
+          "after: ssh folder"; Get-ChildItem $HOME\.ssh -Force | Select-Object Name,Length
+          "real AppData exists: $(Test-Path $env:APPDATA\OpenSSH_GUI)"
+          $f = (Get-AppxPackage *OpenSSHGUI*).PackageFamilyName
+          "package copy:"; Get-ChildItem $env:LOCALAPPDATA\Packages\$f\LocalCache -Recurse -File -ErrorAction SilentlyContinue | Select-Object FullName
+          ssh-keygen -q -t ed25519 -N '""' -C probe -f $HOME\.ssh\probe
+          Invoke-CommandInDesktopPackage -PackageFamilyName $f -AppId App -Command cmd.exe -Args "/c ssh-add %USERPROFILE%\.ssh\probe > %USERPROFILE%\.ssh\out.txt 2>&1 & ssh-add -l >> %USERPROFILE%\.ssh\out.txt 2>&1 & dir %APPDATA%\OpenSSH_GUI >> %USERPROFILE%\.ssh\out.txt 2>&1"
+          Start-Sleep 6
+          "inside the package:"; Get-Content $HOME\.ssh\out.txt
+          "outside:"; ssh-add -l
+          Get-Process OpenSSH_GUI | Stop-Process
