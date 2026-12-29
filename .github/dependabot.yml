@@ -21,7 +21,10 @@ updates:
     cooldown:
       default-days: 7
     groups:
+      # Claude Review does not run when its own workflow changes. Its action gets a separate pull request,
+      # so the review still covers the others.
       actions:
         patterns: [ '*' ]
+        exclude-patterns: [ 'anthropics/claude-code-action' ]
     commit-message:
       prefix: ci

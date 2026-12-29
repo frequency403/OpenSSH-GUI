@@ -4,6 +4,7 @@ name: Claude Review
 # Claude itself never gets permission to approve: it only returns a structured verdict.
 # A separate, deterministic step approves the PR as github-actions[bot] when the verdict
 # is "no blocking findings".
+# The release PR is approved without a review as long as release-please wrote its last change.
 #
 # Prerequisites (repository settings, done once by a maintainer):
 #   - Claude GitHub App installed on this repository (https://github.com/apps/claude)
@@ -28,7 +29,8 @@ jobs:
     # Fork PRs get no secrets, drafts are not reviewed. Dependabot PRs read the token from the Dependabot secrets.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.draft == false
+      github.event.pull_request.draft == false &&
+      !(github.head_ref == 'release-please--branches--main' && github.event.sender.login == 'opensshguiapp[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -57,7 +59,7 @@ jobs:
         uses: anthropics/claude-code-action@925afb53776cf1a2b738c6bdbed37b4d4000ef13 # v1.0.262
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          allowed_bots: dependabot[bot],opensshguiapp[bot]
+          allowed_bots: dependabot[bot]
           prompt: |
             You are the code reviewer for pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
 
@@ -106,3 +108,20 @@ jobs:
       - name: Reject
         if: "!fromJSON(steps.review.outputs.structured_output).approve || fromJSON(steps.review.outputs.structured_output).findings != 0"
         run: exit 1
+
+  # release-please only collects versions and changelog entries of PRs that were already reviewed.
+  # When somebody else pushes to its branch, the job above reviews the PR.
+  release:
+    name: Approve release PR
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'release-please--branches--main' &&
+      github.event.sender.login == 'opensshguiapp[bot]'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: hmarr/auto-approve-action@f0939ea97e9205ef24d872e76833fa908a770363 # v4.0.0
+        with:
+          review-message: Release PR written by release-please, approved without a review.
