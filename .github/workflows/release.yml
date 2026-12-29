@@ -178,6 +178,15 @@ jobs:
         if: steps.pending.outputs.submission == ''
         run: msstore publish OpenSSH-GUI-x64.msix --appId $env:STORE_ID --replacePackages
 
+  chocolatey:
+    name: Chocolatey
+    needs: [ release-please, publish ]
+    uses: ./.github/workflows/chocolatey.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag }}
+    secrets:
+      CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+
   opendesktop:
     name: opendesktop
     needs: [ release-please, publish ]
