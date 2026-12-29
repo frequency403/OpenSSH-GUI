@@ -4,7 +4,7 @@ name: Release
 # the same run then builds the files, publishes the release and updates the package managers.
 on:
   push:
-    branches: [ master ]
+    branches: [ main ]
 
 concurrency:
   group: release
