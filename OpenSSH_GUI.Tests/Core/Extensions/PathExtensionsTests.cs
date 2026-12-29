@@ -35,6 +35,7 @@ public class PathExtensionsTests
     [InlineData("key.ppk", true)]
     [InlineData("key.PPK", true)]
     [InlineData("key.pub", false)]
+    [InlineData("backupppk", false)]
     public void IsPuTTYKey_Tests(string path, bool expected) { Path.IsPuTTYKey(path).ShouldBe(expected); }
 
     [AvaloniaTheory]
