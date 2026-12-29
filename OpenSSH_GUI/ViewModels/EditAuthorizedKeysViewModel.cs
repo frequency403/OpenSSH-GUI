@@ -17,7 +17,7 @@ namespace OpenSSH_GUI.ViewModels;
 [UsedImplicitly]
 public partial class EditAuthorizedKeysViewModel : ViewModelBase
 {
-    private static readonly string FilePath = SshConfigFiles.Authorized_Keys.GetPathOfFile();
+    private string FilePath { get; } = SshConfigFiles.Authorized_Keys.GetPathOfFile();
     private readonly ITextConfigFileService _fileService;
     private readonly ILogger<EditAuthorizedKeysViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;

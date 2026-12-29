@@ -1,6 +1,7 @@
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using OpenSSH_GUI.Dialogs.Models;
 
@@ -26,8 +27,8 @@ namespace OpenSSH_GUI.Dialogs.Views;
 ///                 assembled per typed character.
 ///             </item>
 ///             <item>
-///                 Handles <see cref="Key.Back" /> and <see cref="Key.Delete" /> to
-///                 remove the last encoded character from the buffer.
+///                 Handles deleting, replacing a selection and pasting
+///                 itself, so the buffer always matches the display.
 ///             </item>
 ///         </list>
 ///         The resulting <see cref="SecureInputResult" /> owns the consolidated byte
@@ -79,12 +80,7 @@ public partial class SecureInputDialog : Window
         _minLength = minLength;
         _maxLength = maxLength;
 
-        // Intercept at tunnel phase so the event is handled before the TextBox
-        // appends the character to its own internal string buffer.
-        PART_Input.AddHandler(
-            TextInputEvent,
-            OnInputTextInput,
-            RoutingStrategies.Tunnel);
+        InterceptInput();
     }
 
     /// <summary>
@@ -109,12 +105,18 @@ public partial class SecureInputDialog : Window
         _minLength = @params.MinLength;
         _maxLength = @params.MaxLength;
 
-        // Intercept at tunnel phase so the event is handled before the TextBox
-        // appends the character to its own internal string buffer.
-        PART_Input.AddHandler(
-            TextInputEvent,
-            OnInputTextInput,
-            RoutingStrategies.Tunnel);
+        InterceptInput();
+    }
+
+    /// <summary>
+    ///     Handles every way to change the text before the <see cref="TextBox" /> does, so the display and the stored
+    ///     passphrase never differ.
+    /// </summary>
+    private void InterceptInput()
+    {
+        PART_Input.AddHandler(TextInputEvent, OnInputTextInput, RoutingStrategies.Tunnel);
+        PART_Input.AddHandler(KeyDownEvent, OnInputKeyDown, RoutingStrategies.Tunnel);
+        PART_Input.PastingFromClipboard += OnInputPasting;
     }
 
     // -------------------------------------------------------------------------
@@ -130,40 +132,39 @@ public partial class SecureInputDialog : Window
     //  Secure input interception
     // -------------------------------------------------------------------------
 
-    /// <summary>
-    ///     Intercepts typed characters before the <see cref="TextBox" /> processes them,
-    ///     encodes each character as UTF-8, appends it to <see cref="_segments" />,
-    ///     and updates the bullet display.
-    /// </summary>
+    /// <summary>Takes typed characters before the <see cref="TextBox" /> stores them in a string.</summary>
     private void OnInputTextInput(object? sender, TextInputEventArgs e)
     {
-        e.Handled = true; // suppress default TextBox string accumulation
-
-        if (string.IsNullOrEmpty(e.Text)) return;
-        if (_maxLength > 0 && _segments.Count >= _maxLength) return;
-
-        // Encode each character individually so Backspace can remove exactly
-        // one logical character at a time.
-        foreach (var encoded in e.Text.Select(ch => _encoding.GetBytes([ch]))) _segments.Add(encoded);
-
-        SyncDisplay();
-        HideError();
+        e.Handled = true;
+        if (!string.IsNullOrEmpty(e.Text)) ReplaceSelection(e.Text);
     }
 
-    /// <summary>
-    ///     Handles <see cref="Key.Back" /> to remove the last character segment
-    ///     and <see cref="Key.Enter" /> to confirm the dialog.
-    /// </summary>
+    private async void OnInputPasting(object? sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        try
+        {
+            if (Clipboard is not null && await Clipboard.TryGetTextAsync() is { Length: > 0 } text) ReplaceSelection(text);
+        }
+        catch (Exception exception)
+        {
+            ShowError(exception.Message);
+        }
+    }
+
+    /// <summary>Handles the keys that delete characters, and <see cref="Key.Enter" /> to confirm the dialog.</summary>
     private void OnInputKeyDown(object? sender, KeyEventArgs e)
     {
         switch (e.Key)
         {
-            case Key.Back when _segments.Count > 0:
+            case Key.Back:
                 e.Handled = true;
-                var last = _segments[^1];
-                Array.Clear(last, 0, last.Length); // zero the removed segment
-                _segments.RemoveAt(_segments.Count - 1);
-                SyncDisplay();
+                Delete(-1);
+                break;
+
+            case Key.Delete when e.KeyModifiers is KeyModifiers.None:
+                e.Handled = true;
+                Delete(1);
                 break;
 
             case Key.Enter:
@@ -171,6 +172,58 @@ public partial class SecureInputDialog : Window
                 TryConfirm();
                 break;
         }
+    }
+
+    /// <summary>Deletes the selection, or the character before (-1) or after (1) the caret.</summary>
+    private void Delete(int direction)
+    {
+        var (start, end) = GetSelection();
+        if (start != end)
+            Replace(start, end, string.Empty);
+        else if (direction < 0)
+            Replace(Math.Max(0, start - 1), start, string.Empty);
+        else
+            Replace(start, Math.Min(_segments.Count, start + 1), string.Empty);
+    }
+
+    private void ReplaceSelection(string text)
+    {
+        var (start, end) = GetSelection();
+        Replace(start, end, text);
+    }
+
+    /// <summary>
+    ///     Every character has one bullet in the text box, so the positions there are the positions in
+    ///     <see cref="_segments" />. Without a selection both values are the caret position.
+    /// </summary>
+    private (int Start, int End) GetSelection()
+    {
+        var (start, end) = (PART_Input.SelectionStart, PART_Input.SelectionEnd);
+        if (start == end) start = end = PART_Input.CaretIndex;
+        return (Math.Min(Math.Min(start, end), _segments.Count), Math.Min(Math.Max(start, end), _segments.Count));
+    }
+
+    /// <summary>
+    ///     Replaces a range of characters. Control characters, such as a line break at the end of a copied passphrase, are
+    ///     left out.
+    /// </summary>
+    private void Replace(int start, int end, string text)
+    {
+        for (var i = start; i < end; i++) Array.Clear(_segments[i]);
+        _segments.RemoveRange(start, end - start);
+
+        var position = start;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (Rune.IsControl(rune)) continue;
+            if (_maxLength > 0 && _segments.Count >= _maxLength) break;
+            _segments.Insert(position++, _encoding.GetBytes(rune.ToString()));
+        }
+
+        PART_Input.ClearSelection();
+        PART_Input.Text = new string('●', _segments.Count);
+        PART_Input.CaretIndex = position;
+        HideError();
     }
 
     // -------------------------------------------------------------------------
@@ -238,23 +291,6 @@ public partial class SecureInputDialog : Window
             Array.Clear(seg, 0, seg.Length);
 
         _segments.Clear();
-    }
-
-    /// <summary>
-    ///     Keeps the display <see cref="TextBox" /> in sync with <see cref="_segments" />
-    ///     by setting its text to a matching count of bullet characters.
-    ///     The actual password is never written to the TextBox.
-    /// </summary>
-    private void SyncDisplay()
-    {
-        // Temporarily remove the TextInput handler while we set the display
-        // text, so the bullet characters are not fed back into the interceptor.
-        PART_Input.RemoveHandler(TextInputEvent, OnInputTextInput);
-        PART_Input.Text = new string('●', _segments.Count);
-        PART_Input.AddHandler(TextInputEvent, OnInputTextInput, RoutingStrategies.Tunnel);
-
-        // Move caret to end
-        PART_Input.CaretIndex = PART_Input.Text?.Length ?? 0;
     }
 
     private void ShowError(string message)

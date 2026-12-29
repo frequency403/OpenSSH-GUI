@@ -18,7 +18,7 @@ public partial class EditKnownHostsWindowViewModel(
     IMessageBoxProvider messageBoxProvider,
     ServerConnectionService serverConnectionService) : ViewModelBase
 {
-    private static readonly string FilePath = SshConfigFiles.Known_Hosts.GetPathOfFile();
+    private string FilePath { get; } = SshConfigFiles.Known_Hosts.GetPathOfFile();
 
     private KnownHostsFile _fileLocal = KnownHostsFile.Parse(string.Empty);
     private KnownHostsFile? _fileRemote;
