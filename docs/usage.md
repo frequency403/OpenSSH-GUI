@@ -16,6 +16,21 @@ Install with winget or run the setup file. The setup file is not code-signed, so
 ### Linux
 
 ```bash
+# Debian 12 or later, Ubuntu 24.04 or later
+sudo apt install ./OpenSSH-GUI-x86_64.deb
+
+# Fedora
+sudo dnf install ./OpenSSH-GUI-x86_64.rpm
+
+# Arch Linux
+yay -S openssh-gui-bin
+```
+
+The packages add the application to the menu, the command is `openssh-gui`. To update, install the package of the new version the same way.
+
+These files run without an installation:
+
+```bash
 # AppImage
 chmod +x OpenSSH-GUI-x86_64.AppImage
 ./OpenSSH-GUI-x86_64.AppImage

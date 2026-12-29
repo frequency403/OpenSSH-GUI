@@ -53,8 +53,13 @@ title: SSH key manager with a GUI for Windows, Linux and macOS
   <pre><code>winget install frequency403.OpenSSHGUI</code></pre>
   <p>Or <a href="{{ site.repo }}/releases/latest/download/OpenSSH-GUI-Setup.exe">download the setup file</a>. It is not code-signed yet, so Windows SmartScreen may show a warning. You can <a href="{{ site.repo }}/blob/main/docs/usage.md#verify-a-download">check where a download was built</a>.</p>
   <h3>Linux</h3>
+  <p>Debian and Ubuntu: <a href="{{ site.repo }}/releases/latest/download/OpenSSH-GUI-x86_64.deb">download the .deb package</a> and install it:</p>
+  <pre><code>sudo apt install ./OpenSSH-GUI-x86_64.deb</code></pre>
+  <p>Fedora: <a href="{{ site.repo }}/releases/latest/download/OpenSSH-GUI-x86_64.rpm">download the .rpm package</a> and install it:</p>
+  <pre><code>sudo dnf install ./OpenSSH-GUI-x86_64.rpm</code></pre>
+  <p>Arch Linux:</p>
   <pre><code>yay -S openssh-gui-bin</code></pre>
-  <p>This command is for Arch Linux. On other distributions, <a href="{{ site.repo }}/releases/latest/download/OpenSSH-GUI-x86_64.AppImage">download the AppImage</a>, make it executable and start it.</p>
+  <p>On other distributions, <a href="{{ site.repo }}/releases/latest/download/OpenSSH-GUI-x86_64.AppImage">download the AppImage</a>, make it executable and start it.</p>
   <h3>macOS</h3>
   <p>Download the app for <a href="{{ site.repo }}/releases/latest/download/OpenSSH-GUI-osx-arm64.app.zip">Apple Silicon</a> or <a href="{{ site.repo }}/releases/latest/download/OpenSSH-GUI-osx-x64.app.zip">Intel</a>. The app is not notarized, so macOS blocks it until you follow the <a href="{{ site.repo }}/blob/main/docs/usage.md#macos">installation notes</a>.</p>
 </section>

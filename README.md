@@ -15,7 +15,9 @@
 |---|---|
 | **Windows** | `winget install frequency403.OpenSSHGUI` or the [setup file](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-Setup.exe) |
 | **Arch Linux** | `yay -S openssh-gui-bin` |
-| **Linux** | `OpenSSH-GUI-x86_64.AppImage` from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest) |
+| **Debian, Ubuntu** | [`.deb` package](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-x86_64.deb), then `sudo apt install ./OpenSSH-GUI-x86_64.deb` |
+| **Fedora** | [`.rpm` package](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-x86_64.rpm), then `sudo dnf install ./OpenSSH-GUI-x86_64.rpm` |
+| **Other Linux** | [AppImage](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-x86_64.AppImage), see the [installation notes](docs/usage.md#linux) |
 | **macOS** | `.app.zip` from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest) (`osx-arm64` for Apple Silicon, `osx-x64` for Intel) |
 
 The Windows setup is not code-signed and the macOS app is not notarized, so both systems show a warning. See the [installation notes](docs/usage.md#installation-notes). You can [check that a download was built from this repository](docs/usage.md#verify-a-download).
