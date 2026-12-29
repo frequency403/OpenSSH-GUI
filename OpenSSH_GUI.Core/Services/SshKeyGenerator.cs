@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Extensions;
@@ -12,13 +13,17 @@ public class SshKeyGenerator(ILogger<SshKeyGenerator> logger, ISshKeyFactory key
     /// <inheritdoc />
     public async ValueTask<SshKeyFile> Generate(string fullFilePath, SshKeyGenerateInfo generateParamsInfo, bool overwrite = false)
     {
-        GeneratedPrivateKey? createdKey;
+        var filePath = generateParamsInfo.KeyFormat.ChangeExtension(fullFilePath, false);
         try
         {
-            await using var privateStream = new MemoryStream();
-            createdKey = SshKey.Generate(privateStream, generateParamsInfo);
-            if (createdKey is null)
-                throw new InvalidOperationException("Could not generate new key");
+            // The search for the primes of an RSA key takes seconds.
+            await Task.Run(async () =>
+            {
+                using var privateStream = new MemoryStream();
+                var createdKey = SshKey.Generate(privateStream, generateParamsInfo)
+                                 ?? throw new InvalidOperationException("Could not generate new key");
+                await keyFileWriterService.WriteToFileInSpecificFormat(generateParamsInfo, createdKey, filePath, overwrite);
+            });
         }
         catch (Exception e)
         {
@@ -26,17 +31,21 @@ public class SshKeyGenerator(ILogger<SshKeyGenerator> logger, ISshKeyFactory key
             throw;
         }
 
-        var filePath = generateParamsInfo.KeyFormat.ChangeExtension(fullFilePath, false);
-
-        await keyFileWriterService.WriteToFileInSpecificFormat(generateParamsInfo, createdKey, filePath, overwrite);
-
-        var keyFileSource = SshKeyFileSource.FromDisk(filePath);
+        var passphrase = Encoding.UTF8.GetBytes(generateParamsInfo.Encryption.Passphrase ?? string.Empty);
         var keyFile = keyFactory.Create();
-        if (string.IsNullOrWhiteSpace(generateParamsInfo.Encryption.Passphrase))
-            keyFile.Load(keyFileSource);
-        else
-            keyFile.Load(keyFileSource, Encoding.UTF8.GetBytes(generateParamsInfo.Encryption.Passphrase));
-
-        return keyFile;
+        try
+        {
+            await keyFile.LoadAsync(SshKeyFileSource.FromDisk(filePath), passphrase);
+            return keyFile;
+        }
+        catch
+        {
+            keyFile.Dispose();
+            throw;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(passphrase);
+        }
     }
 }

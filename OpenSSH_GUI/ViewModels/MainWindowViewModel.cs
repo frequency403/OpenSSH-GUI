@@ -148,30 +148,17 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     [ReactiveCommand]
-    private Task ShowPrivateKeyExportWindow(SshKeyFile key, CancellationToken token = default)
+    private async Task ShowPrivateKeyExportWindow(SshKeyFile key, CancellationToken token = default)
     {
-        PrivateKeyFile? keyFile = key;
-        var content = string.Empty;
-        switch (key)
+        if (key is not { PrivateKeyFile: { } keyFile })
         {
-            case null or { NeedsPassword: true, Password.IsValid: false }:
-                _logger.LogError("Keyfile is null");
-                return Task.CompletedTask;
-            case { NeedsPassword: false, Password.IsValid: true }:
-            {
-                if (keyFile is not null)
-                    content = keyFile.ToOpenSshFormat(key.Password.GetPasswordString());
-                break;
-            }
-            default:
-            {
-                if (keyFile is not null)
-                    content = keyFile.ToOpenSshFormat();
-                break;
-            }
+            _logger.LogError("The key is not unlocked");
+            return;
         }
 
-        return ShowExportWindow(key, content, null, token);
+        var encryption = key.Password.ToSshKeyEncryption();
+        var content = await Task.Run(() => keyFile.ToOpenSshFormat(encryption), token);
+        await ShowExportWindow(key, content, null, token);
     }
 
     [ReactiveCommand]
@@ -293,10 +280,8 @@ public partial class MainWindowViewModel : ViewModelBase
                     {
                         null => null,
                         { Value.Length: <= 0 } => true,
-                        { Value.Length: > 0 } => key.SetPassword(secureInputResult.Value.Span)
+                        { Value.Length: > 0 } => await key.SetPasswordAsync(secureInputResult.Value)
                     };
-                    if (operationResult is false)
-                        key.Reset();
                     return operationResult;
                 }, StringsAndTexts.MainWindowViewModelProvidePasswordErrorHeading,
                 StringsAndTexts.MainWindowViewModelProvidePasswordErrorContent,

@@ -36,20 +36,17 @@ public sealed class SshKeyManagerPasswordTests : IDisposable
             backupService);
     }
 
-    private SshKeyFile LoadKey(string? passphrase, out string path)
+    private async Task<(SshKeyFile Key, string Path)> LoadKeyAsync(string? passphrase)
     {
-        path = Path.Combine(_directory, "id_test");
+        var path = Path.Combine(_directory, "id_test");
         var info = new SshKeyGenerateInfo(SshKeyType.ED25519) { Comment = "test" };
         if (passphrase is not null) info.Encryption = new SshKeyEncryptionAes256(passphrase);
         var generated = SshKey.Generate(path, FileMode.Create, info);
         File.WriteAllText(path + ".pub", generated.ToOpenSshPublicFormat());
 
         var key = new SshKeyFile(Substitute.For<ILogger<SshKeyFile>>());
-        if (passphrase is null)
-            key.Load(SshKeyFileSource.FromDisk(path));
-        else
-            key.Load(SshKeyFileSource.FromDisk(path), Encoding.UTF8.GetBytes(passphrase));
-        return key;
+        await key.LoadAsync(SshKeyFileSource.FromDisk(path), Encoding.UTF8.GetBytes(passphrase ?? string.Empty));
+        return (key, path);
     }
 
     [AvaloniaFact]
@@ -70,7 +67,7 @@ public sealed class SshKeyManagerPasswordTests : IDisposable
     public async Task ChangePasswordOfKeyAsync_EncryptsKeyWithNewPassphrase(string newPassphrase)
     {
         using var manager = CreateManager();
-        var key = LoadKey(null, out var path);
+        var (key, path) = await LoadKeyAsync(null);
         key.PrivateKeyFile.ShouldNotBeNull();
 
         var result = await manager.ChangePasswordOfKeyAsync(key, Encoding.UTF8.GetBytes(newPassphrase));
@@ -86,7 +83,7 @@ public sealed class SshKeyManagerPasswordTests : IDisposable
     public async Task ChangeFormatOfKeyAsync_WhenTargetExists_KeepsBothKeys(string existingFile, SshKeyFormat format)
     {
         using var manager = CreateManager();
-        var key = LoadKey(null, out var path);
+        var (key, path) = await LoadKeyAsync(null);
         var source = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
         var existing = Path.Combine(_directory, existingFile);
         await File.WriteAllTextAsync(existing, "another key", TestContext.Current.CancellationToken);
@@ -105,7 +102,7 @@ public sealed class SshKeyManagerPasswordTests : IDisposable
     public async Task ChangeFormatOfKeyAsync_FromPuttyWhenTargetExists_KeepsBothKeys(string existingFile)
     {
         using var manager = CreateManager();
-        var key = LoadKey(null, out _);
+        var (key, _) = await LoadKeyAsync(null);
         (await manager.ChangeFormatOfKeyAsync(key, SshKeyFormat.PuTTYv3, TestContext.Current.CancellationToken)).ThrowIfFailure();
         File.Delete(Path.Combine(_directory, "id_test"));
         File.Delete(Path.Combine(_directory, "id_test.pub"));
@@ -123,7 +120,7 @@ public sealed class SshKeyManagerPasswordTests : IDisposable
     public async Task ChangeFormatOfKeyAsync_BetweenPuttyVersions_ReplacesOwnFile()
     {
         using var manager = CreateManager();
-        var key = LoadKey(null, out _);
+        var (key, _) = await LoadKeyAsync(null);
         (await manager.ChangeFormatOfKeyAsync(key, SshKeyFormat.PuTTYv3, TestContext.Current.CancellationToken)).ThrowIfFailure();
 
         var result = await manager.ChangeFormatOfKeyAsync(key, SshKeyFormat.PuTTYv2, TestContext.Current.CancellationToken);
@@ -137,7 +134,7 @@ public sealed class SshKeyManagerPasswordTests : IDisposable
     public async Task ChangePasswordOfKeyAsync_EmptyPassword_RemovesEncryption()
     {
         using var manager = CreateManager();
-        var key = LoadKey("old-passphrase", out var path);
+        var (key, path) = await LoadKeyAsync("old-passphrase");
         key.PrivateKeyFile.ShouldNotBeNull();
 
         var result = await manager.ChangePasswordOfKeyAsync(key, ReadOnlyMemory<byte>.Empty);
