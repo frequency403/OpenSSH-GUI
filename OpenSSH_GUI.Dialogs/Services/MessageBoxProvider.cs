@@ -52,6 +52,9 @@ public class MessageBoxProvider(Window owner) : IMessageBoxProvider
             });
     }
 
+    /// <inheritdoc />
+    public Task ShowErrorReportAsync(ErrorReportParams @params) => new ErrorReportDialog(@params).ShowDialog(GetTopWindow());
+
     public async Task<bool> ShowRetryMessageBoxAsync(Func<Task<bool?>> tryActionAsync, string title, string message,
         MaterialIconKind icon = MaterialIconKind.ErrorOutline, int retries = 3, bool showTryCountInTitle = true)
     {

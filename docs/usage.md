@@ -168,6 +168,15 @@ Displays every known host in a collapsible list. Each host shows its keys with t
 
 Works in the same way for the keys that may log in, locally and on the connected server. On a server you can also add one of your own keys, after you unlocked it in the main window. Options such as `command="..."` are kept, and the tooltip of the comment shows the complete entry.
 
+### Error report
+
+If an error occurs that the application did not expect, a dialog shows the error message and a report for the issue tracker. The application stays open.
+
+- The report contains the application version, the operating system, the architecture, the installation type if it is known, the types of the errors and the stack trace with method names. It does not contain the error message, paths, host names, user names, fingerprints, key comments or logs.
+- **Copy** puts the report into the clipboard.
+- **Open GitHub issue** opens the bug report form in the browser with the report filled in. If the report is too long for the address, the form gets a shortened stack trace. In that case, copy the report and paste it into the form.
+- Nothing is sent without one of these buttons.
+
 ## Settings file
 
 Application settings are stored as JSON at:

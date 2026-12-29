@@ -506,4 +506,28 @@ eval "$(ssh-agent)"</value>
     <data name="ApplicationSettingsCacheOptions" xml:space="preserve">
         <value>Cache options</value>
     </data>
+    <data name="ErrorReportTitle" xml:space="preserve">
+        <value>Unexpected error</value>
+    </data>
+    <data name="ErrorReportDescription" xml:space="preserve">
+        <value>This is the full report. It does not contain the message above, because messages can include paths, host names or user names. Nothing is sent unless you do it.</value>
+    </data>
+    <data name="ErrorReportShortenedHint" xml:space="preserve">
+        <value>The report is too long for the GitHub form, so the form gets a shortened stack trace. Use "Copy" and paste the full report into the form.</value>
+    </data>
+    <data name="ErrorReportCopy" xml:space="preserve">
+        <value>Copy</value>
+    </data>
+    <data name="ErrorReportCopied" xml:space="preserve">
+        <value>The report is in the clipboard.</value>
+    </data>
+    <data name="ErrorReportOpenIssue" xml:space="preserve">
+        <value>Open GitHub issue</value>
+    </data>
+    <data name="ErrorReportOpenIssueFailed" xml:space="preserve">
+        <value>The browser could not be opened. Use "Copy" to get the report.</value>
+    </data>
+    <data name="ErrorReportClose" xml:space="preserve">
+        <value>Close</value>
+    </data>
 </root>

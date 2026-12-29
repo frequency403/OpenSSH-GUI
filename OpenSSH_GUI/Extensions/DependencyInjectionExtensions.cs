@@ -44,6 +44,7 @@ public static class DependencyInjectionExtensions
                 });
                 services.AddSingleton<IKnownHostKeyStore, KnownHostKeyStore>();
                 services.AddSingleton<IHostKeyTrustPrompt, HostKeyTrustPrompt>();
+                services.AddSingleton<IErrorReportPrompt, ErrorReportPrompt>();
                 services.AddSingleton<ServerConnectionService>();
                 services.AddSingleton<DirectoryCrawler>();
                 services.AddSingleton<IDirectoryCrawler>(sp => sp.GetRequiredService<DirectoryCrawler>());

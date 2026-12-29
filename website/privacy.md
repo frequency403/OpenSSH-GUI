@@ -21,6 +21,17 @@ The application does not write passphrases to a file.
 
 The application connects only to servers that you choose, and only when you start the connection. It sends them what SSH needs, such as your user name and your public key or password. Links in the application open in your web browser.
 
+## Error reports
+
+If an unexpected error occurs, the application shows a report about it. **It never sends the report on its own.** You can read the full report before you decide what to do with it:
+
+- **Copy** puts the report into your clipboard.
+- **Open GitHub issue** opens the bug report form on GitHub in your web browser. The address contains the report, so GitHub receives it when the page opens, together with the usual data of a page view. The report becomes public only when you submit the form. GitHub's privacy policy applies.
+
+The report contains the version of the application, the name and version of your operating system, the processor architecture, how you installed the application if it can tell, the types of the errors, and the names of the program methods that ran.
+
+The report does not contain file paths, host names, user names, fingerprints, key comments, log files or error messages. The dialog also shows the error message, but it is not part of the report.
+
 ## Stores and download sites
 
 GitHub, the Microsoft Store and other sources process data when you download or install the application. Their own privacy policies apply.
