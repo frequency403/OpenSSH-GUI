@@ -31,5 +31,12 @@
         <ZipDirectory SourceDirectory="$(PackageStagingDirectory)" DestinationFile="$(PackageOutputDirectory)$(PackageFileName).app.zip" Overwrite="true"/>
     </Target>
 
+    <!-- DebugType=None only leaves out our own symbols. SkiaSharp and HarfBuzzSharp bring large native ones. -->
+    <Target Name="RemoveNativeSymbols" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(DebugType)' == 'None'">
+        <ItemGroup>
+            <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'"/>
+        </ItemGroup>
+    </Target>
+
     <Target Name="Package" DependsOnTargets="PackageExecutable;PackageMacApp"/>
 </Project>
