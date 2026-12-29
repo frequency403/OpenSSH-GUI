@@ -19,9 +19,6 @@ public readonly record struct BasicSshKeyFileInformation()
     private const string OutputFormat = "{0} {1}:{2} {3} ({4})";
     private static readonly ReadOnlyMemory<byte> OpensshMagic = "openssh-key-v1\0"u8.ToArray();
 
-    /// <summary>The public key as one line in the format of a <c>.pub</c> file, or an empty string if it cannot be read.</summary>
-    public string PublicKey { get; private init; } = string.Empty;
-
     /// <summary>The hash algorithm used to compute the fingerprint. Always SHA256 for parsed keys.</summary>
     public SshKeyHashAlgorithmName HashAlgorithmName { get; private init; } = SshKeyHashAlgorithmName.SHA256;
 
@@ -83,7 +80,7 @@ public readonly record struct BasicSshKeyFileInformation()
     /// </summary>
     private static BasicSshKeyFileInformation ParseOpenSshPublicKey(string content)
     {
-        // Only the first line counts, as in ssh. More lines must never reach an authorized_keys file.
+        // Only the first line counts, as in ssh.
         var parts = content.Split('\n', 2)[0].TrimEnd().Split(' ', 3);
         if (parts.Length < 2)
             throw new FormatException("Not a valid OpenSSH public key line.");
@@ -94,7 +91,6 @@ public readonly record struct BasicSshKeyFileInformation()
 
         return new BasicSshKeyFileInformation
         {
-            PublicKey = FormatPublicKey(keyTypeRaw, keyBlob, comment),
             Format = SshKeyFormat.OpenSSH,
             HashAlgorithmName = SshKeyHashAlgorithmName.SHA256,
             FingerPrint = ComputeFingerprint(keyBlob),
@@ -137,7 +133,6 @@ public readonly record struct BasicSshKeyFileInformation()
 
         return new BasicSshKeyFileInformation
         {
-            PublicKey = FormatPublicKey(keyTypeRaw, pubKeyBlob.Span, string.Empty),
             Format = SshKeyFormat.OpenSSH,
             HashAlgorithmName = SshKeyHashAlgorithmName.SHA256,
             FingerPrint = ComputeFingerprint(pubKeyBlob.Span),
@@ -191,7 +186,6 @@ public readonly record struct BasicSshKeyFileInformation()
 
         return new BasicSshKeyFileInformation
         {
-            PublicKey = FormatPublicKey(keyTypeRaw, keyBlob, comment),
             Format = format,
             HashAlgorithmName = SshKeyHashAlgorithmName.SHA256,
             FingerPrint = ComputeFingerprint(keyBlob),
@@ -200,9 +194,6 @@ public readonly record struct BasicSshKeyFileInformation()
             BitLength = ComputeBitLength(keyTypeRaw, keyBlob)
         };
     }
-
-    private static string FormatPublicKey(string algorithm, ReadOnlySpan<byte> blob, string comment) =>
-        $"{algorithm} {Convert.ToBase64String(blob)} {comment}".TrimEnd();
 
     /// <summary>
     ///     Maps an OpenSSH wire-format key type string to the <see cref="SshKeyType" /> enum.

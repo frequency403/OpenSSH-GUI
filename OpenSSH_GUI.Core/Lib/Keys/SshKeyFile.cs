@@ -232,24 +232,23 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
     }
 
     /// <summary>
-    ///     The public key as one line in the format of a <c>.pub</c> file. For a locked key it comes from the unencrypted
-    ///     part of the key files. Empty for a locked key in an older PEM format without a <c>.pub</c> file.
+    ///     The public key as one line in the format of a <c>.pub</c> file. Empty while the key is locked.
     /// </summary>
-    public string PublicKey => PrivateKeyFile?.ToOpenSshPublicFormat() ?? BasicSshKeyFileInformation.PublicKey ?? string.Empty;
+    public string PublicKey => PrivateKeyFile?.ToOpenSshPublicFormat() ?? string.Empty;
 
     /// <summary>
     ///     The entry of this key for an <c>authorized_keys</c> file.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    ///     The key has no readable public key, see <see cref="PublicKey" />.
+    ///     The key is locked.
     /// </exception>
     public AuthorizedKey AuthorizedKey => AuthorizedKey.TryParse(PublicKey)
                                           ?? throw new InvalidOperationException("The public key could not be read.");
 
     /// <summary>The file name. Controls such as <c>ComboBox</c> use it for their text search.</summary>
     /// <remarks>
-    ///     The generated method of the record reads every public property. <see cref="AuthorizedKey" /> throws if the
-    ///     public key cannot be read.
+    ///     The generated method of the record reads every public property. <see cref="AuthorizedKey" /> throws while the key
+    ///     is locked.
     /// </remarks>
     public override string ToString() => FileName ?? string.Empty;
 
