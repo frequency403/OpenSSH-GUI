@@ -206,7 +206,7 @@ jobs:
     timeout-minutes: 25
     env:
       WINAPP_CLI_TELEMETRY_OPTOUT: 1
-      OPENSSH_GUI_STORE_PACKAGE: frequency403.OpenSSHGUI
+      OPENSSH_GUI_STORE_PACKAGE: 44576Frequency403.OpenSSHGUI
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -228,6 +228,14 @@ jobs:
           name: store-package
           path: OpenSSH-GUI-x64.msix
           if-no-files-found: error
+
+      # The same tests as in the certification of the Store. Optional tests are only shown.
+      - name: Windows App Certification Kit
+        run: |
+          & "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe" test -appxpackagepath "$PWD\OpenSSH-GUI-x64.msix" -reportoutputpath "$PWD\certification.xml"
+          Select-Xml certification.xml -XPath "//TEST[normalize-space(RESULT)!='PASS']" | ForEach-Object { "$($_.Node.RESULT.InnerText), optional $($_.Node.OPTIONAL): $($_.Node.NAME)" }
+          if (-not (Select-Xml certification.xml -XPath "//TEST") -or (Select-Xml certification.xml -XPath "//TEST[normalize-space(RESULT)!='PASS' and @OPTIONAL='FALSE']")) { exit 1 }
+          exit 0
 
       - name: Install
         run: Add-AppxPackage OpenSSH-GUI-x64.msix
