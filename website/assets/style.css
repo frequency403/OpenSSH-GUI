@@ -1,0 +1,121 @@
+@font-face {
+  font-family: "Schibsted Grotesk";
+  src: url("fonts/schibsted-grotesk-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+:root {
+  --page: #ffffff;
+  --text: #14302f;
+  --soft-text: #4a6361;
+  --teal: #005555;
+  --teal-link: #006a6a;
+  --amber: #ffb92e;
+  --code: #e8f1f0;
+  --rule: #bfd3d1;
+  --mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0d1b1d;
+    --text: #e2eeed;
+    --soft-text: #a5bcba;
+    --teal: #004646;
+    --teal-link: #6fd0c8;
+    --code: #162a2c;
+    --rule: #2c4648;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 400 1.0625rem/1.6 "Schibsted Grotesk", system-ui, sans-serif;
+}
+
+a { color: var(--teal-link); text-underline-offset: 0.2em; }
+a:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+img { display: block; max-width: 100%; height: auto; }
+
+h1, h2, h3 { line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(2.1rem, 5.5vw, 3.6rem); font-weight: 800; letter-spacing: -0.025em; margin: 0 0 1.25rem; }
+h2 { font-size: 1.75rem; font-weight: 750; letter-spacing: -0.015em; margin: 0 0 1.25rem; }
+h3 { font-size: 1.15rem; margin: 2rem 0 0.5rem; }
+
+code { font: 0.9em/1.5 var(--mono); background: var(--code); padding: 0.1em 0.3em; overflow-wrap: anywhere; }
+pre { background: var(--code); padding: 1rem 1.25rem; overflow-x: auto; }
+pre code { background: none; padding: 0; overflow-wrap: normal; }
+
+/* Header and hero share one teal surface */
+.site-header {
+  display: flex; flex-wrap: wrap; gap: 0.5rem 2rem; justify-content: space-between; align-items: baseline;
+  background: var(--teal); color: #fff; padding: 1.1rem max(1.25rem, calc((100vw - 72rem) / 2));
+}
+.site-header a { color: inherit; text-decoration: none; }
+.site-header a:hover { text-decoration: underline; }
+.site-name { font-weight: 800; font-size: 1.15rem; }
+.site-header nav { display: flex; gap: 1.5rem; }
+
+.hero {
+  display: grid; grid-template-columns: minmax(0, 1.25fr) auto; gap: 3rem; align-items: center;
+  background: var(--teal); color: #fff;
+  padding: 3.5rem max(1.25rem, calc((100vw - 72rem) / 2)) 11rem;
+}
+.hero p { max-width: 34rem; font-size: 1.2rem; }
+.hero code { background: none; padding: 0; }
+.hero a:not(.button) { color: #fff; }
+.actions { display: flex; flex-wrap: wrap; gap: 1rem 1.75rem; align-items: center; margin-top: 2rem; }
+.randomart {
+  margin: 0; padding: 0; background: none; color: var(--amber); overflow: hidden;
+  font: 700 clamp(0.95rem, 2.1vw, 1.6rem)/1.08 var(--mono);
+}
+
+.button {
+  display: inline-block; background: var(--amber); color: #14302f; font-weight: 700;
+  padding: 0.7rem 1.25rem; text-decoration: none;
+}
+.button:hover { background: #ffc85c; }
+
+.wide { margin: -8rem auto 0; padding: 0 1.25rem; max-width: 74.5rem; }
+.wide img { width: 100%; }
+
+.tasks, .guides, .install { max-width: 74.5rem; margin: 5rem auto 0; padding: 0 1.25rem; }
+.tasks dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1.75rem 3rem; margin: 0; }
+.tasks dt { font-weight: 700; }
+.tasks dd { margin: 0.2rem 0 0; color: var(--soft-text); }
+
+.guides ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.guides li { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0.25rem 3rem; padding: 1.1rem 0; border-bottom: 1px solid var(--rule); }
+.guides li a { font-weight: 700; font-size: 1.15rem; }
+.guides li p { margin: 0; color: var(--soft-text); }
+
+.install p, .install pre { max-width: 44rem; }
+
+.guide { max-width: 46.5rem; margin: 0 auto; padding: 3.5rem 1.25rem 0; }
+.guide h1 { font-size: clamp(2rem, 5vw, 2.9rem); }
+.guide h2 { margin-top: 3rem; }
+.guide li { margin: 0.6rem 0; }
+.guide table { border-collapse: collapse; width: 100%; }
+.guide th, .guide td { text-align: left; padding: 0.6rem 1rem 0.6rem 0; border-bottom: 1px solid var(--rule); }
+.guide .get-app { margin-top: 4rem; background: var(--teal); color: #fff; padding: 2rem; }
+.guide .get-app h2 { margin: 0 0 0.5rem; }
+.guide .get-app p:last-child { margin-bottom: 0; }
+
+.site-footer { max-width: 74.5rem; margin: 5rem auto 0; padding: 1.5rem 1.25rem 3rem; color: var(--soft-text); font-size: 0.95rem; }
+.site-footer a { margin-right: 1.25rem; }
+.site-footer p:first-child a { margin-right: 0; }
+
+@media (max-width: 52rem) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; padding-top: 2rem; padding-bottom: 5rem; }
+  .randomart { font-size: min(4.6vw, 1.4rem); }
+  .wide { margin-top: -3rem; }
+}
+
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

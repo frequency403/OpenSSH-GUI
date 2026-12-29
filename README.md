@@ -9,6 +9,8 @@
 
 **A free, open-source SSH key manager with a GUI for Windows, Linux and macOS.** Generate and convert SSH keys, edit your `~/.ssh/config`, `known_hosts` and `authorized_keys`. No cloud, no telemetry.
 
+[Website with guides](https://frequency403.github.io/OpenSSH-GUI/)
+
 ![Main window with a list of SSH keys](docs/images/main-window.png)
 
 ## Install
