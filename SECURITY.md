@@ -14,7 +14,7 @@ OpenSSH-GUI is designed with security as a core principle. We take vulnerabiliti
 3. Submit details via private form
 
 ### Alternative: Email
-Send to: [frequency403@noreply.github.com](mailto:frequency403@noreply.github.com)
+Send to: [frequency403@proton.me](mailto:frequency403@proton.me)
 
 **Include:**
 - Affected version(s)
