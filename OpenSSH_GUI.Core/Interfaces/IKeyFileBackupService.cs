@@ -12,7 +12,7 @@ namespace OpenSSH_GUI.Core.Interfaces;
 public interface IKeyFileBackupService
 {
     /// <summary>
-    ///     Creates backup copies of the specified files in the backup directory.
+    ///     Creates backup copies of the specified files in the directory of the current operation.
     ///     Each backup is named after the original file with the backup extension appended.
     /// </summary>
     /// <param name="files">The files to back up.</param>
@@ -30,15 +30,8 @@ public interface IKeyFileBackupService
     void RestoreBackupFiles(params BackedUpFile[] files);
 
     /// <summary>
-    ///     Deletes the backup copies of the specified files from the backup directory.
-    ///     Should only be called after a successful operation.
-    /// </summary>
-    /// <param name="files">The backed-up files whose backup copies should be deleted.</param>
-    void DeleteBackupFiles(params BackedUpFile[] files);
-
-    /// <summary>
     ///     Begins an operation-scoped file log session.
-    ///     Creates the backup directory if it does not exist and initializes a
+    ///     Creates a backup directory for this operation alone and initializes a
     ///     Serilog file sink writing to <c>operation_log.log</c> within that directory.
     ///     Subsequent calls while a session is already active are no-ops.
     /// </summary>
@@ -46,8 +39,8 @@ public interface IKeyFileBackupService
 
     /// <summary>
     ///     Ends the current operation-scoped file log session and releases all associated resources.
-    ///     If <paramref name="errorsOccurred" /> is <see langword="false" />, the entire backup directory
-    ///     is deleted on the assumption that no recovery artifacts need to be retained.
+    ///     If <paramref name="errorsOccurred" /> is <see langword="false" />, the backup directory of this
+    ///     operation is deleted on the assumption that no recovery artifacts need to be retained.
     /// </summary>
     /// <param name="errorsOccurred">
     ///     <see langword="true" /> to retain the backup directory and log file for post-mortem inspection;

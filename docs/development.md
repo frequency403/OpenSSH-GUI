@@ -42,7 +42,7 @@ The project is split into four assemblies:
 - Passphrases are handled as raw byte buffers (`SshKeyFilePassword`) backed by a `ReactiveBufferWriter<byte>`. The buffer is zeroed via `CryptographicOperations.ZeroMemory` when cleared or disposed.
 - The secure password input dialog (`SecureInputDialog`) intercepts `TextInputEvent` at tunnel phase to avoid Avalonia's default string accumulation in the `TextBox` internal buffer.
 - Fingerprints and metadata come from the unencrypted public part of a key file, so no passphrase is needed to list keys.
-- Renaming a key, converting it or changing its passphrase creates a backup first and restores it on failure. Deleting a key does not create a backup.
+- Renaming a key, converting it or changing its passphrase creates a backup first and restores it on failure. If the restore fails too, the backup stays in a directory of its own below `~/.ssh/OpenSSH_GUI`. Deleting a key does not create a backup.
 
 ## Used libraries
 

@@ -22,8 +22,11 @@ public sealed class KeyFileBackupService : IKeyFileBackupService, IDisposable
     private const UnixFileMode OwnerOnlyDirectoryMode =
         UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
 
-    private static string BackupDirectory =>
+    /// <summary>Contains one directory for each operation, also for those of other running instances.</summary>
+    private static string BaseDirectory =>
         Path.Combine(SshConfigFilesExtension.GetBaseSshPath(), AppDomain.CurrentDomain.FriendlyName);
+
+    private string? _operationDirectory;
 
     private SerilogLoggerFactory? _loggerFactory;
 
@@ -35,9 +38,11 @@ public sealed class KeyFileBackupService : IKeyFileBackupService, IDisposable
     /// <inheritdoc />
     public IEnumerable<BackedUpFile> BackupFiles(params FileInfo[] files)
     {
+        if (_operationDirectory is not { } directory)
+            throw new InvalidOperationException("Files can only be backed up during an operation.");
         foreach (var file in files.Where(file => File.Exists(file.FullName)))
         {
-            var destination = Path.Combine(BackupDirectory, string.Join(".", file.Name, BackupFileExtension));
+            var destination = Path.Combine(directory, string.Join(".", file.Name, BackupFileExtension));
             WriteToOperationLog(LogLevel.Debug, "Backing up file {file} to {destination}", file.FullName, destination);
             var backup = new BackedUpFile
             {
@@ -64,33 +69,26 @@ public sealed class KeyFileBackupService : IKeyFileBackupService, IDisposable
     }
 
     /// <inheritdoc />
-    public void DeleteBackupFiles(params BackedUpFile[] files)
-    {
-        foreach (var file in files)
-        {
-            WriteToOperationLog(LogLevel.Debug, "Deleting backup file {file}", file.BackupFile.FullName);
-            file.Delete();
-            WriteToOperationLog(LogLevel.Debug, "Successfully deleted backup file {file}", file.BackupFile.FullName);
-        }
-    }
-
-    /// <inheritdoc />
     public void BeginOperationLog()
     {
         if (_operationLogger is not null) return;
 
+        var directory = Path.Combine(BaseDirectory, Guid.NewGuid().ToString("N"));
         // The directory holds copies of private keys - restrict it to the owner.
         if (OperatingSystem.IsWindows())
         {
-            Directory.CreateDirectory(BackupDirectory);
+            Directory.CreateDirectory(directory);
         }
         else
         {
-            Directory.CreateDirectory(BackupDirectory, OwnerOnlyDirectoryMode);
-            File.SetUnixFileMode(BackupDirectory, OwnerOnlyDirectoryMode);
+            Directory.CreateDirectory(BaseDirectory, OwnerOnlyDirectoryMode);
+            File.SetUnixFileMode(BaseDirectory, OwnerOnlyDirectoryMode);
+            Directory.CreateDirectory(directory, OwnerOnlyDirectoryMode);
         }
 
-        var operationLogFile = Path.Combine(BackupDirectory, Path.ChangeExtension("operation_log", "log"));
+        _operationDirectory = directory;
+
+        var operationLogFile = Path.Combine(directory, Path.ChangeExtension("operation_log", "log"));
         _loggerFactory = new SerilogLoggerFactory(
             new LoggerConfiguration()
                 .WriteTo.File(operationLogFile)
@@ -106,10 +104,14 @@ public sealed class KeyFileBackupService : IKeyFileBackupService, IDisposable
         _operationLogger = null;
         _loggerFactory?.Dispose();
         _loggerFactory = null;
-        if (errorsOccurred) return;
+        var directory = _operationDirectory;
+        _operationDirectory = null;
+        if (errorsOccurred || directory is null) return;
         try
         {
-            Directory.Delete(BackupDirectory, true);
+            Directory.Delete(directory, true);
+            // Directories of failed operations stay, because they can contain the only copy of a key.
+            if (!Directory.EnumerateFileSystemEntries(BaseDirectory).Any()) Directory.Delete(BaseDirectory);
         }
         catch (Exception e)
         {

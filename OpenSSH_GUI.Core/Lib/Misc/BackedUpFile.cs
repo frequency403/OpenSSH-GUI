@@ -9,7 +9,5 @@ public record BackedUpFile
 
     public void Restore() { BackupFile.MoveTo(InitialFile.FullName, true); }
 
-    public void Delete() { BackupFile.Delete(); }
-
     public override string ToString() => $"{InitialFile.FullName} -> {BackupFile.FullName}";
 }
