@@ -1,0 +1,30 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "release-type": "simple",
+  "include-component-in-tag": false,
+  "draft": true,
+  "force-tag-creation": true,
+  "packages": {
+    ".": {
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "Directory.Build.props",
+          "xpath": "//Project/PropertyGroup/VersionPrefix"
+        },
+        {
+          "type": "generic",
+          "path": "installer/OpenSSH-GUI.nsi"
+        },
+        {
+          "type": "generic",
+          "path": "openssh-gui-bin/PKGBUILD"
+        },
+        {
+          "type": "generic",
+          "path": "packaging/openssh-gui.pupnet.conf"
+        }
+      ]
+    }
+  }
+}

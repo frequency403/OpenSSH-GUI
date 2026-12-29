@@ -1,0 +1,95 @@
+name: Release
+
+# release-please keeps a release pull request up to date. Merging it creates the tag and a draft release;
+# the same run then builds the files, publishes the release and updates the package managers.
+on:
+  push:
+    branches: [ master ]
+
+concurrency:
+  group: release
+  cancel-in-progress: false # never cancel an in-flight release
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    name: release-please
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        id: release
+        with:
+          # Pull requests created with GITHUB_TOKEN do not start other workflows.
+          token: ${{ secrets.PAT_TOKEN }}
+
+  package:
+    name: Package
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    uses: ./.github/workflows/package.yml
+
+  publish:
+    name: Publish GitHub release
+    needs: [ release-please, package ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release-please.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          pattern: package-*
+          path: release
+          merge-multiple: true
+
+      - name: Upload files
+        run: gh release upload "$TAG" release/* packaging/appicon.png packaging/io.github.frequency403.openssh_gui.desktop LICENSE
+
+      - name: Publish
+        run: gh release edit "$TAG" --draft=false --latest
+
+  aur:
+    name: AUR (openssh-gui-bin)
+    needs: [ release-please, publish ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: KSXGitHub/github-actions-deploy-aur@084b0d9b15415bf9cdb65d44dad1efe37a354050 # v4.2.0
+        with:
+          pkgname: openssh-gui-bin
+          pkgbuild: openssh-gui-bin/PKGBUILD
+          commit_username: ${{ github.repository_owner }}
+          commit_email: ${{ github.repository_owner }}@users.noreply.github.com
+          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          commit_message: Update to ${{ needs.release-please.outputs.tag }}
+          updpkgsums: true
+
+  winget:
+    name: winget
+    needs: [ release-please, publish ]
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - uses: vedantmgoyal9/winget-releaser@a8fff44b123f115ce4c21543edf8b677376fc7e0 # main
+        with:
+          identifier: frequency403.OpenSSHGUI
+          fork-user: ${{ github.repository_owner }}
+          version: ${{ needs.release-please.outputs.version }}
+          release-tag: ${{ needs.release-please.outputs.tag }}
+          installers-regex: 'Setup\.exe$'
+          max-versions-to-keep: 5
+          token: ${{ secrets.WINGET_PUBLISH_TOKEN }}

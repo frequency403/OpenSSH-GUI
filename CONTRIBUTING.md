@@ -71,13 +71,13 @@ Start a [Discussion](https://github.com/frequency403/OpenSSH-GUI/discussions) fi
 
 - Follow existing code style
 - Keep commits focused (one thing per commit)
-- Write meaningful commit messages
+- Start the pull request title with a type: `fix: ...`, `feat: ...`, `docs: ...`, `ci: ...` or `build: ...`. It becomes the changelog entry.
 
 5. Test Locally
     ```bash
-    dotnet restore
-    dotnet build
-    dotnet run
+    dotnet build OpenSSH_GUI.slnx
+    dotnet test OpenSSH_GUI.slnx
+    dotnet run --project OpenSSH_GUI
     ```
 
 6. Submit PR
@@ -88,7 +88,7 @@ Start a [Discussion](https://github.com/frequency403/OpenSSH-GUI/discussions) fi
 ## Development Setup
 
 ### Prerequisites
-   - .NET SDK 8.0+ (or .NET 10 for latest)
+   - .NET SDK 10.0.100 or later
    - Git
    - IDE: Visual Studio, VS Code, or Rider
 ### First Build
@@ -98,14 +98,11 @@ Start a [Discussion](https://github.com/frequency403/OpenSSH-GUI/discussions) fi
     git clone https://github.com/frequency403/OpenSSH-GUI.git
     cd OpenSSH-GUI
     
-    # Restore dependencies
-    dotnet restore
+    # Run the application
+    dotnet run --project OpenSSH_GUI
     
-    # Run development build
-    dotnet run
-    
-    # Build release
-    dotnet publish -c Release -r <your-runtime> --self-contained false
+    # Create the release files for one runtime in artifacts/
+    dotnet build OpenSSH_GUI -c Release -r linux-x64 -t:Package
     ```
 
 ## Architecture Overview
