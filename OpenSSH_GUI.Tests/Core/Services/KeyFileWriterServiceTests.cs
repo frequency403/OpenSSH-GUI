@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using OpenSSH_GUI.Core.Services;
 using Shouldly;
@@ -49,6 +50,34 @@ public sealed class KeyFileWriterServiceTests : IDisposable
 
         File.GetUnixFileMode(path).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
 #pragma warning restore CA1416
+    }
+
+    [Fact]
+    public async Task WriteToFile_WritingFails_KeepsTheOldKey()
+    {
+        var path = Path.Combine(_directory, "id_test");
+        await File.WriteAllTextAsync(path, "original", TestContext.Current.CancellationToken);
+        var encoding = Encoding.GetEncoding("us-ascii", EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+
+        await Should.ThrowAsync<EncoderFallbackException>(async () => await _service.WriteToFile(path, "ä", true, encoding));
+
+        (await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken)).ShouldBe("original");
+        Directory.GetFiles(_directory).ShouldBe([path]);
+    }
+
+    [Fact]
+    public async Task WriteToFile_SymbolicLink_ReplacesOnlyTheTarget()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Creating links needs special rights on Windows");
+        var target = Path.Combine(_directory, "target");
+        var link = Path.Combine(_directory, "id_test");
+        await File.WriteAllTextAsync(target, "original", TestContext.Current.CancellationToken);
+        File.CreateSymbolicLink(link, target);
+
+        await _service.WriteToFile(link, "new", true);
+
+        new FileInfo(link).LinkTarget.ShouldBe(target);
+        (await File.ReadAllTextAsync(target, TestContext.Current.CancellationToken)).ShouldBe("new");
     }
 
     [Fact]
