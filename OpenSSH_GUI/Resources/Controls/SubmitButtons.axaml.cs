@@ -65,6 +65,11 @@ public partial class SubmitButtons : UserControl
             nameof(SubmitButtonContentEnabled),
             c => c.SubmitButtonContentEnabled, (c, v) => c.SubmitButtonContentEnabled = v);
 
+    public static readonly DirectProperty<SubmitButtons, bool> UseDefaultKeysProperty =
+        AvaloniaProperty.RegisterDirect<SubmitButtons, bool>(
+            nameof(UseDefaultKeys),
+            c => c.UseDefaultKeys, (c, v) => c.UseDefaultKeys = v);
+
     private readonly MultipleDisposable _disposables = new();
 
     public SubmitButtons()
@@ -124,6 +129,14 @@ public partial class SubmitButtons : UserControl
         get;
         set => SetAndRaise(SubmitButtonEnabledProperty, ref field, value);
     } = true;
+
+
+    /// <summary>Enter submits and Escape aborts. Off by default, because editors would save or discard changes without asking.</summary>
+    public bool UseDefaultKeys
+    {
+        get;
+        set => SetAndRaise(UseDefaultKeysProperty, ref field, value);
+    }
 
 
     public string AbortButtonTooltip

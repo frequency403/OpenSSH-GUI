@@ -4,7 +4,17 @@
              RequestedThemeVariant="Default">
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://OpenSSH_GUI/Resources/Styles/SshKeyFileStyle.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <x:Double x:Key="BaseFontSize">14</x:Double>
+        </ResourceDictionary>
+    </Application.Resources>
+
     <Application.Styles>
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
         <FluentTheme />
     </Application.Styles>
 </Application>

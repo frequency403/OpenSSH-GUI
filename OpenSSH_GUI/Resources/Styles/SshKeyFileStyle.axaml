@@ -45,7 +45,7 @@
     </DataTemplate>
     <DataTemplate x:Key="SshKeyExportButtons" DataType="keys:SshKeyFile">
         <UniformGrid Rows="1" Columns="0" ColumnSpacing="10" HorizontalAlignment="Center">
-            <Button Padding="5" Background="{DynamicResource RevokedBrush}"
+            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}" Padding="5" Background="{DynamicResource RevokedBrush}"
                     HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}"
                     Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ShowPublicKeyExportWindowCommand}"
                     CommandParameter="{Binding .}">
@@ -58,7 +58,7 @@
                     <avalonia:MaterialIcon Kind="KeyOutline" />
                 </StackPanel>
             </Button>
-            <Button Padding="5" Background="{DynamicResource ExpiredBrush}"
+            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText}" Padding="5" Background="{DynamicResource ExpiredBrush}"
                     HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}"
                     Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ShowPrivateKeyExportWindowCommand}"
                     CommandParameter="{Binding .}">
@@ -71,7 +71,7 @@
                     <avalonia:MaterialIcon Kind="ShieldKeyOutline" />
                 </StackPanel>
             </Button>
-            <Button Padding="5" Background="{DynamicResource NavigationActiveBrush}"
+            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowOpenFileInfoWindow}" Padding="5" Background="{DynamicResource NavigationActiveBrush}"
                     HorizontalAlignment="Stretch"
                     Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).OpenFileInfoWindowCommand}"
                     CommandParameter="{Binding KeyFileInfo.KeyFileSource}">
@@ -90,7 +90,7 @@
             <TextBlock Padding="5" Text="{Binding Fingerprint}" Margin="5"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        IsVisible="{Binding !NeedsPassword}" />
-            <Button Padding="5" HorizontalAlignment="Stretch"
+            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowProvidePassword}" Padding="5" HorizontalAlignment="Stretch"
                     Background="{DynamicResource AccentHoverBrush}"
                     Foreground="{DynamicResource AccentForegroundBrush}"
                     IsVisible="{Binding NeedsPassword}"
@@ -112,7 +112,7 @@
                 </Border.Styles>
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" IsVisible="{Binding Password.IsValid}">
-                        <Button Background="{DynamicResource NavigationActiveBrush}"
+                        <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.KeysForgetPassword}" Background="{DynamicResource NavigationActiveBrush}"
                                 Command="{Binding Path=$parent[Window].((viewModels:MainWindowViewModel)DataContext).ResetKeyCommand}"
                                 CommandParameter="{Binding .}">
                             <ToolTip.Tip>

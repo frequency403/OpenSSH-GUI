@@ -58,6 +58,8 @@ The application creates these paths if they do not exist:
 
 ## Windows and features
 
+All windows can be used with the keyboard, and buttons and fields have names for screen readers. In the windows for a new key, the server connection and the export, Enter confirms and Escape cancels. While no server is connected, Enter tests the connection. Windows that edit a file ignore both keys, so that nothing is saved or discarded by accident; in the SSH config editor, Enter in the fields above the text adds the host.
+
 ### Main window
 
 ![Main window](images/main-window.png)

@@ -52,7 +52,7 @@
             </controls:HeaderedItem.Header>
             <controls:HeaderedItem.SideHeader>
                 <UniformGrid Rows="1" Columns="3" ColumnSpacing="5">
-                    <Button Padding="5"
+                    <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.FileInfoWindowChangePasswordTooltip}" Padding="5"
                             Background="{DynamicResource NavigationActiveBrush}"
                             IsEnabled="{Binding KeyFile.FileChangesAllowed, FallbackValue=False}"
                             Command="{Binding ChangePasswordOfKeyFileCommand}">
@@ -61,7 +61,7 @@
                         </ToolTip.Tip>
                         <avalonia:MaterialIcon Kind="KeyAlertOutline" />
                     </Button>
-                    <Button Padding="5"
+                    <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowViewModelChangeFilename}" Padding="5"
                             IsEnabled="{Binding KeyFile.FileChangesAllowed, FallbackValue=False}"
                             Command="{Binding ChangeFileNameCommand}"
                             CommandParameter="{Binding KeyFile}"
@@ -71,7 +71,7 @@
                         </ToolTip.Tip>
                         <avalonia:MaterialIcon Kind="FileEditOutline" />
                     </Button>
-                    <Button Padding="5"
+                    <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsDeleteKeyToolTipText}" Padding="5"
                             Command="{Binding DeleteKeyCommand}"
                             CommandParameter="{Binding KeyFile}"
                             Background="{DynamicResource RevokedBrush}">
@@ -108,7 +108,7 @@
                     <TextBlock
                         Text="{Binding KeyFile.Format, Converter={x:Static converters:Converter.FormatToStringConverter}}" />
                 </StackPanel>
-                <SplitButton Padding="5"
+                <SplitButton AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.FileInfoWindowConvertKey}" Padding="5"
                              HorizontalAlignment="Stretch"
                              VerticalAlignment="Center"
                              MinHeight="0"
@@ -194,7 +194,7 @@
         </controls:HeaderedItem>
         <controls:HeaderedItem Header="{x:Static openSshGui:StringsAndTexts.FileInfoWindowPassword}">
             <Grid ColumnDefinitions="* Auto" ColumnSpacing="5">
-                <TextBox Grid.Column="0" Name="PasswordBox" LetterSpacing="2"
+                <TextBox Grid.Column="0" Name="PasswordBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.FileInfoWindowPassword}" LetterSpacing="2"
                          Text="{Binding Password}"
                          IsEnabled="{Binding KeyFile.Password.IsValid}"
                          PasswordChar="*"
@@ -206,7 +206,7 @@
                          MaxLines="1"
                          SelectionBrush="Transparent">
                     <TextBox.InnerRightContent>
-                        <ToggleButton IsChecked="{Binding RevealPassword, ElementName=PasswordBox}"
+                        <ToggleButton ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.KeysShowPassword}" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.KeysShowPassword}" IsChecked="{Binding RevealPassword, ElementName=PasswordBox}"
                                       IsThreeState="False">
                             <StackPanel>
                                 <avalonia:MaterialIcon Kind="EyeOutline"
@@ -217,7 +217,7 @@
                         </ToggleButton>
                     </TextBox.InnerRightContent>
                 </TextBox>
-                <Button Grid.Column="1" IsEnabled="{Binding RevealPassword, ElementName=PasswordBox }"
+                <Button ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.FileInfoWindowCopyPassword}" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.FileInfoWindowCopyPassword}" Grid.Column="1" IsEnabled="{Binding RevealPassword, ElementName=PasswordBox }"
                         Command="{Binding CopyPasswordIntoClipboardCommand}"
                         CommandParameter="{Binding KeyFile.Password}"
                         Height="{Binding Height, ElementName=PasswordBox}"

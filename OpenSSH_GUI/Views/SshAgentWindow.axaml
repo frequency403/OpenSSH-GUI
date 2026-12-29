@@ -20,13 +20,13 @@
         <Grid Grid.Row="0" ColumnDefinitions="* Auto Auto" ColumnSpacing="5">
             <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap"
                        Text="{x:Static openSshGui:StringsAndTexts.SshAgentWindowDescription}" />
-            <Button Name="RefreshButton" Grid.Column="1" Command="{Binding RefreshCommand}">
+            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.SshAgentWindowRefresh}" Name="RefreshButton" Grid.Column="1" Command="{Binding RefreshCommand}">
                 <ToolTip.Tip>
                     <Label Content="{x:Static openSshGui:StringsAndTexts.SshAgentWindowRefresh}" />
                 </ToolTip.Tip>
                 <avalonia:MaterialIcon Kind="Reload" />
             </Button>
-            <Button Name="RemoveAllButton" Grid.Column="2" Command="{Binding RemoveAllKeysCommand}"
+            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.SshAgentWindowRemoveAll}" Name="RemoveAllButton" Grid.Column="2" Command="{Binding RemoveAllKeysCommand}"
                     IsEnabled="{Binding Identities.Count}" Background="{DynamicResource RevokedBrush}">
                 <ToolTip.Tip>
                     <Label Content="{x:Static openSshGui:StringsAndTexts.SshAgentWindowRemoveAll}" />
@@ -46,7 +46,7 @@
                                            TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Fingerprint}" />
                                 <TextBlock Grid.Column="2" Text="{Binding Comment}" VerticalAlignment="Center"
                                            TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Comment}" />
-                                <Button Grid.Column="3" Classes="remove-identity" Padding="5"
+                                <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.SshAgentWindowRemove}" Grid.Column="3" Classes="remove-identity" Padding="5"
                                         Background="{DynamicResource RevokedBrush}"
                                         Command="{Binding $parent[Window].((viewModels:SshAgentWindowViewModel)DataContext).RemoveKeyCommand}"
                                         CommandParameter="{Binding .}">
@@ -74,7 +74,7 @@
         </StackPanel>
 
         <Grid Grid.Row="2" ColumnDefinitions="* Auto" ColumnSpacing="5" IsVisible="{Binding IsAvailable}">
-            <ComboBox Name="AvailableKeysComboBox" Grid.Column="0" HorizontalAlignment="Stretch"
+            <ComboBox Name="AvailableKeysComboBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.SshAgentWindowAdd}" Grid.Column="0" HorizontalAlignment="Stretch"
                       PlaceholderText="{x:Static openSshGui:StringsAndTexts.SshAgentWindowNoKeyToAdd}"
                       IsEnabled="{Binding AvailableKeys.Count}"
                       ItemsSource="{Binding AvailableKeys}" SelectedItem="{Binding SelectedKey}">
@@ -87,7 +87,7 @@
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
             </ComboBox>
-            <Button Name="AddKeyButton" Grid.Column="1" Command="{Binding AddKeyCommand}"
+            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.SshAgentWindowAdd}" Name="AddKeyButton" Grid.Column="1" Command="{Binding AddKeyCommand}"
                     IsEnabled="{Binding SelectedKey, Converter={x:Static ObjectConverters.IsNotNull}}"
                     Background="{DynamicResource VerifiedBrush}">
                 <ToolTip.Tip>

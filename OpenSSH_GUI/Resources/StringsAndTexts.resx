@@ -166,13 +166,13 @@
         <value>Connected on:</value>
     </data>
     <data name="MainWindowConnectionTooltipDisconnected" xml:space="preserve">
-        <value>Currenty disconnected. Right click to open connection menu to establish a connection</value>
+        <value>Not connected. Click to connect to a server.</value>
     </data>
-    <data name="MainWindowRightClickOptions" xml:space="preserve">
-        <value>Right click for options</value>
+    <data name="MainWindowOptions" xml:space="preserve">
+        <value>Options</value>
     </data>
-    <data name="MainWindowRightClickHelp" xml:space="preserve">
-        <value>Right click for help</value>
+    <data name="MainWindowHelp" xml:space="preserve">
+        <value>Help</value>
     </data>
     <data name="MainWindowConvertTooltip" xml:space="preserve">
         <value>Convert to opposite format</value>
@@ -535,5 +535,32 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="ErrorReportClose" xml:space="preserve">
         <value>Close</value>
+    </data>
+    <data name="ApplicationSettingsOpenCacheFolder" xml:space="preserve">
+        <value>Open cache folder</value>
+    </data>
+    <data name="ApplicationSettingsDeleteOldLogs" xml:space="preserve">
+        <value>Delete old log files</value>
+    </data>
+    <data name="ApplicationSettingsResetFontSize" xml:space="preserve">
+        <value>Reset font size</value>
+    </data>
+    <data name="ApplicationSettingsAddLookupPath" xml:space="preserve">
+        <value>Add folder</value>
+    </data>
+    <data name="ApplicationSettingsRemoveLookupPath" xml:space="preserve">
+        <value>Remove folder</value>
+    </data>
+    <data name="FileInfoWindowCopyPassword" xml:space="preserve">
+        <value>Copy password</value>
+    </data>
+    <data name="FileInfoWindowConvertKey" xml:space="preserve">
+        <value>Convert key</value>
+    </data>
+    <data name="AddKeyWindowDirectory" xml:space="preserve">
+        <value>Folder</value>
+    </data>
+    <data name="MainWindowConnection" xml:space="preserve">
+        <value>Connection</value>
     </data>
 </root>

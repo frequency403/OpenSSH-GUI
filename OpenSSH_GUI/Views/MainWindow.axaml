@@ -8,7 +8,6 @@
         xmlns:converters="clr-namespace:OpenSSH_GUI.Converters"
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:keys="clr-namespace:OpenSSH_GUI.Core.Lib.Keys;assembly=OpenSSH_GUI.Core"
-        xmlns:controls="clr-namespace:OpenSSH_GUI.Resources.Controls"
         mc:Ignorable="d" d:DesignWidth="1150" d:DesignHeight="450"
         x:Class="OpenSSH_GUI.Views.MainWindow"
         x:DataType="viewModels:MainWindowViewModel"
@@ -58,6 +57,15 @@
         </Style>
         <Style Selector="DataGridCell">
             <Setter Property="Padding" Value="8 6" />
+        </Style>
+        <Style Selector="Button.Status">
+            <Setter Property="Background" Value="{DynamicResource ForegroundSecondaryBrush}" />
+        </Style>
+        <Style Selector="Button.Status:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource BorderBrush}" />
+        </Style>
+        <Style Selector="Button.Status:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource BorderSubtleBrush}" />
         </Style>
     </Window.Styles>
 
@@ -151,7 +159,7 @@
 
             <!-- Open Add Key Window -->
 
-            <Button Command="{Binding OpenCreateKeyWindowCommand}"
+            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowAddKeyToolTip}" Command="{Binding OpenCreateKeyWindowCommand}"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Top"
                     Background="{DynamicResource VerifiedBrush}">
@@ -165,7 +173,7 @@
 
             <!-- Open Edit Known Host Window  -->
 
-            <Button Command="{Binding OpenEditKnownHostsWindowCommand}"
+            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowEditKnownHostsFileToolTip}" Command="{Binding OpenEditKnownHostsWindowCommand}"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Top"
                     Background="{DynamicResource InfoColor}">
@@ -185,7 +193,7 @@
 
             <!-- Open Edit Authorized Keys Window -->
 
-            <Button HorizontalAlignment="Center"
+            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowEditAuthorizedKeys}" HorizontalAlignment="Center"
                     VerticalAlignment="Top"
                     Background="{DynamicResource ModifiedBrush}"
                     Command="{Binding OpenEditAuthorizedKeysWindowCommand}">
@@ -204,7 +212,7 @@
 
             <!-- Open SSH Agent Window -->
 
-            <Button HorizontalAlignment="Center"
+            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowOpenSshAgent}" HorizontalAlignment="Center"
                     VerticalAlignment="Top"
                     Background="{DynamicResource NavigationActiveBrush}"
                     Command="{Binding OpenSshAgentWindowCommand}">
@@ -224,8 +232,8 @@
 
                 <!-- Connection -->
 
-                <controls:FlyoutButton HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="10 5"
-                                       Padding="7" Classes="Clickable"
+                <Button Name="ConnectionButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowConnection}" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="10 5"
+                                       Padding="7" Classes="Status"
                                        CornerRadius="5">
                     <ToolTip.Tip>
                         <StackPanel>
@@ -251,7 +259,7 @@
 
 
                     </ToolTip.Tip>
-                    <controls:FlyoutButton.Flyout>
+                    <Button.Flyout>
                         <MenuFlyout PlacementAnchor="Top" Placement="Top">
                             <MenuItem Header="{x:Static openSshGui:StringsAndTexts.MainWindowConnectMenuConnect}"
                                       IsEnabled="{Binding !ServerConnectionService.IsConnected}"
@@ -268,7 +276,7 @@
                                 </MenuItem.Icon>
                             </MenuItem>
                         </MenuFlyout>
-                    </controls:FlyoutButton.Flyout>
+                    </Button.Flyout>
                     <StackPanel>
                         <StackPanel Orientation="Horizontal"
                                     IsVisible="{Binding ServerConnectionService.IsConnected}">
@@ -279,13 +287,12 @@
                             <materialIcons:MaterialIcon Kind="SignalOff" Foreground="{DynamicResource RevokedBrush}" />
                         </StackPanel>
                     </StackPanel>
-                </controls:FlyoutButton>
+                </Button>
 
 
                 <!-- Item Count -->
 
-                <controls:FlyoutButton Margin="10 5"
-                                       Padding="5" HorizontalAlignment="Stretch"
+                <Border Margin="10 5" Background="{DynamicResource ForegroundSecondaryBrush}" Padding="5" HorizontalAlignment="Stretch"
                                        VerticalAlignment="Stretch" CornerRadius="5">
                     <ToolTip.Tip>
                         <Panel>
@@ -302,18 +309,18 @@
                         <materialIcons:MaterialIcon Kind="Refresh" Animation="Spin"
                                                     IsVisible="{Binding SshKeyManager.Processing}" />
                     </Panel>
-                </controls:FlyoutButton>
+                </Border>
 
 
                 <!-- Settings -->
 
-                <controls:FlyoutButton Margin="10 5" Classes="Clickable"
+                <Button Name="OptionsButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowOptions}" Margin="10 5" Classes="Status"
                                        Padding="7" HorizontalAlignment="Stretch"
                                        VerticalAlignment="Stretch" CornerRadius="5">
                     <ToolTip.Tip>
-                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowRightClickOptions}" />
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowOptions}" />
                     </ToolTip.Tip>
-                    <controls:FlyoutButton.Flyout>
+                    <Button.Flyout>
                         <MenuFlyout PlacementAnchor="Top" Placement="Top">
                             <MenuItem
                                 Header="{x:Static openSshGui:StringsAndTexts.MainWindowSettingsMenuReloadKeysFromDisk}"
@@ -366,18 +373,18 @@
                                 </MenuItem.Icon>
                             </MenuItem>
                         </MenuFlyout>
-                    </controls:FlyoutButton.Flyout>
+                    </Button.Flyout>
                     <materialIcons:MaterialIcon Kind="ApplicationCogOutline" />
-                </controls:FlyoutButton>
+                </Button>
                 <!-- Help -->
 
-                <controls:FlyoutButton Margin="10 5" Classes="Clickable"
+                <Button Name="HelpButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowHelp}" Margin="10 5" Classes="Status"
                                        Padding="7" HorizontalAlignment="Stretch"
                                        VerticalAlignment="Stretch" CornerRadius="5">
                     <ToolTip.Tip>
-                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowRightClickHelp}" />
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowHelp}" />
                     </ToolTip.Tip>
-                    <controls:FlyoutButton.Flyout>
+                    <Button.Flyout>
                         <MenuFlyout PlacementAnchor="Top" Placement="Top">
                             <MenuItem Header="{x:Static openSshGui:StringsAndTexts.MainWindowHelpMenuWebsite}"
                                       Command="{Binding OpenBrowserCommand}">
@@ -408,9 +415,9 @@
                                 </MenuItem.Icon>
                             </MenuItem>
                         </MenuFlyout>
-                    </controls:FlyoutButton.Flyout>
+                    </Button.Flyout>
                     <materialIcons:MaterialIcon Kind="InformationSlabCircleOutline" />
-                </controls:FlyoutButton>
+                </Button>
             </UniformGrid>
         </Border>
     </Grid>

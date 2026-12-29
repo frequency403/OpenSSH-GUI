@@ -507,15 +507,15 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string MainWindowRightClickOptions {
+        public static string MainWindowOptions {
             get {
-                return ResourceManager.GetString("MainWindowRightClickOptions", resourceCulture);
+                return ResourceManager.GetString("MainWindowOptions", resourceCulture);
             }
         }
         
-        public static string MainWindowRightClickHelp {
+        public static string MainWindowHelp {
             get {
-                return ResourceManager.GetString("MainWindowRightClickHelp", resourceCulture);
+                return ResourceManager.GetString("MainWindowHelp", resourceCulture);
             }
         }
         
@@ -1050,6 +1050,60 @@ namespace OpenSSH_GUI.Resources {
         public static string ErrorReportClose {
             get {
                 return ResourceManager.GetString("ErrorReportClose", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsOpenCacheFolder {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsOpenCacheFolder", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsDeleteOldLogs {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsDeleteOldLogs", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsResetFontSize {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsResetFontSize", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsAddLookupPath {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsAddLookupPath", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsRemoveLookupPath {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsRemoveLookupPath", resourceCulture);
+            }
+        }
+        
+        public static string FileInfoWindowCopyPassword {
+            get {
+                return ResourceManager.GetString("FileInfoWindowCopyPassword", resourceCulture);
+            }
+        }
+        
+        public static string FileInfoWindowConvertKey {
+            get {
+                return ResourceManager.GetString("FileInfoWindowConvertKey", resourceCulture);
+            }
+        }
+        
+        public static string AddKeyWindowDirectory {
+            get {
+                return ResourceManager.GetString("AddKeyWindowDirectory", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowConnection {
+            get {
+                return ResourceManager.GetString("MainWindowConnection", resourceCulture);
             }
         }
     }

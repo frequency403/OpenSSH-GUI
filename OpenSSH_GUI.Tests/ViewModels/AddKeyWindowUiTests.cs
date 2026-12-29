@@ -47,7 +47,7 @@ public sealed class AddKeyWindowUiTests : IDisposable
         Directory.CreateDirectory(SshDirectory);
         Directory.CreateDirectory(OtherDirectory);
 
-        Application.Current!.Resources["SystemFontSize"] = 14;
+        Application.Current!.Resources["SystemFontSize"] = 14d;
         var monitor = Substitute.For<IOptionsMonitor<ApplicationConfiguration>>();
         monitor.CurrentValue.Returns(CreateConfiguration(SshDirectory, OtherDirectory));
 
