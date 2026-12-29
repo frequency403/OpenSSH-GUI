@@ -171,7 +171,7 @@ Changes here need tests and careful review.
    - Do not log passphrases or key material.
 4. **Backup and restore** (`SshKeyManager`, `KeyFileBackupService`): new or changed mutating key operations must run under the `SshKeyManager` semaphore (and abort if acquisition fails), be bracketed by `TryBeginOperationAsync()` / `EndOperation(errorsOccurred)`, back up files first and restore on failure.
    - `TryBeginOperationAsync` acquires the semaphore first, `EndOperation` releases it last. Backups and checks for existing files outside of the semaphore can destroy the key of a parallel operation.
-   - Known gaps: `TryDeleteKeyAsync` makes no backup; `GenerateNewKey` has no operation log or backup.
+   - Known gap: `GenerateNewKey` has no operation log or backup.
    - Backups are `FileInfo.CopyTo` copies named `<file>.bak` in `~/.ssh/<AppDomain FriendlyName>/<guid>/` (directories `0700`), next to `operation_log.log`. Every operation has its own directory, because other instances can run at the same time. Do not log key material. After a success the directory of this operation is deleted best-effort; cleanup exceptions are swallowed. After an error it stays, and later operations never delete it, because it can contain the only copy of a key.
 5. **Config-provided keys:** keys from `ssh_config` `IdentityFile` (`SshKeyFileSource.FromConfig`, `ProvidedByConfig`) stay read-only in the UI (`FileChangesAllowed`, `CanChangeFileName`).
 6. **SFTP and remote files** (`ServerConnection`):

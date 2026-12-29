@@ -88,7 +88,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
         await ConnectAsync();
         var path = Path.Combine(RemoteSshDirectory, "authorized_keys");
         await File.WriteAllBytesAsync(path, [.. "ssh-ed25519 AAAA M"u8, 0xFC, .. "ller\n"u8], Token);
-        var newKey = LoadKey(CreateKey("new")).AuthorizedKey;
+        var newKey = (await LoadKeyAsync(CreateKey("new"))).AuthorizedKey;
 
         await AddRemoteKeyAsync(newKey);
 
@@ -100,7 +100,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
     public async Task WouldLockOut_OnlyWhenTheKeyOfTheConnectionIsRemoved()
     {
         await ConnectAsync();
-        var own = LoadKey(ClientKeyPath).AuthorizedKey;
+        var own = (await LoadKeyAsync(ClientKeyPath)).AuthorizedKey;
         await File.WriteAllTextAsync(
             Path.Combine(RemoteSshDirectory, "authorized_keys"), $"{own.Line}\nssh-ed25519 AAAA other\n", Token);
         var file = await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);

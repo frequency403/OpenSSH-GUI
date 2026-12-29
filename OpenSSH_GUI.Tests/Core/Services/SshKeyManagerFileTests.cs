@@ -159,6 +159,21 @@ public sealed class SshKeyManagerFileTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Delete_FailsHalfway_RestoresTheKey()
+    {
+        var key = await CreateAsync("id_test");
+        var content = await File.ReadAllTextAsync(FilePath("id_test"), Token);
+        // The private key can be deleted, but not a directory as a file.
+        File.Delete(FilePath("id_test.pub"));
+        Directory.CreateDirectory(FilePath("id_test.pub"));
+
+        (await _manager.TryDeleteKeyAsync(key, Token)).IsSuccess.ShouldBeFalse();
+
+        (await File.ReadAllTextAsync(FilePath("id_test"), Token)).ShouldBe(content);
+        _manager.SshKeys.ShouldContain(key);
+    }
+
+    [AvaloniaFact]
     public async Task ChangeFormat_FailsHalfway_LeavesNoCopy()
     {
         var key = await CreateAsync("id_test", SshKeyFormat.PuTTYv3);

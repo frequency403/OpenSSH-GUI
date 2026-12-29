@@ -29,6 +29,9 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
 
     private readonly MultipleDisposable _disposables = new();
 
+    /// <summary>The public keys of the login. The key files can be locked again or deleted while the connection exists.</summary>
+    private readonly HashSet<string> _loginKeys;
+
     /// <summary>The context that connected, usually the UI thread. SSH.NET reports a lost connection on another thread.</summary>
     private SynchronizationContext? _synchronizationContext;
 
@@ -48,6 +51,8 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         Func<HostKeyInfo, bool>? hostKeyValidator = null, IEnumerable<string>? knownKeyTypes = null)
     {
         ConnectionCredentials = credentials ?? ConnectionCredentials.Empty;
+        _loginKeys = ConnectionCredentials.Keys
+            .Where(key => key.PrivateKeyFile is not null).Select(key => key.AuthorizedKey.Blob).ToHashSet();
         var connectionInfo = ConnectionCredentials.GetConnectionInfo();
         SshAlgorithms.RemoveOutdated(connectionInfo);
         SshAlgorithms.PreferKnownKeyTypes(connectionInfo, knownKeyTypes ?? []);
@@ -181,9 +186,7 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     /// </summary>
     public bool WouldLockOut(AuthorizedKeysFile authorizedKeysFile)
     {
-        var ownKeys = ConnectionCredentials.Keys
-            .Where(key => key.PrivateKeyFile is not null).Select(key => key.AuthorizedKey.Blob).ToHashSet();
-        var listed = authorizedKeysFile.AuthorizedKeys.Where(key => ownKeys.Contains(key.Blob)).ToArray();
+        var listed = authorizedKeysFile.AuthorizedKeys.Where(key => _loginKeys.Contains(key.Blob)).ToArray();
         return listed.Length > 0 && listed.All(key => key.MarkedForDeletion);
     }
 
