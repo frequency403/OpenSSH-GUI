@@ -94,7 +94,7 @@ public static class PathExtensions
         /// <returns><c>true</c> if the path ends with the PuTTY key file extension; otherwise <c>false</c>.</returns>
         [SuppressMessage("ReSharper", "InconsistentNaming")]
         public static bool IsPuTTYKey(string path)
-            => path.EndsWith(PuttyKeyFileExtension, StringComparison.OrdinalIgnoreCase);
+            => path.EndsWith($".{PuttyKeyFileExtension}", StringComparison.OrdinalIgnoreCase);
     }
 
     extension(Directory)

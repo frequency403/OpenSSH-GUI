@@ -1,4 +1,6 @@
-﻿namespace OpenSSH_GUI.Core.Extensions;
+﻿using OpenSSH_GUI.Core.Lib.Misc;
+
+namespace OpenSSH_GUI.Core.Extensions;
 
 /// <summary>
 ///     Provides extension methods for string manipulation.
@@ -9,17 +11,20 @@ public static class StringExtensions
     extension(string input)
     {
         /// <summary>
-        ///     Resolves a absolute path from a relative path which can contain <c>~</c> or <c>~user</c> or <c>%AppData%</c> or
-        ///     <c>%UserProfile%</c> etc.
+        ///     Resolves an absolute path from a path which can contain <c>~</c>, <c>~user</c> or variables like
+        ///     <c>%AppData%</c>. The name of an unknown user stays in the path, as in a shell.
         /// </summary>
         public string ResolvePath()
         {
-            var path = input;
-            path = Environment.ExpandEnvironmentVariables(path);
+            var path = Environment.ExpandEnvironmentVariables(input);
             if (!path.StartsWith('~')) return Path.GetFullPath(path);
-            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            path = path.Length == 1 ? home : Path.Combine(home, path[2..]);
-            return Path.GetFullPath(path);
+            var separator = path.AsSpan().IndexOfAny(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var userName = separator < 0 ? path[1..] : path[1..separator];
+            var home = userName.Length == 0
+                ? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)
+                : UserHomeDirectory.Find(userName);
+            if (home is null) return Path.GetFullPath(path);
+            return Path.GetFullPath(separator < 0 ? home : Path.Join(home, path[separator..]));
         }
 
         /// <summary>

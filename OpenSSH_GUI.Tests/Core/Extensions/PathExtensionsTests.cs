@@ -16,5 +16,6 @@ public sealed class PathExtensionsTests
     [InlineData("key.ppk", true)]
     [InlineData("key.PPK", true)]
     [InlineData("key.pub", false)]
+    [InlineData("backupppk", false)]
     public void IsPuTTYKey_IgnoresCase(string path, bool expected) => Path.IsPuTTYKey(path).ShouldBe(expected);
 }
