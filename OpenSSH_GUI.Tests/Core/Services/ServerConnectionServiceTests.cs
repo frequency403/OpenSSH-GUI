@@ -5,6 +5,7 @@ using OpenSSH_GUI.Tests.Headless;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.HostKeys;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
@@ -95,6 +96,72 @@ public sealed class ServerConnectionServiceTests : IDisposable
 #pragma warning restore CA1416
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AuthorizedKeys_TransferIsInterrupted_KeepsTheOldContent(bool directoryIsReadOnly)
+    {
+        Assert.SkipWhen(directoryIsReadOnly && Environment.IsPrivilegedProcess, "Access rights do not apply to root.");
+        const string content = "ssh-ed25519 AAAA only key\n";
+        var address = await StartServerAsync();
+        var path = Path.Combine(RemoteSshDirectory, "authorized_keys");
+        await File.WriteAllTextAsync(path, content, Token);
+        // The kernel ends the SFTP process as soon as it writes to a file.
+        using (var limit = Process.Start("prlimit", ["--fsize=0", "--pid", $"{_server!.Id}"]))
+        {
+            await limit.WaitForExitAsync(Token);
+            limit.ExitCode.ShouldBe(0);
+        }
+
+        await ConnectAsync(address);
+        var file = await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);
+        file.Add(LoadKey(ClientKeyPath).AuthorizedKey);
+        await WithDirectoryAccessAsync(directoryIsReadOnly, async () =>
+            await Should.ThrowAsync<Exception>(async () => await _service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(file, Token)));
+
+        (await File.ReadAllTextAsync(path, Token)).ShouldBe(content);
+    }
+
+    [AvaloniaFact]
+    public async Task AuthorizedKeys_SymbolicLink_KeepsLinkAndAccessRights()
+    {
+#pragma warning disable CA1416
+        const UnixFileMode mode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead;
+        await ConnectAsync();
+        var target = Path.Combine(_directory.FullName, "dotfiles");
+        await File.WriteAllTextAsync(target, "# keep\n", Token);
+        File.SetUnixFileMode(target, mode);
+        var link = Path.Combine(RemoteSshDirectory, "authorized_keys");
+        File.CreateSymbolicLink(link, target);
+        var newKey = LoadKey(ClientKeyPath).AuthorizedKey;
+
+        await AddRemoteKeyAsync(newKey);
+
+        new FileInfo(link).LinkTarget.ShouldBe(target);
+        (await File.ReadAllTextAsync(target, Token)).ShouldBe($"# keep\n{newKey.Line}\n");
+        File.GetUnixFileMode(target).ShouldBe(mode);
+#pragma warning restore CA1416
+        Directory.GetFiles(_directory.FullName, "*.tmp", SearchOption.AllDirectories).ShouldBeEmpty();
+    }
+
+    [AvaloniaFact]
+    public async Task AuthorizedKeys_DirectoryIsReadOnly_WritesIntoTheFile()
+    {
+        Assert.SkipWhen(Environment.IsPrivilegedProcess, "Access rights do not apply to root.");
+        await ConnectAsync();
+        var path = Path.Combine(RemoteSshDirectory, "authorized_keys");
+        await File.WriteAllTextAsync(path, "ssh-ed25519 AAAA a comment that is longer than the new content of the file, so it has to be shortened, "
+                                           + "because otherwise the rest of the old line would stay behind the new line\n", Token);
+        var file = await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);
+        file.AuthorizedKeys.ShouldHaveSingleItem().MarkedForDeletion = true;
+        var newKey = LoadKey(ClientKeyPath).AuthorizedKey;
+        file.Add(newKey);
+
+        await WithDirectoryAccessAsync(true, async () => await _service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(file, Token));
+
+        (await File.ReadAllTextAsync(path, Token)).ShouldBe($"{newKey.Line}\n");
+    }
+
     [AvaloniaFact]
     public async Task KnownHosts_RemoveHost_KeepsOtherLines()
     {
@@ -140,9 +207,32 @@ public sealed class ServerConnectionServiceTests : IDisposable
 
     private string ClientKeyPath => Path.Combine(_directory.FullName, "client");
 
-    private async Task ConnectAsync()
+    private async Task AddRemoteKeyAsync(AuthorizedKey key)
     {
-        var address = await StartServerAsync();
+        var file = await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);
+        file.Add(key).ShouldBeTrue();
+        await _service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(file, Token);
+    }
+
+    private async Task WithDirectoryAccessAsync(bool readOnly, Func<Task> action)
+    {
+#pragma warning disable CA1416
+        const UnixFileMode readable = UnixFileMode.UserRead | UnixFileMode.UserExecute;
+        if (readOnly) File.SetUnixFileMode(RemoteSshDirectory, readable);
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            File.SetUnixFileMode(RemoteSshDirectory, readable | UnixFileMode.UserWrite);
+        }
+#pragma warning restore CA1416
+    }
+
+    private async Task ConnectAsync(string? address = null)
+    {
+        address ??= await StartServerAsync();
         (await _service.EstablishConnection(new KeyConnectionCredentials(address, Environment.UserName, LoadKey(ClientKeyPath)), Token))
             .ShouldBeTrue();
     }

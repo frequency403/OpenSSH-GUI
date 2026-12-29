@@ -10,6 +10,7 @@ using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 using Renci.SshNet;
 using Renci.SshNet.Common;
+using Renci.SshNet.Sftp;
 
 namespace OpenSSH_GUI.Core.Lib.Misc;
 
@@ -176,7 +177,7 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     }
 
     /// <summary>
-    ///     Replaces the contents of the given remote file via SFTP. Missing files and the
+    ///     Replaces the contents of the given remote file via SFTP and keeps its access rights. Missing files and the
     ///     SSH directory are created with owner-only permissions on Unix hosts.
     /// </summary>
     private async ValueTask WriteRemoteFileAsync(SshConfigFiles file, string content, CancellationToken token)
@@ -190,16 +191,96 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
             if (isUnix) FileTransferConnection.ChangePermissions(RemoteSshDirectory, RemoteSshDirectoryMode);
         }
 
-        var isNewFile = !await FileTransferConnection.ExistsAsync(path, token);
+        // The resolved path, so a symbolic link stays and only its target is replaced.
+        var existing = await FileTransferConnection.ExistsAsync(path, token)
+            ? await FileTransferConnection.GetAsync(path, token)
+            : null;
+        var bytes = new UTF8Encoding(false).GetBytes(content);
 
-        await using (var remoteFile =
-                     await FileTransferConnection.OpenAsync(path, FileMode.Create, FileAccess.Write, token))
+        // On Windows a new file would lose the access rights of the old one. A write-protected file must stay unchanged.
+        var overwrite = existing is not null && (!isUnix || !existing.OwnerCanWrite);
+        if (overwrite || !await TryReplaceRemoteFileAsync(existing, path, bytes, isUnix, token))
+            await OverwriteRemoteFileAsync(path, bytes, token);
+    }
+
+    /// <summary>
+    ///     Writes a temporary file and renames it. An interrupted transfer leaves the old file unchanged, which matters because
+    ///     an empty <c>authorized_keys</c> locks the user out.
+    /// </summary>
+    /// <returns>
+    ///     <see langword="false" /> if the server does not allow to create or rename files here. The old file is unchanged then.
+    /// </returns>
+    private async ValueTask<bool> TryReplaceRemoteFileAsync(ISftpFile? existing, string path, byte[] bytes, bool isUnix,
+        CancellationToken token)
+    {
+        var target = existing?.FullName ?? path;
+        var temporary = $"{target}.{Guid.NewGuid():N}.tmp";
+        var renamed = false;
+        try
         {
-            var bytes = new UTF8Encoding(false).GetBytes(content);
-            await remoteFile.WriteAsync(bytes, token);
-        }
+            await using (var remoteFile =
+                         await FileTransferConnection.OpenAsync(temporary, FileMode.CreateNew, FileAccess.Write, token))
+            {
+                await remoteFile.WriteAsync(bytes, token);
+            }
 
-        if (isNewFile && isUnix) FileTransferConnection.ChangePermissions(path, RemoteSshFileMode);
+            if (isUnix)
+            {
+                // The new file belongs to the login user. Another owner can only be kept by writing into the old file.
+                if (existing is not null && (await FileTransferConnection.GetAttributesAsync(temporary, token)).UserId != existing.UserId)
+                    return false;
+                FileTransferConnection.ChangePermissions(temporary, existing is null ? RemoteSshFileMode : GetMode(existing));
+            }
+
+            if (existing is null)
+                await FileTransferConnection.RenameFileAsync(temporary, target, token);
+            else
+                FileTransferConnection.RenameFile(temporary, target, true);
+            renamed = true;
+            return true;
+        }
+        catch (Exception e) when (e is SftpPermissionDeniedException or NotSupportedException)
+        {
+            return false;
+        }
+        finally
+        {
+            if (!renamed) TryDeleteRemoteFile(temporary);
+        }
+    }
+
+    /// <summary>
+    ///     Writes into the existing file and shortens it only at the end, so it is never empty when the transfer is interrupted.
+    /// </summary>
+    private async ValueTask OverwriteRemoteFileAsync(string path, byte[] bytes, CancellationToken token)
+    {
+        await using var remoteFile =
+            await FileTransferConnection.OpenAsync(path, FileMode.OpenOrCreate, FileAccess.Write, token);
+        await remoteFile.WriteAsync(bytes, token);
+        await remoteFile.FlushAsync(token);
+        remoteFile.SetLength(bytes.Length);
+    }
+
+    private void TryDeleteRemoteFile(string path)
+    {
+        try
+        {
+            if (FileTransferConnection.IsConnected && FileTransferConnection.Exists(path)) FileTransferConnection.DeleteFile(path);
+        }
+        catch (Exception e) when (e is SshException or IOException or ObjectDisposedException)
+        {
+            // The error of the transfer itself is the one that the user has to see.
+        }
+    }
+
+    /// <summary>The access rights in the notation of <see cref="SftpClient.ChangePermissions" />.</summary>
+    private static short GetMode(ISftpFile file)
+    {
+        return (short)(100 * Digit(file.OwnerCanRead, file.OwnerCanWrite, file.OwnerCanExecute) +
+                       10 * Digit(file.GroupCanRead, file.GroupCanWrite, file.GroupCanExecute) +
+                       Digit(file.OthersCanRead, file.OthersCanWrite, file.OthersCanExecute));
+
+        static int Digit(bool read, bool write, bool execute) => (read ? 4 : 0) + (write ? 2 : 0) + (execute ? 1 : 0);
     }
 
     private async ValueTask<PlatformID> GetServerOsAsync(CancellationToken token = default)

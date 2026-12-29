@@ -175,6 +175,7 @@ Changes here need tests and careful review.
 6. **SFTP and remote files** (`ServerConnection`):
    - Remote paths are relative to the SFTP home directory (`.ssh/<file>`).
    - `RemoteSshDirectoryMode = 700` and `RemoteSshFileMode = 600` are SSH.NET "decimal-octal" literals. **Do not change them to `0x1C0` or other octal forms.** They are applied only when the server OS is Unix/MacOSX and only on newly created entries; existing remote modes are left unchanged.
+   - Never truncate a remote file before its new content is transferred: an empty `authorized_keys` locks the user out. `WriteRemoteFileAsync` writes a temporary file and renames it. It writes into the existing file (shortened only at the end) on Windows servers and where the server does not allow the replacement.
    - Use SFTP for remote file access. The only remote shell commands are the fixed strings `uname -s` and `ver` in `GetServerOsAsync`. Never interpolate user or file data into `CreateCommand`.
 
 ## Testing guidelines
