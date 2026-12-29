@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using Avalonia.Input;
-using Avalonia.Input.Platform;
 using DynamicData;
 using JetBrains.Annotations;
 using Material.Icons;
@@ -14,6 +12,7 @@ using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
+using OpenSSH_GUI.Extensions;
 using OpenSSH_GUI.Resources;
 using ReactiveUI;
 using ReactiveUI.Primitives;
@@ -245,7 +244,7 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
         {
             if (GetTopLevel() is { Clipboard: { } clipboard })
             {
-                await clipboard.SetValueAsync(DataFormat.Text, Password);
+                await clipboard.SetConfidentialTextAsync(Password);
                 await clipboard.FlushAsync();
             }
             

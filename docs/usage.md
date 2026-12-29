@@ -133,7 +133,7 @@ Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). 
 - **Rename** — moves both halves, prompts for overwrite if a conflict is detected
 - **Delete** — removes all associated files from disk
 - **Convert format** — the SplitButton converts to the default target; the dropdown allows choosing any other available format
-- **Password field** — shows masked passphrase with a toggle-visibility eye button and a copy-to-clipboard button
+- **Password field** — shows masked passphrase with a toggle-visibility eye button and a copy-to-clipboard button. The clipboard history of Windows and KDE does not keep a copied passphrase
 
 ### Application settings
 
