@@ -183,12 +183,6 @@
     <data name="MainWindowViewModelDeleteKeyQuestionTextPair" xml:space="preserve">
         <value>SSH-Schlüsselpaar wiklich löschen?</value>
     </data>
-    <data name="NotImplementedBoxText" xml:space="preserve">
-        <value>Diese Funktion ist noch nicht implementiert, aber geplant!</value>
-    </data>
-    <data name="NotImplementedBoxTitle" xml:space="preserve">
-        <value>Noch nicht implementiert</value>
-    </data>
     <data name="AddKeyWindowFilenameError" xml:space="preserve">
         <value>Dateiname exisitert bereits!</value>
     </data>
@@ -221,15 +215,6 @@
     </data>
     <data name="MainWindowSettingsMenuLocalUserSshConfig" xml:space="preserve">
         <value>SSH-Konfiguration (Lokaler Nutzer)</value>
-    </data>
-    <data name="MainWindowSettingsMenuMachineSshdConfig" xml:space="preserve">
-        <value>SSH-Konfiguration (PC)</value>
-    </data>
-    <data name="MainWindowSettingsMenuRemoteMachineSshdConfig" xml:space="preserve">
-        <value>SSH-Konfiguration (Server Nutzer)</value>
-    </data>
-    <data name="MainWindowSettingsMenuRemoteUserSshConfig" xml:space="preserve">
-        <value>SSH-Konfiguration (Server)</value>
     </data>
     <data name="MainWindowHelpMenuAbout" xml:space="preserve">
         <value>Über OpenSSH-GUI</value>
@@ -549,5 +534,20 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="MainWindowConnection" xml:space="preserve">
         <value>Verbindung</value>
+    </data>
+    <data name="ApplicationSettingsFolderNotAccessibleTitle" xml:space="preserve">
+        <value>Kein Zugriff auf den Ordner</value>
+    </data>
+    <data name="ApplicationSettingsFolderNotAccessibleText" xml:space="preserve">
+        <value>Auf diesen Ordner kann nicht zugegriffen werden.</value>
+    </data>
+    <data name="ApplicationSettingsFolderAlreadyAddedTitle" xml:space="preserve">
+        <value>Ordner bereits vorhanden</value>
+    </data>
+    <data name="ApplicationSettingsFolderAlreadyAddedText" xml:space="preserve">
+        <value>Dieser Ordner ist bereits in den Suchpfaden.</value>
+    </data>
+    <data name="ConnectToServerStatusBase" xml:space="preserve">
+        <value>Status: {0}</value>
     </data>
 </root>

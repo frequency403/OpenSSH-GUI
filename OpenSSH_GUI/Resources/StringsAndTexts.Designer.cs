@@ -555,18 +555,6 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string NotImplementedBoxTitle {
-            get {
-                return ResourceManager.GetString("NotImplementedBoxTitle", resourceCulture);
-            }
-        }
-        
-        public static string NotImplementedBoxText {
-            get {
-                return ResourceManager.GetString("NotImplementedBoxText", resourceCulture);
-            }
-        }
-        
         public static string AddKeyWindowFilenameError {
             get {
                 return ResourceManager.GetString("AddKeyWindowFilenameError", resourceCulture);
@@ -636,24 +624,6 @@ namespace OpenSSH_GUI.Resources {
         public static string MainWindowSettingsMenuLocalUserSshConfig {
             get {
                 return ResourceManager.GetString("MainWindowSettingsMenuLocalUserSshConfig", resourceCulture);
-            }
-        }
-        
-        public static string MainWindowSettingsMenuMachineSshdConfig {
-            get {
-                return ResourceManager.GetString("MainWindowSettingsMenuMachineSshdConfig", resourceCulture);
-            }
-        }
-        
-        public static string MainWindowSettingsMenuRemoteUserSshConfig {
-            get {
-                return ResourceManager.GetString("MainWindowSettingsMenuRemoteUserSshConfig", resourceCulture);
-            }
-        }
-        
-        public static string MainWindowSettingsMenuRemoteMachineSshdConfig {
-            get {
-                return ResourceManager.GetString("MainWindowSettingsMenuRemoteMachineSshdConfig", resourceCulture);
             }
         }
         
@@ -1104,6 +1074,30 @@ namespace OpenSSH_GUI.Resources {
         public static string MainWindowConnection {
             get {
                 return ResourceManager.GetString("MainWindowConnection", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsFolderNotAccessibleTitle {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsFolderNotAccessibleTitle", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsFolderNotAccessibleText {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsFolderNotAccessibleText", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsFolderAlreadyAddedTitle {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsFolderAlreadyAddedTitle", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsFolderAlreadyAddedText {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsFolderAlreadyAddedText", resourceCulture);
             }
         }
     }

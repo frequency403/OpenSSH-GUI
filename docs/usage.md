@@ -205,5 +205,5 @@ The file is created automatically on first run. You can also edit it by hand, an
 ## Known limitations
 
 - Private key files of security keys (`ed25519-sk`, `ecdsa-sk`) are not listed. The SSH agent window shows them when the agent holds them.
-- Editing `sshd_config` and the remote SSH config is not yet implemented (placeholder menu items exist).
+- Editing `sshd_config` and the remote SSH config is not possible.
 - Remote server operations require the connecting user to have read/write access to `~/.ssh/known_hosts` and `~/.ssh/authorized_keys` on the remote machine.

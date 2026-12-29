@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using OpenSSH_GUI.Dialogs.Models;
+using OpenSSH_GUI.Dialogs.Resources;
 
 namespace OpenSSH_GUI.Dialogs.Views;
 
@@ -260,7 +261,7 @@ public partial class SecureInputDialog : Window
     {
         if (_minLength > 0 && _segments.Count < _minLength)
         {
-            ShowError($"Password must be at least {_minLength} character(s).");
+            ShowError(string.Format(DialogTexts.PasswordTooShort, _minLength));
             return;
         }
 

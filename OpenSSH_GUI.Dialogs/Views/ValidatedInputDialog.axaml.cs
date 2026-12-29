@@ -28,45 +28,6 @@ public partial class ValidatedInputDialog : Window
     private bool _isInternalClose;
 
     /// <summary>
-    ///     Initialises a new <see cref="ValidatedInputDialog" />.
-    /// </summary>
-    /// <param name="title">The window title bar text.</param>
-    /// <param name="prompt">Descriptive label shown above the input field.</param>
-    /// <param name="validator">
-    ///     A function that receives the current input text and returns <c>null</c> when
-    ///     the value is valid, throws an <see cref="Exception" /> or returns an error message string otherwise.
-    /// </param>
-    /// <param name="initialValue">
-    ///     Optional pre-filled value for the input field. Defaults to <see cref="string.Empty" />.
-    /// </param>
-    /// <param name="watermark">
-    ///     Optional placeholder text shown when the input is empty.
-    /// </param>
-    public ValidatedInputDialog(
-        string title,
-        string prompt,
-        Func<string, string?> validator,
-        string initialValue = "",
-        string watermark = "Enter value…")
-    {
-        InitializeComponent();
-
-        _validator = validator ?? throw new ArgumentNullException(nameof(validator));
-
-        Title = title;
-        PART_Prompt.Text = prompt;
-        PART_Prompt.IsVisible = !string.IsNullOrWhiteSpace(prompt);
-        PART_Input.PlaceholderText = watermark;
-        PART_Input.Text = initialValue;
-
-        // Subscribe to live text changes for real-time validation.
-        PART_Input.TextChanged += OnInputTextChanged;
-
-        // Run initial validation so the OK button state is correct from the start.
-        Validate();
-    }
-
-    /// <summary>
     ///     Initialises a new <see cref="ValidatedInputDialog" /> with the provided <see cref="ValidatedInputParams" />.
     /// </summary>
     /// <param name="params">The parameters for the validated text-input prompt.</param>
