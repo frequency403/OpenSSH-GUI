@@ -1,13 +1,12 @@
-﻿using System.Reactive.Disposables;
-using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
-using System.Text;
+﻿using System.Text;
 using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.HostKeys;
 using OpenSSH_GUI.Core.Lib.KnownHosts;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 using Renci.SshNet;
 using Renci.SshNet.Common;
@@ -23,10 +22,10 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
 
     private const short RemoteSshFileMode = 600;
 
-    private readonly CompositeDisposable _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
 
-    [ObservableAsProperty(ReadOnly = true)]
-    private string _connectionString = string.Empty;
+    [ObservableAsProperty]
+    public partial string ConnectionString { get; }
 
     [Reactive(SetModifier = AccessModifier.Private)]
     private DateTime _connectionTime = DateTime.Now;
@@ -34,8 +33,8 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     [Reactive(SetModifier = AccessModifier.Private)]
     private bool _isConnected;
 
-    [ObservableAsProperty(ReadOnly = true)]
-    private string _lineSeparator = string.Empty;
+    [ObservableAsProperty]
+    public partial string LineSeparator { get; }
 
     [Reactive(SetModifier = AccessModifier.Private)]
     private PlatformID _serverOs = PlatformID.Other;
@@ -61,12 +60,12 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
 
         _connectionStringHelper = this.WhenAnyValue(obj => obj.IsConnected)
             .Select(c => c ? $"{ConnectionCredentials.Username}@{ConnectionCredentials.Hostname}" : string.Empty)
-            .ToProperty(this, obj => obj.ConnectionString)
+            .ToProperty(this, obj => obj.ConnectionString, string.Empty)
             .DisposeWith(_disposables);
 
         _lineSeparatorHelper = this.WhenAnyValue(obj => obj.ServerOs)
             .Select(e => e.GetLineSeparator())
-            .ToProperty(this, obj => obj.LineSeparator)
+            .ToProperty(this, obj => obj.LineSeparator, string.Empty)
             .DisposeWith(_disposables);
     }
 

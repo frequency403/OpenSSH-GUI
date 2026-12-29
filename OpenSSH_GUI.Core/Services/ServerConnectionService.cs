@@ -1,11 +1,10 @@
-using System.Reactive.Disposables;
-using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.HostKeys;
 using OpenSSH_GUI.Core.Lib.Misc;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 
 namespace OpenSSH_GUI.Core.Services;
@@ -15,7 +14,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     /// <summary>The limit for connecting. It does not include the time the user needs to confirm a host key.</summary>
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(15);
 
-    private readonly CompositeDisposable _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
 
     private readonly IHostKeyTrustPrompt _hostKeyTrustPrompt;
 
@@ -31,8 +30,8 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     ///     and is currently active. If the connection is not established or has
     ///     been terminated, it returns <c>false</c>.
     /// </remarks>
-    [ObservableAsProperty(ReadOnly = true)]
-    private bool _isConnected;
+    [ObservableAsProperty]
+    public partial bool IsConnected { get; }
 
     /// <summary>
     ///     Gets or sets the server connection instance associated with the service.
@@ -52,9 +51,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         _knownHostKeyStore = knownHostKeyStore;
         _hostKeyTrustPrompt = hostKeyTrustPrompt;
 
-        _isConnectedHelper = this.WhenAnyValue(vm => vm.ServerConnection)
-            .Select(e => e.WhenAnyValue(sc => sc.IsConnected))
-            .Switch()
+        _isConnectedHelper = this.WhenAnyValue(vm => vm.ServerConnection.IsConnected)
             .ToProperty(this, obj => obj.IsConnected)
             .DisposeWith(_disposables);
     }

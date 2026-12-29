@@ -1,6 +1,4 @@
-﻿using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
@@ -12,7 +10,9 @@ using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
 using ReactiveUI;
-using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Concurrency;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 using ReactiveUI.Validation.Abstractions;
 using ReactiveUI.Validation.Contexts;
@@ -34,16 +34,16 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
 
     [Reactive] private ApplicationConfiguration _applicationConfiguration = ApplicationConfiguration.Default;
 
-    [ObservableAsProperty(ReadOnly = true)]
-    private int[] _availableKeySizes = [];
+    [ObservableAsProperty]
+    public partial int[] AvailableKeySizes { get; }
 
-    [ObservableAsProperty(ReadOnly = true)]
-    private bool _canChangeKeySize;
+    [ObservableAsProperty]
+    public partial bool CanChangeKeySize { get; }
 
     [Reactive] private string _chosenPath = string.Empty;
 
-    [ObservableAsProperty(ReadOnly = true)]
-    private double _comboBoxFontSize;
+    [ObservableAsProperty]
+    public partial double ComboBoxFontSize { get; }
 
     [Reactive] private string _comment = SshKeyGenerateInfo.DefaultSshKeyComment;
 
@@ -67,13 +67,14 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
         _sshKeyManager = sshKeyManager;
         _applicationConfigurationMonitor = applicationConfigurationMonitor;
         _messageBoxProvider = messageBoxProvider;
-        _comboBoxFontSize = (application.Resources[App.SystemFontSize] as double? ?? ApplicationConfiguration.Default.FontSize) - 2;
+        var comboBoxFontSize = (application.Resources[App.SystemFontSize] as double? ?? ApplicationConfiguration.Default.FontSize) - 2;
         _applicationConfiguration = _applicationConfigurationMonitor.CurrentValue;
         _applicationConfigurationMonitor.OnChange(conf =>
         {
             ApplicationConfiguration = conf;
         })?.DisposeWith(Disposables);
 
+        // Posted, so the drop-down has its new items first. It clears the path when its selected item disappears.
         this.WhenAnyValue(vm => vm.ApplicationConfiguration)
             .ObserveOn(AvaloniaScheduler.Instance)
             .StartWith(ApplicationConfiguration)
@@ -84,14 +85,13 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
 
         _comboBoxFontSizeHelper = application.GetResourceObservable(App.SystemFontSize)
             .StartWith(application.Resources[App.SystemFontSize])
-            .WhereNotNull()
             .OfType<double>()
             .Select(e => e - 2)
-            .ToProperty(this, vm => vm.ComboBoxFontSize, _comboBoxFontSize)
+            .ToProperty(this, vm => vm.ComboBoxFontSize, comboBoxFontSize)
             .DisposeWith(Disposables);
 
         var selectedKeyTypeChanged = this.WhenAnyValue(vm => vm.SelectedKeyType)
-            .ObserveOn(AvaloniaScheduler.Instance);
+            .ObserveOnUiThread();
 
         _availableKeySizesHelper = selectedKeyTypeChanged
             .Select(e => e.SupportedKeySizes.OrderDescending().ToArray())
@@ -127,7 +127,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
             .DisposeWith(Disposables);
 
         this.WhenAnyValue(vm => vm.KeyName)
-            .ObserveOn(AvaloniaScheduler.Instance)
+            .ObserveOnUiThread()
             .Subscribe(name =>
             {
                 if (string.IsNullOrWhiteSpace(name) && DefaultKeyNames.TryGetValue(SelectedKeyType, out var value))

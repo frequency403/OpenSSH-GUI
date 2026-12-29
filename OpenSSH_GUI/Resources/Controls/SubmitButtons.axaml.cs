@@ -1,17 +1,16 @@
-﻿using System.Reactive;
-using System.Reactive.Disposables;
-using System.Reactive.Disposables.Fluent;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Material.Icons;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 
 namespace OpenSSH_GUI.Resources.Controls;
 
 public partial class SubmitButtons : UserControl
 {
-    public static readonly DirectProperty<SubmitButtons, ReactiveCommand<bool, Unit>> BooleanSubmitProperty =
-        AvaloniaProperty.RegisterDirect<SubmitButtons, ReactiveCommand<bool, Unit>>(
+    public static readonly DirectProperty<SubmitButtons, ReactiveCommand<bool, RxVoid>> BooleanSubmitProperty =
+        AvaloniaProperty.RegisterDirect<SubmitButtons, ReactiveCommand<bool, RxVoid>>(
             nameof(BooleanSubmit),
             c => c.BooleanSubmit,
             (c, v) => c.BooleanSubmit = v);
@@ -66,7 +65,7 @@ public partial class SubmitButtons : UserControl
             nameof(SubmitButtonContentEnabled),
             c => c.SubmitButtonContentEnabled, (c, v) => c.SubmitButtonContentEnabled = v);
 
-    private readonly CompositeDisposable _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
 
     public SubmitButtons()
     {
@@ -106,11 +105,11 @@ public partial class SubmitButtons : UserControl
     } = null;
 
 
-    public ReactiveCommand<bool, Unit> BooleanSubmit
+    public ReactiveCommand<bool, RxVoid> BooleanSubmit
     {
         get;
         set => SetAndRaise(BooleanSubmitProperty, ref field, value);
-    } = ReactiveCommand.Create<bool, Unit>(_ => new Unit());
+    } = ReactiveCommand.Create<bool, RxVoid>(_ => new RxVoid());
 
 
     public bool AbortButtonEnabled

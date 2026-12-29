@@ -1,8 +1,8 @@
-﻿using System.Reactive.Disposables;
-using System.Reactive.Disposables.Fluent;
-using Avalonia.Controls;
+﻿using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 
 namespace OpenSSH_GUI.Core.MVVM;
@@ -36,7 +36,7 @@ public abstract partial class ViewModelBase : ReactiveObject, IDisposable, IAsyn
 {
     public Func<TopLevel?> GetTopLevel { get; set; }
     
-    protected readonly CompositeDisposable Disposables;
+    protected readonly MultipleDisposable Disposables;
 
     /// <summary>
     ///     Represents an event handler used to signal close requests for the view model.
@@ -57,7 +57,7 @@ public abstract partial class ViewModelBase : ReactiveObject, IDisposable, IAsyn
     /// </summary>
     protected ViewModelBase()
     {
-        Disposables = new CompositeDisposable();
+        Disposables = new MultipleDisposable();
         BooleanSubmitCommand.Subscribe(_ =>
         {
             if (CloseOnBooleanSubmit)

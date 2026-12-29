@@ -1,6 +1,6 @@
-using System.Reactive.Linq;
 using Avalonia.Headless.XUnit;
 using OpenSSH_GUI.Core.MVVM;
+using ReactiveUI.Primitives;
 using Xunit;
 
 namespace OpenSSH_GUI.Tests.Core.MVVM;

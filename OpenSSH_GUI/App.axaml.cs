@@ -1,6 +1,3 @@
-using System.Reactive.Disposables;
-using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -21,6 +18,8 @@ using OpenSSH_GUI.Core.Resources;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using Renci.SshNet;
 using Serilog.Core;
 using SkiaSharp;
@@ -46,7 +45,7 @@ public class App(
     private const string Underline = "_";
     internal const string SystemFontSize = "SystemFontSize";
     private const string MaterialIconSize = "MaterialIconSize";
-    private static readonly CompositeDisposable Disposables = new();
+    private static readonly MultipleDisposable Disposables = new();
 
     private static readonly Dictionary<int, int> IconSizes = new()
     {

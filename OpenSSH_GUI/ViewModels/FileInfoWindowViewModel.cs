@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using DynamicData;
@@ -18,7 +16,8 @@ using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
 using OpenSSH_GUI.Resources;
 using ReactiveUI;
-using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 using SshNet.Keygen;
 
@@ -32,11 +31,11 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
     private readonly IMessageBoxProvider _messageBoxProvider;
     private readonly IServiceProvider _serviceProvider;
 
-    [ObservableAsProperty(ReadOnly = true)]
-    private string _associatedFilesHeader = string.Empty;
+    [ObservableAsProperty]
+    public partial string AssociatedFilesHeader { get; }
 
-    [ObservableAsProperty(ReadOnly = true)]
-    private SshKeyFormat _defaultKeyFormat;
+    [ObservableAsProperty]
+    public partial SshKeyFormat DefaultKeyFormat { get; }
 
     [Reactive(SetModifier = AccessModifier.Private)]
     private SshKeyFile _keyFile;
@@ -44,11 +43,11 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
     [ReactiveCollection]
     private ObservableCollection<SshKeyFormat> _keyFormats = [];
 
-    [ObservableAsProperty(ReadOnly = true)]
-    private string _password = string.Empty;
+    [ObservableAsProperty]
+    public partial string Password { get; }
 
-    [ObservableAsProperty(ReadOnly = true)]
-    private string _windowTitle = "Key info";
+    [ObservableAsProperty]
+    public partial string WindowTitle { get; }
 
     public FileInfoWindowViewModel(ILogger<FileInfoWindowViewModel> logger, IMessageBoxProvider messageBoxProvider,
         IServiceProvider serviceProvider, SshKeyManager keyManager)
@@ -60,36 +59,36 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
         _keyFile = _serviceProvider.GetRequiredService<SshKeyFile>();
 
         _passwordHelper = this.WhenAnyValue(vm => vm.KeyFile.Password.IsValid)
-            .ObserveOn(AvaloniaScheduler.Instance)
+            .ObserveOnUiThread()
             .Select(_ => KeyFile.Password.IsValid
                 ? KeyFile.Password.GetPasswordString()
                 : string.Empty
-            ).ToProperty(this, vm => vm.Password)
+            ).ToProperty(this, vm => vm.Password, string.Empty)
             .DisposeWith(Disposables);
 
         _windowTitleHelper =
-            this.WhenAnyValue(vm => vm.KeyFile.FileName, vm => vm.KeyFile.Format, vm => vm.KeyFile.Comment)
-                .ObserveOn(AvaloniaScheduler.Instance)
-                .Select(e => string.Join(" ", e.Item1, e.Item2, e.Item3))
-                .ToProperty(this, vm => vm.WindowTitle)
+            this.WhenAnyValue(vm => vm.KeyFile.FileName, vm => vm.KeyFile.Format, vm => vm.KeyFile.Comment,
+                    (fileName, format, comment) => string.Join(" ", fileName, format, comment))
+                .ObserveOnUiThread()
+                .ToProperty(this, vm => vm.WindowTitle, "Key info")
                 .DisposeWith(Disposables);
 
         _associatedFilesHeaderHelper = this.WhenAnyValue(vm => vm.KeyFile.KeyFiles)
-            .ObserveOn(AvaloniaScheduler.Instance)
+            .ObserveOnUiThread()
             .Select(e => string.Format(StringsAndTexts.FileInfoWindowFoundAssociatedFiles, e.Length))
-            .ToProperty(this, vm => vm.AssociatedFilesHeader)
+            .ToProperty(this, vm => vm.AssociatedFilesHeader, string.Empty)
             .DisposeWith(Disposables);
 
         _defaultKeyFormatHelper = this.WhenAnyValue(vm => vm.KeyFile.KeyFileInfo)
-            .ObserveOn(AvaloniaScheduler.Instance)
-            .WhereNotNull()
+            .ObserveOnUiThread()
+            .OfType<SshKeyFileInformation>()
             .Select(e => e.DefaultConversionFormat)
             .ToProperty(this, vm => vm.DefaultKeyFormat)
             .DisposeWith(Disposables);
 
         this.WhenAnyValue(vm => vm.KeyFile.KeyFileInfo)
-            .ObserveOn(AvaloniaScheduler.Instance)
-            .WhereNotNull()
+            .ObserveOnUiThread()
+            .OfType<SshKeyFileInformation>()
             .Subscribe(OnNext)
             .DisposeWith(Disposables);
     }

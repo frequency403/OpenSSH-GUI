@@ -6,6 +6,8 @@ using Avalonia.Markup.Xaml;
 using OpenSSH_GUI.Tests;
 using ReactiveUI.Avalonia;
 
+// AvaloniaScheduler.Instance keeps the first dispatcher, so all tests must share one, as in the application.
+[assembly: AvaloniaTestIsolation(AvaloniaTestIsolationLevel.PerAssembly)]
 [assembly: AvaloniaTestApplication(typeof(TestAppBuilder))]
 namespace OpenSSH_GUI.Tests;
 

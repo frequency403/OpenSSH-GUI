@@ -1,10 +1,9 @@
-﻿using System.Reactive.Disposables;
-using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
+using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using ReactiveUI;
-using ReactiveUI.Avalonia;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 using Renci.SshNet;
 using Renci.SshNet.Common;
@@ -21,7 +20,7 @@ namespace OpenSSH_GUI.Core.Lib.Keys;
 /// </summary>
 public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDisposable
 {
-    private readonly CompositeDisposable _disposables = new();
+    private readonly MultipleDisposable _disposables = new();
 
     /// <summary>
     ///     A logger instance used for logging events and diagnostic information
@@ -32,8 +31,8 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
     /// <summary>
     ///     Gets the absolute file path of the SSH key file, projected from <see cref="KeyFileInfo" />.
     /// </summary>
-    [ObservableAsProperty(ReadOnly = true)]
-    private string? _absoluteFilePath;
+    [ObservableAsProperty]
+    public partial string? AbsoluteFilePath { get; }
 
     /// <summary>
     ///     The basic key file information extracted by <c>ssh-keygen</c> or the file itself in case of a PuTTy key.
@@ -44,53 +43,53 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
     ///     Holds the comment embedded in the SSH key, derived from either the loaded
     ///     <see cref="PrivateKeyFile" /> or the <see cref="BasicSshKeyFileInformation" />.
     /// </summary>
-    [ObservableAsProperty(ReadOnly = true)]
-    private string _comment = SshKeyGenerateInfo.DefaultSshKeyComment;
+    [ObservableAsProperty]
+    public partial string Comment { get; }
 
-    [ObservableAsProperty(ReadOnly = true)]
-    private bool _fileChangesAllowed;
+    [ObservableAsProperty]
+    public partial bool FileChangesAllowed { get; }
 
     /// <summary>
     ///     Gets the file name (without directory) of the SSH key file, projected from <see cref="KeyFileInfo" />.
     /// </summary>
-    [ObservableAsProperty(ReadOnly = true)]
-    private string? _fileName;
+    [ObservableAsProperty]
+    public partial string? FileName { get; }
 
     /// <summary>
     ///     Holds the raw fingerprint hash of the SSH key, derived from either the loaded
     ///     <see cref="PrivateKeyFile" /> or the <see cref="BasicSshKeyFileInformation" />.
     /// </summary>
-    [ObservableAsProperty(ReadOnly = true)]
-    private string _fingerprint = string.Empty;
+    [ObservableAsProperty]
+    public partial string Fingerprint { get; }
 
     /// <summary>
     ///     Gets the current on-disk format of the SSH key file (e.g. OpenSSH or PuTTY),
     ///     projected from <see cref="KeyFileInfo" />.
     /// </summary>
-    [ObservableAsProperty(ReadOnly = true)]
-    private SshKeyFormat? _format;
+    [ObservableAsProperty]
+    public partial SshKeyFormat? Format { get; }
 
     /// <summary>
     ///     Indicates the hash algorithm (e.g. SHA256, MD5) used for the key's fingerprint,
     ///     resolved from the host key algorithms of the loaded <see cref="PrivateKeyFile" />
     ///     or from <see cref="BasicSshKeyFileInformation" />.
     /// </summary>
-    [ObservableAsProperty(ReadOnly = true)]
-    private SshKeyHashAlgorithmName _hashAlgorithmName = SshKeyHashAlgorithmName.SHA256;
+    [ObservableAsProperty]
+    public partial SshKeyHashAlgorithmName HashAlgorithmName { get; }
 
     /// <summary>
     ///     Evaluates to <see langword="true" /> when both a valid <see cref="PrivateKeyFile" />
     ///     is loaded and the associated <see cref="KeyFileInfo" /> exists on disk.
     /// </summary>
-    [ObservableAsProperty(ReadOnly = true)]
-    private bool _isInitialized;
+    [ObservableAsProperty]
+    public partial bool IsInitialized { get; }
 
     /// <summary>
     ///     Evaluates to <see langword="true" /> when the current key file format is not
     ///     <see cref="SshKeyFormat.OpenSSH" />, indicating a PuTTY-compatible key format.
     /// </summary>
-    [ObservableAsProperty(ReadOnly = true)]
-    private bool _isPuttyKey;
+    [ObservableAsProperty]
+    public partial bool IsPuttyKey { get; }
 
     /// <summary>
     ///     Holds metadata information about the associated SSH key file, such as file path, name,
@@ -104,21 +103,21 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
     ///     for the current SSH key, projected from <see cref="KeyFileInfo" />.
     ///     Returns an empty array when no files are associated.
     /// </summary>
-    [ObservableAsProperty(ReadOnly = true)]
-    private FileInfo[] _keyFiles = [];
+    [ObservableAsProperty]
+    public partial FileInfo[] KeyFiles { get; }
 
     /// <summary>
     ///     Represents the cryptographic algorithm of the key (e.g. RSA, ECDSA, ED25519),
     ///     resolved from the loaded <see cref="PrivateKeyFile" /> or <see cref="BasicSshKeyFileInformation" />.
     /// </summary>
-    [ObservableAsProperty(ReadOnly = true)]
-    private SshKeyType _keyType = SshKeyType.RSA;
+    [ObservableAsProperty]
+    public partial SshKeyType KeyType { get; }
 
     /// <summary>
     ///     Indicates whether the associated SSH key file requires a password to access.
     /// </summary>
-    [ObservableAsProperty(ReadOnly = true)]
-    private bool _needsPassword;
+    [ObservableAsProperty]
+    public partial bool NeedsPassword { get; }
 
     /// <summary>
     ///     Represents a password container for an SSH key file, encapsulating related
@@ -146,58 +145,59 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
         _logger = logger;
 
         var privateKeyFileAndBasicFileInfoObservable = this
-            .WhenAnyValue(x => x.PrivateKeyFile, x => x.BasicSshKeyFileInformation)
-            .ObserveOn(AvaloniaScheduler.Instance);
+            .WhenAnyValue(x => x.PrivateKeyFile, x => x.BasicSshKeyFileInformation, (key, information) => (Key: key, Information: information))
+            .ObserveOnUiThread();
 
-        var privateKeyFileAndFileInfoObservable = this.WhenAnyValue(vm => vm.PrivateKeyFile, vm => vm.KeyFileInfo)
-            .ObserveOn(AvaloniaScheduler.Instance);
+        var privateKeyFileAndFileInfoObservable = this
+            .WhenAnyValue(x => x.PrivateKeyFile, x => x.KeyFileInfo, (key, information) => (Key: key, Information: information))
+            .ObserveOnUiThread();
 
-        _needsPasswordHelper = privateKeyFileAndBasicFileInfoObservable.Select(tuple => tuple.Item1 == null)
+        _needsPasswordHelper = privateKeyFileAndBasicFileInfoObservable.Select(tuple => tuple.Key == null)
             .ToProperty(this, x => x.NeedsPassword).DisposeWith(_disposables);
 
         _fingerprintHelper = privateKeyFileAndBasicFileInfoObservable.Select(tuple => GetFingerprint(tuple))
-            .ToProperty(this, x => x.Fingerprint).DisposeWith(_disposables);
+            .ToProperty(this, x => x.Fingerprint, string.Empty).DisposeWith(_disposables);
 
         _commentHelper = privateKeyFileAndBasicFileInfoObservable
-            .Select(tuple => tuple.Item1?.Key.Comment ?? tuple.Item2.Comment)
-            .ToProperty(this, x => x.Comment).DisposeWith(_disposables);
+            .Select(tuple => tuple.Key?.Key.Comment ?? tuple.Information.Comment)
+            .ToProperty(this, x => x.Comment, SshKeyGenerateInfo.DefaultSshKeyComment).DisposeWith(_disposables);
 
         _keyTypeHelper = privateKeyFileAndBasicFileInfoObservable.Select(tuple =>
-            tuple.Item1?.Key switch
+            tuple.Key?.Key switch
             {
                 EcdsaKey => SshKeyType.ECDSA,
                 ED25519Key => SshKeyType.ED25519,
                 RsaKey => SshKeyType.RSA,
-                _ => tuple.Item2.KeyType
-            }).ToProperty(this, x => x.KeyType).DisposeWith(_disposables);
+                _ => tuple.Information.KeyType
+            }).ToProperty(this, x => x.KeyType, SshKeyType.RSA).DisposeWith(_disposables);
 
         _hashAlgorithmNameHelper = privateKeyFileAndBasicFileInfoObservable.Select(tuple =>
             Enum.TryParse<SshKeyHashAlgorithmName>(
-                tuple.Item1?.HostKeyAlgorithms.FirstOrDefault()?.Name ?? string.Empty,
+                tuple.Key?.HostKeyAlgorithms.FirstOrDefault()?.Name ?? string.Empty,
                 out var enumValue)
                 ? enumValue
-                : tuple.Item2.HashAlgorithmName
-        ).ToProperty(this, x => x.HashAlgorithmName).DisposeWith(_disposables);
+                : tuple.Information.HashAlgorithmName
+        ).ToProperty(this, x => x.HashAlgorithmName, SshKeyHashAlgorithmName.SHA256).DisposeWith(_disposables);
 
-        _absoluteFilePathHelper = privateKeyFileAndFileInfoObservable.Select(tuple => tuple.Item2?.FullFileName)
+        _absoluteFilePathHelper = privateKeyFileAndFileInfoObservable.Select(tuple => tuple.Information?.FullFileName)
             .ToProperty(this, obj => obj.AbsoluteFilePath);
 
         _isInitializedHelper = privateKeyFileAndFileInfoObservable
-            .Select(tuple => tuple.Item1 is not null && tuple.Item2 is { Exists: true })
+            .Select(tuple => tuple.Key is not null && tuple.Information is { Exists: true })
             .ToProperty(this, x => x.IsInitialized).DisposeWith(_disposables);
 
         _isPuttyKeyHelper = privateKeyFileAndFileInfoObservable
-            .Select(tuple => tuple.Item2?.CurrentFormat is not SshKeyFormat.OpenSSH)
+            .Select(tuple => tuple.Information?.CurrentFormat is not SshKeyFormat.OpenSSH)
             .ToProperty(this, x => x.IsPuttyKey).DisposeWith(_disposables);
 
         _keyFilesHelper = privateKeyFileAndFileInfoObservable
-            .Select(tuple => tuple.Item2?.Files.Where(file => file.Exists).ToArray() ?? [])
-            .ToProperty(this, x => x.KeyFiles).DisposeWith(_disposables);
+            .Select(tuple => tuple.Information?.Files.Where(file => file.Exists).ToArray() ?? [])
+            .ToProperty(this, x => x.KeyFiles, []).DisposeWith(_disposables);
 
-        _fileNameHelper = privateKeyFileAndFileInfoObservable.Select(tuple => tuple.Item2?.FileName)
+        _fileNameHelper = privateKeyFileAndFileInfoObservable.Select(tuple => tuple.Information?.FileName)
             .ToProperty(this, x => x.FileName).DisposeWith(_disposables);
 
-        _formatHelper = privateKeyFileAndFileInfoObservable.Select(tuple => tuple.Item2?.CurrentFormat)
+        _formatHelper = privateKeyFileAndFileInfoObservable.Select(tuple => tuple.Information?.CurrentFormat)
             .ToProperty(this, x => x.Format).DisposeWith(_disposables);
 
         _fileChangesAllowedHelper = this.WhenAnyValue(
@@ -207,11 +207,11 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
                 (needsPassword, password, keyFileInfo) =>
                     keyFileInfo is { KeyFileSource.ProvidedByConfig: false } &&
                     (!needsPassword || password.IsValid))
-            .ObserveOn(AvaloniaScheduler.Instance)
+            .ObserveOnUiThread()
             .ToProperty(this, x => x.FileChangesAllowed).DisposeWith(_disposables);
 
         this.WhenAnyValue(vm => vm.KeyFileInfo)
-            .ObserveOn(AvaloniaScheduler.Instance)
+            .ObserveOnUiThread()
             .Subscribe(keyFileInfo =>
             {
                 try

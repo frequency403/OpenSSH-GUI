@@ -7,7 +7,7 @@ using OpenSSH_GUI.ViewModels;
 
 namespace OpenSSH_GUI.Views;
 
-[UsedImplicitly]
+[UsedImplicitly, ExcludeFromViewRegistration]
 public partial class MainWindow : WindowBase<MainWindowViewModel>, IDialogHost
 {
     private readonly ILogger<MainWindow> _logger;
