@@ -3,7 +3,7 @@ title: Use ssh-copy-id on Windows
 description: Windows has no ssh-copy-id. Three ways to add your public SSH key to a server from Windows, with a GUI, with PowerShell or with Git Bash.
 permalink: /ssh-copy-id-windows/
 guide: true
-order: 3
+order: 4
 summary: Add your public key to a server without ssh-copy-id.
 ---
 

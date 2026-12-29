@@ -40,12 +40,14 @@ More screenshots and all options are in the [user guide](docs/usage.md).
 ## Guides
 
 - [Convert a PuTTY `.ppk` key to OpenSSH](https://frequency403.github.io/OpenSSH-GUI/convert-ppk-to-openssh/)
+- [Create an SSH key on Windows](https://frequency403.github.io/OpenSSH-GUI/create-ssh-key-windows/)
 - [Create and edit the SSH config file on Windows](https://frequency403.github.io/OpenSSH-GUI/ssh-config-windows/)
 - [Use `ssh-copy-id` on Windows](https://frequency403.github.io/OpenSSH-GUI/ssh-copy-id-windows/)
 - [Use several SSH keys for GitHub or GitLab](https://frequency403.github.io/OpenSSH-GUI/multiple-ssh-keys-github/)
 - [Remove a host from `known_hosts`](https://frequency403.github.io/OpenSSH-GUI/remove-host-from-known-hosts/)
 - [Change or remove the passphrase of an SSH key](https://frequency403.github.io/OpenSSH-GUI/change-ssh-key-passphrase/)
 - [Fix "UNPROTECTED PRIVATE KEY FILE"](https://frequency403.github.io/OpenSSH-GUI/unprotected-private-key-file/)
+- [Fix "Could not open a connection to your authentication agent"](https://frequency403.github.io/OpenSSH-GUI/ssh-agent-connection-error/)
 
 ## Contributing
 

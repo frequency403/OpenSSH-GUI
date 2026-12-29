@@ -3,7 +3,7 @@ title: Use several SSH keys for GitHub or GitLab
 description: Use separate SSH keys for a private and a work account on GitHub or GitLab. Set up host aliases in the SSH config and fix "Permission denied (publickey)".
 permalink: /multiple-ssh-keys-github/
 guide: true
-order: 4
+order: 5
 summary: Separate keys for a private and a work account on one computer.
 ---
 
