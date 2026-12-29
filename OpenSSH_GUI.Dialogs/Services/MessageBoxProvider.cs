@@ -44,7 +44,7 @@ public class MessageBoxProvider(Window owner) : IMessageBoxProvider
                 {
                     not null when !string.IsNullOrWhiteSpace(customMessage) => string.Join(" ", customMessage, e.Message),
                     null when !string.IsNullOrWhiteSpace(customMessage) => customMessage,
-                    not null => e.ToString(),
+                    not null => e.Message,
                     _ => string.Empty
                 },
                 Buttons = MessageBoxButtons.Ok,
@@ -56,11 +56,12 @@ public class MessageBoxProvider(Window owner) : IMessageBoxProvider
         MaterialIconKind icon = MaterialIconKind.ErrorOutline, int retries = 3, bool showTryCountInTitle = true)
     {
         var tryCount = 1;
+        var titleBase = title;
 
         while (tryCount <= retries)
         {
             if (showTryCountInTitle)
-                title = string.Join(" ", title, string.Join("/", tryCount, retries));
+                title = string.Join(" ", titleBase, string.Join("/", tryCount, retries));
             if (await tryActionAsync() is null or true)
                 return true;
             if (await ShowMessageBoxAsync(title, message, MessageBoxButtons.OkCancel, icon) is MessageBoxResult.Cancel)

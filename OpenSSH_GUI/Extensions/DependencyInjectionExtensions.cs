@@ -5,6 +5,7 @@ using Avalonia.Platform.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OpenSSH_GUI.Core;
+using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
@@ -18,7 +19,6 @@ using OpenSSH_GUI.Dialogs.Services;
 using OpenSSH_GUI.Services;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
-using Serilog.Core;
 
 namespace OpenSSH_GUI.Extensions;
 
@@ -33,8 +33,15 @@ public static class DependencyInjectionExtensions
                 services.AddSingleton<App>();
                 services.AddSingleton<Application>(sp => sp.GetRequiredService<App>());
                 services.AddSingleton<AppIconStore>();
-                services.AddSingleton<LoggingLevelSwitch>();
                 services.AddSingleton<ExceptionHandler>();
+                services.PostConfigure<ApplicationConfiguration>(configuration =>
+                {
+                    // The file can be edited by hand while the application is running.
+                    configuration.LookupPaths ??= ApplicationConfiguration.Default.LookupPaths;
+                    configuration.LoggerConfiguration ??= ApplicationConfiguration.Default.LoggerConfiguration;
+                    if (configuration.FontSize is < ApplicationConfiguration.MinimumFontSize or > ApplicationConfiguration.MaximumFontSize)
+                        configuration.FontSize = ApplicationConfiguration.Default.FontSize;
+                });
                 services.AddSingleton<IKnownHostKeyStore, KnownHostKeyStore>();
                 services.AddSingleton<IHostKeyTrustPrompt, HostKeyTrustPrompt>();
                 services.AddSingleton<ServerConnectionService>();

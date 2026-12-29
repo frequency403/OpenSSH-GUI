@@ -500,4 +500,10 @@ eval "$(ssh-agent)"</value>
     <data name="FileInfoWindowFilenameInvalid" xml:space="preserve">
         <value>The filename contains characters that are not allowed.</value>
     </data>
+    <data name="ApplicationSettingsLookupPathsHint" xml:space="preserve">
+        <value>OpenSSH GUI searches these folders for private keys. Subfolders are not searched.</value>
+    </data>
+    <data name="ApplicationSettingsCacheOptions" xml:space="preserve">
+        <value>Cache options</value>
+    </data>
 </root>

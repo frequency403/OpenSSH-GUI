@@ -355,4 +355,22 @@ Host key-host
         // Act & Assert
         Assert.Throws<SshConfigParseException>(() => SshConfigParser.Parse(content));
     }
+
+    [AvaloniaTheory]
+    [InlineData("!host example.com", SshMatchCriterionKind.Host, "example.com", true, "!host example.com")]
+    [InlineData("host=example.com", SshMatchCriterionKind.Host, "example.com", false, "host example.com")]
+    [InlineData("sessiontype shell", SshMatchCriterionKind.SessionType, "shell", false, "sessiontype shell")]
+    [InlineData("command \"scp *\"", SshMatchCriterionKind.Command, "scp *", false, "command \"scp *\"")]
+    [InlineData("version OpenSSH_10*", SshMatchCriterionKind.Version, "OpenSSH_10*", false, "version OpenSSH_10*")]
+    [InlineData("invalid-user", SshMatchCriterionKind.InvalidUser, null, false, "invalid-user")]
+    public void Parse_MatchCriterion_FollowsOpenSsh(string text, SshMatchCriterionKind kind, string? pattern, bool negated, string written)
+    {
+        var block = SshConfigParser.Parse($"Match {text}\n  User x\n").Blocks.ShouldHaveSingleItem().ShouldBeOfType<SshMatchBlock>();
+
+        var criterion = block.Criteria.ShouldHaveSingleItem();
+        criterion.Kind.ShouldBe(kind);
+        criterion.Pattern.ShouldBe(pattern);
+        criterion.IsNegated.ShouldBe(negated);
+        criterion.ToString().ShouldBe(written);
+    }
 }

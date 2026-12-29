@@ -39,7 +39,7 @@
                 </controls:HeaderedItem>
             </UniformGrid>
             <controls:HeaderedItem
-                Header="Cache Options">
+                Header="{x:Static resources:StringsAndTexts.ApplicationSettingsCacheOptions}">
                 <controls:HeaderedItem.SideHeader>
                     <Button Grid.Column="1" HorizontalAlignment="Right"
                             Background="{DynamicResource NavigationActiveBrush}"
@@ -110,7 +110,7 @@
                             Content="{avalonia:MaterialIconExt Kind=AddCircleOutline}" />
                         <controls:TooltippedIcon Icon="InfoCircleOutline"
                                                  ToolTipPlacement="Center"
-                                                 ToolTipContent="Hi, this is a Toolip!" />
+                                                 ToolTipContent="{x:Static resources:StringsAndTexts.ApplicationSettingsLookupPathsHint}" />
                     </StackPanel>
 
                 </controls:HeaderedItem.SideHeader>

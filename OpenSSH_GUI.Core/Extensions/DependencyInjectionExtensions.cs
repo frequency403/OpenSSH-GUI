@@ -182,7 +182,15 @@ public static class DependencyInjectionExtensions
                 serviceCollection.AddSingleton<IMutableConfiguration<T>, MutableConfiguration<T>>();
             }).ConfigureAppConfiguration(configurationBuilder =>
             {
-                configurationBuilder.AddJsonFile(filePath, optionalFile, true);
+                configurationBuilder.AddJsonFile(source =>
+                {
+                    source.Path = filePath;
+                    source.Optional = optionalFile;
+                    source.ReloadOnChange = true;
+                    source.ResolveFileProvider();
+                    // Without this, a typo made while the application is running would end it.
+                    source.OnLoadException = context => context.Ignore = true;
+                });
             });
     }
 

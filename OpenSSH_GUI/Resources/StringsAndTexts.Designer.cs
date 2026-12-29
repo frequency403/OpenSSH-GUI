@@ -183,6 +183,18 @@ namespace OpenSSH_GUI.Resources {
             }
         }
 
+        public static string ApplicationSettingsLookupPathsHint {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsLookupPathsHint", resourceCulture);
+            }
+        }
+
+        public static string ApplicationSettingsCacheOptions {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsCacheOptions", resourceCulture);
+            }
+        }
+
         public static string FileInfoWindowFilenameInvalid {
             get {
                 return ResourceManager.GetString("FileInfoWindowFilenameInvalid", resourceCulture);

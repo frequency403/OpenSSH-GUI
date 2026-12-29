@@ -487,4 +487,10 @@ eval "$(ssh-agent)"</value>
     <data name="FileInfoWindowFilenameInvalid" xml:space="preserve">
         <value>Der Dateiname enthält unzulässige Zeichen.</value>
     </data>
+    <data name="ApplicationSettingsLookupPathsHint" xml:space="preserve">
+        <value>OpenSSH GUI durchsucht diese Ordner nach privaten Keys. Unterordner werden nicht durchsucht.</value>
+    </data>
+    <data name="ApplicationSettingsCacheOptions" xml:space="preserve">
+        <value>Cache-Optionen</value>
+    </data>
 </root>
