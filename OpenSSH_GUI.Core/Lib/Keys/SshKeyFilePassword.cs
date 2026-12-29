@@ -20,7 +20,7 @@ namespace OpenSSH_GUI.Core.Lib.Keys;
 /// </summary>
 public sealed partial record SshKeyFilePassword : ReactiveRecord, IDisposable
 {
-    private readonly ReactiveBufferWriter<byte> _bufferWriter = new(ushort.MaxValue);
+    private readonly ReactiveBufferWriter<byte> _bufferWriter = new();
     private readonly MultipleDisposable _disposables = new();
     private Encoding _encoding = Encoding.UTF8;
 
@@ -60,6 +60,9 @@ public sealed partial record SshKeyFilePassword : ReactiveRecord, IDisposable
     /// </summary>
     public ReadOnlySpan<byte> WrittenSpan => _bufferWriter.WrittenSpan;
 
+    /// <summary>The stored passphrase bytes for asynchronous code. <see cref="Set" /> and <see cref="Clear" /> overwrite them.</summary>
+    public ReadOnlyMemory<byte> WrittenMemory => _bufferWriter.WrittenMemory;
+
     // ── IDisposable ──────────────────────────────────────────────────────
 
     /// <summary>
@@ -91,7 +94,9 @@ public sealed partial record SshKeyFilePassword : ReactiveRecord, IDisposable
     {
         _bufferWriter.Clear();
         _encoding = encoding ?? _encoding;
-        _bufferWriter.Write(password);
+        // One block for the whole passphrase. A buffer that grows while writing would leave an uncleared copy behind.
+        password.CopyTo(_bufferWriter.GetSpan(password.Length));
+        _bufferWriter.Advance(password.Length);
     }
 
     /// <summary>

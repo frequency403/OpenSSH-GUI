@@ -264,11 +264,15 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
         return ValueTask.CompletedTask;
     }
 
-    /// <summary>
-    ///     Releases the unmanaged resources used by the <see cref="SshKeyFile" /> instance
-    ///     and optionally releases the managed resources.
-    /// </summary>
-    public void Dispose() { _disposables.Dispose(); }
+    /// <summary>Clears the passphrase, releases the decrypted key and ends all subscriptions.</summary>
+    public void Dispose()
+    {
+        if (_disposables.IsDisposed) return;
+        _disposables.Dispose();
+        Password.Dispose();
+        PrivateKeyFile?.Dispose();
+        PrivateKeyFile = null;
+    }
 
     /// <summary>
     ///     Implicit conversion to the underlying <see cref="Renci.SshNet.PrivateKeyFile" />.

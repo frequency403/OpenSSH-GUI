@@ -162,6 +162,7 @@ Changes here need tests and careful review.
    - Passphrases stay **in-process**. Never shell out to `ssh-keygen -P/-N` or put a secret on a command line. `SshKeyManager.ChangePasswordOfKeyAsync` re-encrypts from the decrypted `PrivateKeyFile`.
    - Keep passphrase bytes in `SshKeyFilePassword` (a `ReactiveBufferWriter<byte>`).
    - Library boundaries (`PrivateKeyFile`, `SshKeyEncryptionAes256`, `PasswordAuthenticationMethod`) require strings. Convert from bytes only at the call site, as late as possible; never store the string in a field or log it. Known gap: `PasswordConnectionCredentials` stores the SSH login password as a `string`.
+   - `SshKeyFile.Dispose` clears the passphrase and releases the decrypted key. Dispose every key that leaves the list.
    - `SecureInputDialog` must take every change of its text box itself (typing, pasting, deleting, selections). A path it misses means a wrong or empty passphrase.
    - Clear temporary buffers: `ArrayPool.Return(buf, clearArray: true)`, and `.Clear()` on `stackalloc` spans. Known gap: `KeyFileWriterService.WriteToFile` does not clear its `stackalloc byte[256]` buffer (only the rented buffer is cleared); fix with `buffer[..writtenBytes].Clear()` in `finally` when touching it.
    - Dispose `SecureInputResult` (`using var`); its `Dispose` zeroes the memory.

@@ -435,7 +435,9 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         try
         {
             Processing = true;
+            var oldKeys = _sshKeysInternal.ToArray();
             _sshKeysInternal.Clear();
+            foreach (var oldKey in oldKeys) oldKey.Dispose();
             await foreach (var sshKey in _directoryCrawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(token))
                 AddKey(sshKey);
         }
