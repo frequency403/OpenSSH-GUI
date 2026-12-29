@@ -25,6 +25,15 @@
       <p>Free and open source for Windows, Linux and macOS. It works locally, without an account or telemetry.</p>
       <p><a class="button" href="{{ '/#install' | relative_url }}">Install OpenSSH GUI</a></p>
     </aside>
+    <nav class="more" aria-labelledby="more-guides">
+      <h2 id="more-guides">More guides</h2>
+      <ul>
+        {% assign guides = site.pages | where: "guide", true | sort: "order" %}
+        {% for guide in guides %}{% unless guide.url == page.url %}
+        <li><a href="{{ guide.url | relative_url }}">{{ guide.title }}</a></li>
+        {% endunless %}{% endfor %}
+      </ul>
+    </nav>
   </main>
   {% else %}
   <main>{{ content }}</main>

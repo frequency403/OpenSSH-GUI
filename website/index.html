@@ -39,9 +39,10 @@ title: SSH key manager with a GUI for Windows, Linux and macOS
 <section class="guides" id="guides">
   <h2>Guides</h2>
   <ul>
-    <li><a href="{{ '/convert-ppk-to-openssh/' | relative_url }}">Convert a PuTTY .ppk key to OpenSSH</a><p>With a GUI on Windows, Linux and macOS, or with puttygen.</p></li>
-    <li><a href="{{ '/ssh-config-windows/' | relative_url }}">Create and edit the SSH config file on Windows</a><p>Where the file is, what goes into it and why it is ignored.</p></li>
-    <li><a href="{{ '/remove-host-from-known-hosts/' | relative_url }}">Remove a host from known_hosts</a><p>What to do when the host identification has changed.</p></li>
+    {% assign guides = site.pages | where: "guide", true | sort: "order" %}
+    {% for guide in guides %}
+    <li><a href="{{ guide.url | relative_url }}">{{ guide.title }}</a><p>{{ guide.summary }}</p></li>
+    {% endfor %}
   </ul>
 </section>
 
@@ -52,7 +53,23 @@ title: SSH key manager with a GUI for Windows, Linux and macOS
   <p>Or run the setup file from the <a href="{{ site.repo }}/releases/latest">latest release</a>. It is not code-signed yet, so Windows SmartScreen may show a warning.</p>
   <h3>Linux</h3>
   <pre><code>yay -S openssh-gui-bin</code></pre>
-  <p>This command is for Arch Linux. On other distributions, download the AppImage from the <a href="{{ site.repo }}/releases/latest">latest release</a>.</p>
+  <p>This command is for Arch Linux. On other distributions, <a href="{{ site.repo }}/releases/latest/download/OpenSSH-GUI-x86_64.AppImage">download the AppImage</a>, make it executable and start it.</p>
   <h3>macOS</h3>
-  <p>Download <code>OpenSSH-GUI-osx-arm64.app.zip</code> for Apple Silicon or <code>OpenSSH-GUI-osx-x64.app.zip</code> for Intel from the <a href="{{ site.repo }}/releases/latest">latest release</a>. The app is not notarized, so macOS blocks it until you follow the <a href="{{ site.repo }}/blob/main/docs/usage.md#macos">installation notes</a>.</p>
+  <p>Download the app for <a href="{{ site.repo }}/releases/latest/download/OpenSSH-GUI-osx-arm64.app.zip">Apple Silicon</a> or <a href="{{ site.repo }}/releases/latest/download/OpenSSH-GUI-osx-x64.app.zip">Intel</a>. The app is not notarized, so macOS blocks it until you follow the <a href="{{ site.repo }}/blob/main/docs/usage.md#macos">installation notes</a>.</p>
 </section>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": {{ site.title | jsonify }},
+  "description": {{ site.description | jsonify }},
+  "applicationCategory": "SecurityApplication",
+  "operatingSystem": "Windows, Linux, macOS",
+  "url": {{ "/" | absolute_url | jsonify }},
+  "downloadUrl": "{{ site.repo }}/releases/latest",
+  "screenshot": {{ "/assets/main-window.png" | absolute_url | jsonify }},
+  "license": "https://spdx.org/licenses/MIT.html",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
