@@ -84,7 +84,6 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     /// <param name="token">A cancellation token to observe while waiting for the operation to complete.</param>
     /// <exception cref="ArgumentNullException">Thrown if the private key file of <paramref name="key" /> is <c>null</c>.</exception>
     /// <exception cref="ArgumentException">Thrown if the resolved key file path is null or whitespace.</exception>
-    /// <exception cref="TimeoutException">Thrown if the internal semaphore could not be acquired within 5 seconds.</exception>
     /// <exception cref="Exception">
     ///     Thrown if writing or reloading the re-encrypted key file fails.
     ///     On failure, all modified files are restored from backup.
@@ -93,26 +92,17 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         ReadOnlyMemory<byte> newPassword,
         Encoding? encoding = null, CancellationToken token = default)
     {
-        _backupService.BeginOperationLog();
+        if (await TryBeginOperationAsync(token) is { } notStarted) return notStarted;
         encoding ??= Encoding.UTF8;
-        var semaphoreAcquired = false;
         var errorsOccured = false;
         BackedUpFile[] backupFiles = [];
         var keyFilePath = string.Empty;
         try
         {
-            Processing = true;
             keyFilePath = key.AbsoluteFilePath;
             var privateKeyFile = key.PrivateKeyFile;
             ArgumentNullException.ThrowIfNull(privateKeyFile);
             ArgumentException.ThrowIfNullOrWhiteSpace(keyFilePath);
-            if (!await _semaphoreSlim.WaitAsync(TimeSpan.FromSeconds(5), token))
-            {
-                Log(LogLevel.Error, "Failed to acquire semaphore within 5 seconds");
-                throw new TimeoutException("Failed to acquire semaphore within 5 seconds");
-            }
-
-            semaphoreAcquired = true;
             backupFiles = _backupService.BackupFiles(key.KeyFiles).ToArray();
 
             // Re-encrypt in-process: the decrypted key is already loaded, so no passphrase has to be
@@ -129,7 +119,6 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
 
             key.Load(SshKeyFileSource.FromDisk(keyFilePath), newPassword.Span);
             Log(LogLevel.Debug, "Successfully changed password of key {key}", keyFilePath);
-            _backupService.DeleteBackupFiles(backupFiles);
             return KeyManagerOperationResult.Success();
         }
         catch (Exception e)
@@ -141,10 +130,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         }
         finally
         {
-            if (semaphoreAcquired)
-                _semaphoreSlim.Release();
-            _backupService.EndOperationLog(errorsOccured);
-            Processing = false;
+            EndOperation(errorsOccured);
         }
     }
 
@@ -172,17 +158,11 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     public async ValueTask<KeyManagerOperationResult> TryDeleteKeyAsync(SshKeyFile key,
         CancellationToken token = default)
     {
-        _backupService.BeginOperationLog();
+        if (await TryBeginOperationAsync(token) is { } notStarted) return notStarted;
         var errorsOccured = false;
         Exception? exception = null;
-        var semaphoreAcquired = false;
         try
         {
-            Processing = true;
-            semaphoreAcquired = await _semaphoreSlim.WaitAsync(TimeSpan.FromSeconds(5), token);
-            if (!semaphoreAcquired)
-                throw new InvalidOperationException("Another key operation is in progress");
-
             foreach (var keyFile in key.KeyFiles)
                 try
                 {
@@ -209,10 +189,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         }
         finally
         {
-            if (semaphoreAcquired)
-                _semaphoreSlim.Release();
-            _backupService.EndOperationLog(errorsOccured);
-            Processing = false;
+            EndOperation(errorsOccured);
         }
     }
 
@@ -234,10 +211,6 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     ///     A <see cref="CancellationToken" /> to observe while waiting for the semaphore
     ///     and during file move operations.
     /// </param>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown when another key operation is already in progress and the semaphore
-    ///     could not be acquired within the timeout.
-    /// </exception>
     /// <remarks>
     ///     File moves are performed via <see cref="FileInfo.MoveTo(string, bool)" /> wrapped in
     ///     <see cref="Task.Run(Action, CancellationToken)" />,
@@ -248,18 +221,12 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     public async ValueTask<KeyManagerOperationResult> RenameKeyAsync(SshKeyFile key, string newFileName,
         bool overwrite = false, CancellationToken token = default)
     {
-        var semaphoreAcquired = false;
-        _backupService.BeginOperationLog();
+        if (await TryBeginOperationAsync(token) is { } notStarted) return notStarted;
         var errorsOccurred = false;
         BackedUpFile[] backupFiles = [];
         var movedFiles = new List<string>();
         try
         {
-            Processing = true;
-            semaphoreAcquired = await _semaphoreSlim.WaitAsync(TimeSpan.FromSeconds(5), token);
-            if (!semaphoreAcquired)
-                throw new InvalidOperationException("Another key operation is in progress");
-
             if (key is not { AbsoluteFilePath: { } currentPath, Format: { } format })
                 throw new InvalidOperationException("Key file not initialized");
             if (newFileName != Path.GetFileName(newFileName) || newFileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
@@ -295,7 +262,6 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
 
             key.Load(SshKeyFileSource.FromDisk(newPath));
             Log(LogLevel.Debug, "Successfully loaded key file {keyFile}", newPath);
-            _backupService.DeleteBackupFiles(backupFiles);
             return KeyManagerOperationResult.Success();
         }
         catch (Exception e)
@@ -309,10 +275,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         }
         finally
         {
-            if (semaphoreAcquired)
-                _semaphoreSlim.Release();
-            _backupService.EndOperationLog(errorsOccurred);
-            Processing = false;
+            EndOperation(errorsOccurred);
         }
     }
 
@@ -328,44 +291,31 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         SshKeyFormat newFormat,
         CancellationToken token = default)
     {
-        if (!key.IsInitialized)
-            return KeyManagerOperationResult.Failure(new InvalidOperationException("Key file not initialized"));
-
-        PrivateKeyFile? privateKeyFile = key;
-        try
-        {
-            ArgumentNullException.ThrowIfNull(privateKeyFile);
-            ArgumentException.ThrowIfNullOrWhiteSpace(key.AbsoluteFilePath);
-        }
-        catch (Exception e)
-        {
-            return KeyManagerOperationResult.Failure(e);
-        }
-
-        // The key may replace its own files, but never the files of another key with the same name.
-        var ownFiles = key.Format?.GetKeyFilePaths(Path.GetFullPath(key.AbsoluteFilePath)) ?? [];
-        var foreignFile = newFormat.GetKeyFilePaths(Path.GetFullPath(key.AbsoluteFilePath))
-            .Except(ownFiles, Path.FileSystemComparer)
-            .FirstOrDefault(File.Exists);
-        if (foreignFile is not null)
-            return KeyManagerOperationResult.Failure(
-                new IOException($"The key was not converted, because {foreignFile} already exists. Rename or move that file first."));
-
-        _backupService.BeginOperationLog();
-        var filePath = newFormat.ChangeExtension(Path.GetFullPath(key.AbsoluteFilePath), false);
-        var writtenFiles = new List<string>();
+        // The checks below are only valid as long as no other operation changes the files.
+        if (await TryBeginOperationAsync(token) is { } notStarted) return notStarted;
+        var filePath = string.Empty;
+        string[] ownFiles = [];
         BackedUpFile[] backupFiles = [];
-        var semaphoreAcquired = false;
+        var filesChanged = false;
         var errorsOccured = false;
         try
         {
-            Processing = true;
+            if (!key.IsInitialized || key.PrivateKeyFile is not { } privateKeyFile || key.AbsoluteFilePath is not { Length: > 0 } keyFilePath)
+                return KeyManagerOperationResult.Failure(new InvalidOperationException("Key file not initialized"));
+
+            // The key may replace its own files, but never the files of another key with the same name.
+            ownFiles = key.Format?.GetKeyFilePaths(Path.GetFullPath(keyFilePath)) ?? [];
+            var foreignFile = newFormat.GetKeyFilePaths(Path.GetFullPath(keyFilePath))
+                .Except(ownFiles, Path.FileSystemComparer)
+                .FirstOrDefault(File.Exists);
+            if (foreignFile is not null)
+                return KeyManagerOperationResult.Failure(
+                    new IOException($"The key was not converted, because {foreignFile} already exists. Rename or move that file first."));
+
+            filePath = newFormat.ChangeExtension(Path.GetFullPath(keyFilePath), false);
             backupFiles = _backupService.BackupFiles(key.KeyFiles).ToArray();
-
-            semaphoreAcquired = await _semaphoreSlim.WaitAsync(TimeSpan.FromSeconds(2), token);
-            if (!semaphoreAcquired)
-                throw new InvalidOperationException("Another key operation is in progress");
-
+            filesChanged = true;
+            var writtenFiles = new List<string>();
             writtenFiles.AddRange(
                 await _keyFileWriterService.WriteToFileInSpecificFormat(
                     newFormat,
@@ -387,7 +337,6 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
                 }
             }
 
-            _backupService.DeleteBackupFiles(backupFiles);
             return KeyManagerOperationResult.Success();
         }
         catch (Exception e)
@@ -396,7 +345,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
             errorsOccured = true;
             Log(LogLevel.Error, e, "Error changing format of key – attempting rollback");
             // None of these files existed before. The writer can fail after the first file.
-            foreach (var writtenFile in newFormat.GetKeyFilePaths(filePath)
+            foreach (var writtenFile in (filesChanged ? newFormat.GetKeyFilePaths(filePath) : [])
                          .Except(ownFiles, Path.FileSystemComparer)
                          .Where(File.Exists))
                 try
@@ -433,10 +382,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         }
         finally
         {
-            if (semaphoreAcquired)
-                _semaphoreSlim.Release();
-            _backupService.EndOperationLog(errorsOccured);
-            Processing = false;
+            EndOperation(errorsOccured);
         }
     }
 
@@ -521,6 +467,52 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         catch (Exception e)
         {
             Log(LogLevel.Error, e, "Error loading keyfile {filePath}", keyFileSource.AbsolutePath);
+        }
+    }
+
+    /// <summary>
+    ///     Waits for the running operation and starts the next one. Log and backups belong to the operation, so they must
+    ///     only be touched between this method and <see cref="EndOperation" />.
+    /// </summary>
+    /// <returns><see langword="null" /> if the operation started, otherwise the result for the caller.</returns>
+    private async ValueTask<KeyManagerOperationResult?> TryBeginOperationAsync(CancellationToken token)
+    {
+        try
+        {
+            if (!await _semaphoreSlim.WaitAsync(TimeSpan.FromSeconds(5), token))
+                throw new InvalidOperationException("Another key operation is in progress");
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "The key operation was not started");
+            return KeyManagerOperationResult.FromException(e);
+        }
+
+        try
+        {
+            Processing = true;
+            _backupService.BeginOperationLog();
+            return null;
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "The key operation was not started");
+            EndOperation(true);
+            return KeyManagerOperationResult.FromException(e);
+        }
+    }
+
+    /// <summary>Removes the backups of a successful operation before the next operation can start.</summary>
+    private void EndOperation(bool errorsOccurred)
+    {
+        try
+        {
+            _backupService.EndOperationLog(errorsOccurred);
+        }
+        finally
+        {
+            Processing = false;
+            _semaphoreSlim.Release();
         }
     }
 

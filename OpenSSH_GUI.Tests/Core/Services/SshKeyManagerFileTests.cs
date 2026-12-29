@@ -194,15 +194,42 @@ public sealed class SshKeyManagerFileTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task ChangePassword_AfterAnInterruptedOperation_IgnoresTheOldBackup()
+    public async Task ChangePassword_AfterAnInterruptedOperation_KeepsTheOldBackup()
     {
         var key = await CreateAsync("id_test");
         _backupService.BeginOperationLog();
-        _ = _backupService.BackupFiles(key.KeyFiles).ToArray();
+        var backup = _backupService.BackupFiles(key.KeyFiles).First().BackupFile;
+        var oldContent = await File.ReadAllTextAsync(key.AbsoluteFilePath!, Token);
         _backupService.EndOperationLog(true);
 
         (await _manager.ChangePasswordOfKeyAsync(key, Encoding.UTF8.GetBytes("secret"), token: Token)).ThrowIfFailure();
 
+        (await File.ReadAllTextAsync(backup.FullName, Token)).ShouldBe(oldContent);
+        backup.Directory!.Parent!.GetDirectories().ShouldHaveSingleItem();
+    }
+
+    [AvaloniaFact]
+    public async Task AnyOperation_Succeeds_LeavesNoBackup()
+    {
+        var key = await CreateAsync("id_test");
+
+        (await _manager.ChangePasswordOfKeyAsync(key, Encoding.UTF8.GetBytes("secret"), token: Token)).ThrowIfFailure();
+
+        Directory.GetDirectories(SshDirectory).ShouldBeEmpty();
+    }
+
+    [AvaloniaFact]
+    public async Task ChangeFormat_WhileAnotherKeyIsRenamed_KeepsBothKeys()
+    {
+        var renamed = await CreateAsync("id_a");
+        var converted = await CreateAsync("id_b");
+
+        var rename = _manager.RenameKeyAsync(renamed, "id_c", token: Token).AsTask();
+        var convert = _manager.ChangeFormatOfKeyAsync(converted, SshKeyFormat.PuTTYv3, Token).AsTask();
+
+        (await rename).ThrowIfFailure();
+        (await convert).ThrowIfFailure();
+        Files().ShouldBe(["id_b.ppk", "id_c", "id_c.pub"]);
         Directory.GetDirectories(SshDirectory).ShouldBeEmpty();
     }
 
