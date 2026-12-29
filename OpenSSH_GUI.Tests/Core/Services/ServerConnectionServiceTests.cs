@@ -44,7 +44,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
         _service.Dispose();
         if (_server is not null)
         {
-            _server.Kill(true);
+            if (!_server.HasExited) _server.Kill(true);
             _server.WaitForExit();
             _server.Dispose();
         }
@@ -168,35 +168,55 @@ public sealed class ServerConnectionServiceTests : IDisposable
 
     private async Task<string> StartServerAsync()
     {
-        Assert.SkipUnless(OperatingSystem.IsLinux() && File.Exists(Sshd), "Needs sshd on Linux.");
+        // In the CI a missing server must fail, otherwise nobody notices that these tests no longer run.
+        Assert.SkipUnless(OperatingSystem.IsLinux() && (File.Exists(Sshd) || Environment.GetEnvironmentVariable("CI") is not null), "Needs sshd on Linux.");
+        File.Exists(Sshd).ShouldBeTrue($"{Sshd} is missing.");
         Directory.CreateDirectory(RemoteSshDirectory);
         CreateKey("client");
+        var hostKeyPath = CreateKey("host");
+        if (Environment.IsPrivilegedProcess) Directory.CreateDirectory("/run/sshd");
+
+        // Another process can take the free port before sshd opens it. Then sshd ends and the next port is tried.
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var port = GetFreePort();
+            var config = Path.Combine(_directory.FullName, "sshd_config");
+            await File.WriteAllTextAsync(
+                config,
+                $"""
+                 Port {port}
+                 ListenAddress 127.0.0.1
+                 HostKey {hostKeyPath}
+                 AuthorizedKeysFile {ClientKeyPath}.pub
+                 PidFile none
+                 StrictModes no
+                 UsePAM no
+                 Subsystem sftp internal-sftp -d {Path.Combine(_directory.FullName, "home")}
+                 """, Token);
+            _server?.Dispose();
+            _server = Process.Start(new ProcessStartInfo(Sshd, ["-D", "-f", config]))!;
+            if (await IsListeningAsync(_server, port)) return $"127.0.0.1:{port}";
+        }
+
+        throw new InvalidOperationException("sshd did not start.");
+    }
+
+    private static int GetFreePort()
+    {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        listener.Stop();
-        var config = Path.Combine(_directory.FullName, "sshd_config");
-        await File.WriteAllTextAsync(
-            config,
-            $"""
-             Port {port}
-             ListenAddress 127.0.0.1
-             HostKey {CreateKey("host")}
-             AuthorizedKeysFile {ClientKeyPath}.pub
-             PidFile none
-             StrictModes no
-             UsePAM no
-             Subsystem sftp internal-sftp -d {Path.Combine(_directory.FullName, "home")}
-             """, Token);
-        if (Environment.IsPrivilegedProcess) Directory.CreateDirectory("/run/sshd");
-        _server = Process.Start(new ProcessStartInfo(Sshd, ["-D", "-f", config]) { RedirectStandardError = true })!;
-        for (var i = 0; i < 100; i++)
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
+    private static async Task<bool> IsListeningAsync(Process server, int port)
+    {
+        for (var i = 0; i < 200 && !server.HasExited; i++)
         {
             using var client = new TcpClient();
             try
             {
                 await client.ConnectAsync(IPAddress.Loopback, port, Token);
-                break;
+                return !server.HasExited;
             }
             catch (SocketException)
             {
@@ -204,6 +224,6 @@ public sealed class ServerConnectionServiceTests : IDisposable
             }
         }
 
-        return $"127.0.0.1:{port}";
+        return server.HasExited ? false : throw new TimeoutException("sshd does not accept connections.");
     }
 }

@@ -1,79 +1,96 @@
-using OpenSSH_GUI.Tests.Headless;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.FileProviders;
 using OpenSSH_GUI.SshConfig.Extensions;
+using OpenSSH_GUI.SshConfig.Models;
 using Shouldly;
 using Xunit;
 
 namespace OpenSSH_GUI.Tests.SshConfig;
 
-public class SshConfigurationTests
+/// <summary>Reads files in the way the application does: through the configuration provider into <see cref="SshConfiguration" />.</summary>
+public sealed class SshConfigurationTests : IDisposable
 {
-    [AvaloniaFact]
-    public void AddSshConfig_ShouldLoadGlobalEntries()
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("osg-");
+
+    public void Dispose() => _directory.Delete(true);
+
+    [Fact]
+    public void AddSshConfig_BindsGlobalHostsAndBlocksInFileOrder()
     {
-        // Arrange
-        var configContent = "Port 2222\nUser testuser";
-        var filePath = Path.GetTempFileName();
-        File.WriteAllText(filePath, configContent);
+        var configuration = Bind("""
+                                 User everyone
 
-        try
-        {
-            var builder = new ConfigurationBuilder();
+                                 Host web web.example.com
+                                     HostName 10.0.0.1
+                                     Port 2222
+                                     IdentityFile ~/.ssh/first
+                                     IdentityFile ~/.ssh/second
+                                     ProxyJump bastion
+                                     LocalForward 8080 localhost:80
+                                     Compression yes
 
-            // Act
-            builder.AddSshConfig(filePath);
-            var configuration = builder.Build();
+                                 Match user root
+                                     IdentityFile ~/.ssh/root
 
-            // Assert
-            configuration["SshConfig:Global:Port"].ShouldBe("2222");
-            configuration["SshConfig:Global:User"].ShouldBe("testuser");
-        }
-        finally
-        {
-            if (File.Exists(filePath)) File.Delete(filePath);
-        }
+                                 Host nas
+                                 """);
+
+        configuration.Global.User.ShouldBe("everyone");
+        configuration.Hosts.Select(host => host.Patterns).ShouldBe([["web", "web.example.com"], ["nas"]]);
+        configuration.Blocks.Count.ShouldBe(3);
+        configuration.Blocks[1].IdentityFiles.ShouldBe(["~/.ssh/root"]);
+        var web = configuration.Hosts[0];
+        web.HostName.ShouldBe("10.0.0.1");
+        web.User.ShouldBeNull();
+        web.Port.ShouldBe(2222);
+        web.IdentityFiles.ShouldBe(["~/.ssh/first", "~/.ssh/second"]);
+        web.ProxyJump.ShouldBe("bastion");
+        web.LocalForwards.ShouldBe(["8080 localhost:80"]);
     }
 
-    [AvaloniaFact]
-    public void AddSshConfig_ShouldLoadHostBlocks()
+    [Fact]
+    public void AddSshConfig_RepeatedKeyword_UsesTheFirstValueAsOpenSsh()
     {
-        // Arrange
-        var configContent = "Host server1\n    Port 2222\n\nHost server2\n    Port 3333";
-        var filePath = Path.GetTempFileName();
-        File.WriteAllText(filePath, configContent);
+        var host = Bind("Host web\n  HostName first\n  HostName second\n  User first\n  User second\n  Port 1\n  Port 2\n").Hosts.ShouldHaveSingleItem();
 
-        try
-        {
-            var builder = new ConfigurationBuilder();
-
-            // Act
-            builder.AddSshConfig(filePath);
-            var configuration = builder.Build();
-
-            // Assert
-            configuration["SshConfig:Hosts:0:Patterns:0"].ShouldBe("server1");
-            configuration["SshConfig:Hosts:0:Port"].ShouldBe("2222");
-
-            configuration["SshConfig:Hosts:1:Patterns:0"].ShouldBe("server2");
-            configuration["SshConfig:Hosts:1:Port"].ShouldBe("3333");
-        }
-        finally
-        {
-            if (File.Exists(filePath)) File.Delete(filePath);
-        }
+        host.HostName.ShouldBe("first");
+        host.User.ShouldBe("first");
+        host.Port.ShouldBe(1);
     }
 
-    [AvaloniaFact]
-    public void AddSshConfig_Optional_ShouldNotThrowIfFileMissing()
+    [Fact]
+    public void AddSshConfig_InvalidPort_KeepsTheOtherSettings()
     {
-        // Arrange
-        var builder = new ConfigurationBuilder();
+        var host = Bind("Host web\n  Port invalid\n  User alice\n").Hosts.ShouldHaveSingleItem();
 
-        // Act & Assert
-        Should.NotThrow(() =>
-        {
-            builder.AddSshConfig("nonexistent_file", true);
-            builder.Build();
-        });
+        host.Port.ShouldBeNull();
+        host.User.ShouldBe("alice");
     }
+
+    [Fact]
+    public void AddSshConfig_ExtensiveUserConfig_FindsHostsAndKeys()
+    {
+        var files = new EmbeddedFileProvider(typeof(SshConfigurationTests).Assembly, "OpenSSH_GUI.Tests.Assets.Testfiles");
+
+        var configuration = Bind(new ConfigurationBuilder().AddSshConfig(files, "ssh_config_personal", false, false));
+
+        configuration.Hosts.Single(host => host.Patterns.Contains("prod-web-01")).HostName.ShouldBe("10.10.1.11");
+        configuration.Hosts.Single(host => host.Patterns.Contains("github.com")).IdentityFiles.ShouldBe(["~/.ssh/keys/github_ed25519"]);
+        configuration.Hosts.Single(host => host.Patterns.Contains("192.168.*")).Patterns.ShouldBe(["10.*", "172.16.*", "192.168.*"]);
+    }
+
+    [Fact]
+    public void AddSshConfig_MissingOptionalFile_IsEmpty() =>
+        new ConfigurationBuilder().AddSshConfig(Path.Combine(_directory.FullName, "missing"), true).Build()
+            .GetSection("SshConfig").Exists().ShouldBeFalse();
+
+    private SshConfiguration Bind(string content)
+    {
+        var path = Path.Combine(_directory.FullName, "config");
+        File.WriteAllText(path, content);
+        return Bind(new ConfigurationBuilder().AddSshConfig(path));
+    }
+
+    private static SshConfiguration Bind(IConfigurationBuilder builder) =>
+        builder.Build().GetSection("SshConfig").Get<SshConfiguration>().ShouldNotBeNull();
 }

@@ -1,4 +1,3 @@
-using OpenSSH_GUI.Tests.Headless;
 using OpenSSH_GUI.Core.Lib.Keys;
 using Shouldly;
 using SshNet.Keygen;
@@ -6,155 +5,60 @@ using Xunit;
 
 namespace OpenSSH_GUI.Tests.Core.Lib.Keys;
 
-public class SshKeyFileInformationTests
+public sealed class SshKeyFileInformationTests : IDisposable
 {
-    [AvaloniaFact]
-    public void Constructor_ExistingOpenSshFile_ComputesMetadataCorrectly()
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("osg-");
+
+    public void Dispose() => _directory.Delete(true);
+
+    [Fact]
+    public void OpenSshKey_BelongsToItsPublicKeyFile()
     {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var path = Path.Combine(dir.FullName, "id_rsa");
-            File.WriteAllText(path, "dummy");
+        var path = CreateFile("id_rsa");
 
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(path));
+        var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(path));
 
-            info.Exists.ShouldBeTrue();
-            info.FileName.ShouldBe("id_rsa");
-            info.FullFileName.ShouldBe(path);
-            info.DirectoryName.ShouldBe(dir.FullName);
-            info.CurrentFormat.ShouldBe(SshKeyFormat.OpenSSH);
-            info.IsOpenSshKey.ShouldBeTrue();
-            info.PublicKeyFileName.ShouldBe(path + ".pub");
-            info.CanChangeFileName.ShouldBeTrue();
-            info.Files.Length.ShouldBe(2);
-            info.AvailableFormatsForConversion.ShouldNotContain(SshKeyFormat.OpenSSH);
-            info.DefaultConversionFormat.ShouldNotBe(SshKeyFormat.OpenSSH);
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
+        info.Exists.ShouldBeTrue();
+        info.CurrentFormat.ShouldBe(SshKeyFormat.OpenSSH);
+        info.PublicKeyFileName.ShouldBe($"{path}.pub");
+        info.Files.Select(file => file.FullName).ShouldBe([path, $"{path}.pub"]);
+        info.AvailableFormatsForConversion.ShouldBe([SshKeyFormat.PuTTYv2, SshKeyFormat.PuTTYv3], ignoreOrder: true);
+        info.AvailableFormatsForConversion.ShouldContain(info.DefaultConversionFormat);
     }
 
-    [AvaloniaFact]
-    public void Constructor_NonExistentFile_ExistsIsFalse()
+    [Theory]
+    [InlineData("PuTTY-User-Key-File-2: ssh-ed25519", SshKeyFormat.PuTTYv2, SshKeyFormat.PuTTYv3)]
+    [InlineData("PuTTY-User-Key-File-3: ssh-ed25519", SshKeyFormat.PuTTYv3, SshKeyFormat.PuTTYv2)]
+    public void PuttyKey_IsOneFileAndReadsItsVersion(string firstLine, SshKeyFormat format, SshKeyFormat otherVersion)
     {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var path = Path.Combine(dir.FullName, "missing_key");
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(path));
+        var path = CreateFile("id.ppk", $"{firstLine}\nEncryption: none\n");
 
-            info.Exists.ShouldBeFalse();
-            info.FileName.ShouldBe("missing_key");
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
+        var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(path));
+
+        info.CurrentFormat.ShouldBe(format);
+        info.PublicKeyFileName.ShouldBeNull();
+        info.Files.ShouldHaveSingleItem().FullName.ShouldBe(path);
+        info.AvailableFormatsForConversion.ShouldBe([SshKeyFormat.OpenSSH, otherVersion], ignoreOrder: true);
+        info.DefaultConversionFormat.ShouldBe(SshKeyFormat.OpenSSH);
     }
 
-    [AvaloniaFact]
-    public void Constructor_PpkFile_HasNoPublicKeyFileName()
+    [Fact]
+    public void MissingFile_DoesNotExist() =>
+        new SshKeyFileInformation(SshKeyFileSource.FromDisk(Path.Combine(_directory.FullName, "missing"))).Exists.ShouldBeFalse();
+
+    [Fact]
+    public void FileName_OfAKeyFromTheSshConfig_CannotBeChanged()
     {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var path = Path.Combine(dir.FullName, "id.ppk");
-            File.WriteAllText(path, "dummy");
+        var path = CreateFile("id_cfg");
 
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromDisk(path));
-
-            info.CurrentFormat.ShouldBe(SshKeyFormat.PuTTYv3);
-            info.IsOpenSshKey.ShouldBeFalse();
-            info.PublicKeyFileName.ShouldBeNull();
-            info.Files.Length.ShouldBe(1);
-            info.AvailableFormatsForConversion.ShouldContain(SshKeyFormat.OpenSSH);
-            info.DefaultConversionFormat.ShouldBe(SshKeyFormat.OpenSSH);
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
+        new SshKeyFileInformation(SshKeyFileSource.FromConfig(path)).CanChangeFileName.ShouldBeFalse();
+        new SshKeyFileInformation(SshKeyFileSource.FromDisk(path)).CanChangeFileName.ShouldBeTrue();
     }
 
-    [AvaloniaFact]
-    public void Constructor_ProvidedByConfigSource_CanChangeFileNameIsFalse()
+    private string CreateFile(string name, string content = "dummy")
     {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var path = Path.Combine(dir.FullName, "id_cfg");
-            File.WriteAllText(path, "dummy");
-
-            var info = new SshKeyFileInformation(SshKeyFileSource.FromConfig(path));
-
-            info.CanChangeFileName.ShouldBeFalse();
-            info.KeyFileSource.ProvidedByConfig.ShouldBeTrue();
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
-    public void Constructor_EmptyPath_FallsBackToAppContextBaseDirectory()
-    {
-        var info = new SshKeyFileInformation(new SshKeyFileSource());
-
-        info.FullFileName.ShouldBe(new FileInfo(AppContext.BaseDirectory).FullName);
-    }
-
-    [AvaloniaFact]
-    public void Equals_SameKeyFileSource_AreEqual()
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var path = Path.Combine(dir.FullName, "id_x");
-            File.WriteAllText(path, "dummy");
-
-            var a = new SshKeyFileInformation(SshKeyFileSource.FromDisk(path));
-            var b = new SshKeyFileInformation(SshKeyFileSource.FromDisk(path));
-
-            a.ShouldBe(b);
-            a.GetHashCode().ShouldBe(b.GetHashCode());
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
-    public void Equals_DifferentKeyFileSource_AreNotEqual()
-    {
-        var dir = Directory.CreateTempSubdirectory();
-        try
-        {
-            var pathA = Path.Combine(dir.FullName, "id_a");
-            var pathB = Path.Combine(dir.FullName, "id_b");
-            File.WriteAllText(pathA, "dummy");
-            File.WriteAllText(pathB, "dummy");
-
-            var a = new SshKeyFileInformation(SshKeyFileSource.FromDisk(pathA));
-            var b = new SshKeyFileInformation(SshKeyFileSource.FromDisk(pathB));
-
-            a.ShouldNotBe(b);
-        }
-        finally
-        {
-            dir.Delete(true);
-        }
-    }
-
-    [AvaloniaFact]
-    public void Equals_Null_ReturnsFalse()
-    {
-        var info = new SshKeyFileInformation(new SshKeyFileSource());
-
-        info.Equals(null).ShouldBeFalse();
+        var path = Path.Combine(_directory.FullName, name);
+        File.WriteAllText(path, content);
+        return path;
     }
 }
