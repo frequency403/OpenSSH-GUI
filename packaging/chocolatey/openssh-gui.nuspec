@@ -2,7 +2,7 @@
 <package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
   <metadata>
     <id>openssh-gui</id>
-    <version>3.6.0</version> <!-- x-release-please-version -->
+    <version>$version$</version>
     <title>OpenSSH GUI</title>
     <authors>Oliver Schantz</authors>
     <owners>frequency403</owners>
@@ -22,7 +22,7 @@
 - Generate, convert, rename and delete keys, and change passphrases
 - Edit the SSH config, known_hosts and authorized_keys, also on a connected server
 - See, add and remove the keys of the SSH agent</description>
-    <releaseNotes>https://github.com/frequency403/OpenSSH-GUI/releases/tag/v3.6.0</releaseNotes> <!-- x-release-please-version -->
+    <releaseNotes>https://github.com/frequency403/OpenSSH-GUI/releases/tag/v$version$</releaseNotes>
   </metadata>
   <files>
     <file src="tools\**" target="tools" />

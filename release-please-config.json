@@ -31,10 +31,6 @@
         {
           "type": "generic",
           "path": "packaging/openssh-gui.pupnet.conf"
-        },
-        {
-          "type": "generic",
-          "path": "packaging/chocolatey/openssh-gui.nuspec"
         }
       ]
     }

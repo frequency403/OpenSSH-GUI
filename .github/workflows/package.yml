@@ -288,7 +288,7 @@ jobs:
       - name: Install, upgrade and uninstall
         run: dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter-trait "Category=Package"
 
-  # Not part of the GitHub release, release.yml pushes it to the community repository.
+  # Not part of the GitHub release, chocolatey.yml builds it again from the published setup.
   chocolatey:
     name: Chocolatey package
     needs: installer
@@ -308,13 +308,7 @@ jobs:
         run: Copy-Item LICENSE packaging/chocolatey/tools/LICENSE.txt
 
       - name: Package
-        run: choco pack packaging/chocolatey/openssh-gui.nuspec
-
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: chocolatey-package
-          path: openssh-gui.*.nupkg
-          if-no-files-found: error
+        run: choco pack packaging/chocolatey/openssh-gui.nuspec "version=$((Get-Item OpenSSH-GUI-Setup.exe).VersionInfo.ProductVersion.Trim())"
 
       - name: Install
         run: choco install openssh-gui --source . --yes --no-progress
