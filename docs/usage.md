@@ -17,16 +17,25 @@ Install with winget or run the setup file. The setup file is not code-signed, so
 
 ```bash
 # Debian 12 or later, Ubuntu 24.04 or later
-sudo apt install ./OpenSSH-GUI-x86_64.deb
+curl -1sLf https://dl.cloudsmith.io/public/frequency403/opensshgui/setup.deb.sh | sudo -E bash
+sudo apt install openssh-gui
 
 # Fedora
-sudo dnf install ./OpenSSH-GUI-x86_64.rpm
+curl -1sLf https://dl.cloudsmith.io/public/frequency403/opensshgui/setup.rpm.sh | sudo -E bash
+sudo dnf install openssh-gui
 
 # Arch Linux
 yay -S openssh-gui-bin
 ```
 
-The packages add the application to the menu, the command is `openssh-gui`. To update, install the package of the new version the same way.
+The first command for Debian, Ubuntu and Fedora adds the [package repository](https://broadcasts.cloudsmith.com/frequency403/opensshgui), so updates arrive with those of the system. The packages add the application to the menu, the command is `openssh-gui`.
+
+To install without the repository, download the package from the [latest release](https://github.com/frequency403/OpenSSH-GUI/releases/latest). You then install each new version the same way:
+
+```bash
+sudo apt install ./OpenSSH-GUI-x86_64.deb
+sudo dnf install ./OpenSSH-GUI-x86_64.rpm
+```
 
 These files run without an installation:
 
