@@ -5,6 +5,12 @@
          For more details visit https://learn.microsoft.com/en-us/windows/win32/sbscs/application-manifests -->
     <assemblyIdentity version="1.0.0.0" name="OpenSSHA_GUI.Desktop"/>
 
+    <application xmlns="urn:schemas-microsoft-com:asm.v3">
+        <windowsSettings>
+            <dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>
+        </windowsSettings>
+    </application>
+
     <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
         <application>
             <!-- A list of the Windows versions that this application has been tested on

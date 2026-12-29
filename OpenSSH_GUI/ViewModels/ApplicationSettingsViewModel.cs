@@ -282,10 +282,7 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
     [ReactiveCommand]
     private async Task<bool> OpenCacheFolder(CancellationToken token = default) => GetTopLevel() is { Launcher: { } launcher }
         && await launcher.LaunchDirectoryInfoAsync(
-            new DirectoryInfo(
-                Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    AppDomain.CurrentDomain.FriendlyName)));
+            new DirectoryInfo(PackagedApplication.GetPathForOtherPrograms(ApplicationConfiguration.ApplicationConfigurationPath)));
 
     private async void OnNextTheme(ThemeVariant variant)
     {

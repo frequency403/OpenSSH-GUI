@@ -35,12 +35,14 @@
       </ul>
     </nav>
   </main>
+  {% elsif page.text %}
+  <main class="guide">{{ content }}</main>
   {% else %}
   <main>{{ content }}</main>
   {% endif %}
   <footer class="site-footer">
     <p>OpenSSH GUI is free software under the <a href="{{ site.repo }}/blob/main/LICENSE">MIT License</a>. It is not affiliated with the OpenSSH or PuTTY projects.</p>
-    <p><a href="{{ site.repo }}/issues">Report a problem</a> <a href="{{ site.repo }}/discussions">Ask a question</a> <a href="{{ site.repo }}/blob/main/docs/usage.md">User guide</a></p>
+    <p><a href="{{ site.repo }}/issues">Report a problem</a> <a href="{{ site.repo }}/discussions">Ask a question</a> <a href="{{ site.repo }}/blob/main/docs/usage.md">User guide</a> <a href="{{ '/privacy/' | relative_url }}">Privacy policy</a></p>
   </footer>
 </body>
 </html>
