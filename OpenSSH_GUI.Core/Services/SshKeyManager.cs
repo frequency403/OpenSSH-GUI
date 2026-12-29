@@ -344,6 +344,15 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
             return KeyManagerOperationResult.Failure(e);
         }
 
+        // The key may replace its own files, but never the files of another key with the same name.
+        var ownFiles = key.Format?.GetKeyFilePaths(Path.GetFullPath(key.AbsoluteFilePath)) ?? [];
+        var foreignFile = newFormat.GetKeyFilePaths(Path.GetFullPath(key.AbsoluteFilePath))
+            .Except(ownFiles, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(File.Exists);
+        if (foreignFile is not null)
+            return KeyManagerOperationResult.Failure(
+                new IOException($"The key was not converted, because {foreignFile} already exists. Rename or move that file first."));
+
         _backupService.BeginOperationLog();
         var filePath = newFormat.ChangeExtension(Path.GetFullPath(key.AbsoluteFilePath), false);
         var writtenFiles = new List<string>();

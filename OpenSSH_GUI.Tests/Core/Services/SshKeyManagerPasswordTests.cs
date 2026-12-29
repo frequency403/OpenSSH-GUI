@@ -68,6 +68,59 @@ public sealed class SshKeyManagerPasswordTests : IDisposable
         Should.NotThrow(() => new PrivateKeyFile(path, newPassphrase));
     }
 
+    [AvaloniaTheory]
+    [InlineData("id_test.ppk", SshKeyFormat.PuTTYv3)]
+    [InlineData("id_test.ppk", SshKeyFormat.PuTTYv2)]
+    public async Task ChangeFormatOfKeyAsync_WhenTargetExists_KeepsBothKeys(string existingFile, SshKeyFormat format)
+    {
+        using var manager = CreateManager();
+        var key = LoadKey(null, out var path);
+        var source = await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken);
+        var existing = Path.Combine(_directory, existingFile);
+        await File.WriteAllTextAsync(existing, "another key", TestContext.Current.CancellationToken);
+
+        var result = await manager.ChangeFormatOfKeyAsync(key, format, TestContext.Current.CancellationToken);
+
+        result.IsSuccess.ShouldBeFalse();
+        (await File.ReadAllTextAsync(existing, TestContext.Current.CancellationToken)).ShouldBe("another key");
+        (await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken)).ShouldBe(source);
+        File.Exists(path + ".pub").ShouldBeTrue();
+    }
+
+    [AvaloniaTheory]
+    [InlineData("id_test")]
+    [InlineData("id_test.pub")]
+    public async Task ChangeFormatOfKeyAsync_FromPuttyWhenTargetExists_KeepsBothKeys(string existingFile)
+    {
+        using var manager = CreateManager();
+        var key = LoadKey(null, out _);
+        (await manager.ChangeFormatOfKeyAsync(key, SshKeyFormat.PuTTYv3, TestContext.Current.CancellationToken)).ThrowIfFailure();
+        File.Delete(Path.Combine(_directory, "id_test"));
+        File.Delete(Path.Combine(_directory, "id_test.pub"));
+        var existing = Path.Combine(_directory, existingFile);
+        await File.WriteAllTextAsync(existing, "another key", TestContext.Current.CancellationToken);
+
+        var result = await manager.ChangeFormatOfKeyAsync(key, SshKeyFormat.OpenSSH, TestContext.Current.CancellationToken);
+
+        result.IsSuccess.ShouldBeFalse();
+        (await File.ReadAllTextAsync(existing, TestContext.Current.CancellationToken)).ShouldBe("another key");
+        File.Exists(Path.Combine(_directory, "id_test.ppk")).ShouldBeTrue();
+    }
+
+    [AvaloniaFact]
+    public async Task ChangeFormatOfKeyAsync_BetweenPuttyVersions_ReplacesOwnFile()
+    {
+        using var manager = CreateManager();
+        var key = LoadKey(null, out _);
+        (await manager.ChangeFormatOfKeyAsync(key, SshKeyFormat.PuTTYv3, TestContext.Current.CancellationToken)).ThrowIfFailure();
+
+        var result = await manager.ChangeFormatOfKeyAsync(key, SshKeyFormat.PuTTYv2, TestContext.Current.CancellationToken);
+
+        result.IsSuccess.ShouldBeTrue();
+        (await File.ReadAllTextAsync(Path.Combine(_directory, "id_test.ppk"), TestContext.Current.CancellationToken))
+            .ShouldStartWith("PuTTY-User-Key-File-2");
+    }
+
     [AvaloniaFact]
     public async Task ChangePasswordOfKeyAsync_EmptyPassword_RemovesEncryption()
     {
