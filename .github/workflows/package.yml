@@ -34,9 +34,11 @@ jobs:
           - { rid: osx-x64, artifact: package-osx-x64 }
           - { rid: osx-arm64, artifact: package-osx-arm64 }
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
 
@@ -44,7 +46,7 @@ jobs:
       - name: Package
         run: dotnet build OpenSSH_GUI --configuration Release --runtime ${{ matrix.rid }} -t:Package
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ${{ matrix.artifact }}
           path: artifacts/OpenSSH-GUI-*
@@ -58,9 +60,11 @@ jobs:
       APPIMAGE_EXTRACT_AND_RUN: 1 # hosted runners have no FUSE
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
 
@@ -80,13 +84,13 @@ jobs:
       - name: Package
         run: dotnet pupnet packaging/openssh-gui.pupnet.conf --runtime linux-x64 --kind appimage --output OpenSSH-GUI-x86_64.AppImage --skip-yes
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: package-appimage
           path: artifacts/OpenSSH-GUI-x86_64.AppImage
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: package-appimage-zsync
           path: OpenSSH-GUI-x86_64.AppImage.zsync
@@ -100,9 +104,11 @@ jobs:
       matrix:
         kind: [ deb, rpm ]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
 
@@ -116,7 +122,7 @@ jobs:
       - name: Package
         run: dotnet pupnet packaging/openssh-gui.pupnet.conf --runtime linux-x64 --kind ${{ matrix.kind }} --output OpenSSH-GUI-x86_64.${{ matrix.kind }} --skip-yes
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: package-${{ matrix.kind }}
           path: artifacts/OpenSSH-GUI-x86_64.${{ matrix.kind }}
@@ -128,9 +134,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: unpackaged-win-x64
           path: artifacts
@@ -141,7 +149,7 @@ jobs:
       - name: Package
         run: makensis -INPUTCHARSET UTF8 -NOCD -DSOURCE_EXE=artifacts/OpenSSH-GUI-win-x64.exe installer/OpenSSH-GUI.nsi
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: package-installer
           path: OpenSSH-GUI-Setup.exe
@@ -164,13 +172,15 @@ jobs:
       APPIMAGE_EXTRACT_AND_RUN: 1
       OPENSSH_GUI_BINARY: ${{ github.workspace }}/artifacts/${{ matrix.file }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
 
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: ${{ matrix.artifact }}
           path: artifacts
@@ -184,7 +194,7 @@ jobs:
     name: Install ${{ matrix.kind }} on ${{ matrix.image }}
     needs: linux-packages
     runs-on: ubuntu-latest
-    container: ${{ matrix.image }}
+    container: ${{ matrix.image }} # zizmor: ignore[unpinned-images]
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -199,7 +209,7 @@ jobs:
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: package-${{ matrix.kind }}
           path: artifacts
@@ -231,13 +241,15 @@ jobs:
     env:
       OPENSSH_GUI_BINARY: ${{ github.workspace }}/artifacts/OpenSSH-GUI-win-x64.exe
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
 
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: unpackaged-win-x64
           path: artifacts
@@ -254,13 +266,15 @@ jobs:
       OPENSSH_GUI_SETUP: ${{ github.workspace }}/artifacts/OpenSSH-GUI-Setup.exe
       OPENSSH_GUI_OLD_SETUP: ${{ github.workspace }}/artifacts/old-setup.exe
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
 
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           name: package-installer
           path: artifacts
@@ -284,9 +298,11 @@ jobs:
       WINAPP_CLI_TELEMETRY_OPTOUT: 1
       OPENSSH_GUI_STORE_PACKAGE: 44576Frequency403.OpenSSHGUI
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
         with:
           global-json-file: global.json
 
@@ -299,7 +315,7 @@ jobs:
       - name: Package
         run: npx --yes @microsoft/winappcli@0.9.0 pack artifacts/store --manifest packaging/Package.appxmanifest --generate-cert --install-cert --output OpenSSH-GUI-x64.msix
 
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: store-package
           path: OpenSSH-GUI-x64.msix
