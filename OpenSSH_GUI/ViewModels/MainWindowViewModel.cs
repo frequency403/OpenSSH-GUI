@@ -1,6 +1,5 @@
 ﻿using System.Collections.Specialized;
 using System.Reflection;
-using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using JetBrains.Annotations;
 using Material.Icons;
@@ -169,22 +168,6 @@ public partial class MainWindowViewModel : ViewModelBase
     [ReactiveCommand]
     private Task OpenInstallKeyWindowAsync(SshKeyFile key, CancellationToken cancellationToken = default) =>
         OpenWindow<InstallKeyWindow, InstallKeyWindowViewModel, SshKeyFile>(key, cancellationToken);
-
-    [ReactiveCommand]
-    private async Task CopyPublicKeyAsync(SshKeyFile key)
-    {
-        try
-        {
-            if (GetTopLevel() is not { Clipboard: { } clipboard }) return;
-            await clipboard.SetTextAsync(key.PublicKey);
-            await clipboard.FlushAsync();
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "Error copying the public key");
-            await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
-        }
-    }
 
     private async Task ShowExportWindow(SshKeyFile key, string content, string? windowTitle = null,
         CancellationToken token = default)

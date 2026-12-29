@@ -314,7 +314,7 @@
         <value>Provide Password</value>
     </data>
     <data name="MainWindowOpenFileInfoWindow" xml:space="preserve">
-        <value>Key details</value>
+        <value>Open Fileinfo Window</value>
     </data>
     <data name="FileInfoWindowFoundAssociatedFiles" xml:space="preserve">
         <value>Found {0} associated Files</value>
@@ -575,17 +575,11 @@ eval "$(ssh-agent)"</value>
     <data name="InstallKeyWindowTitle" xml:space="preserve">
         <value>Set up {0} on a server</value>
     </data>
-    <data name="InstallKeyWindowDescription" xml:space="preserve">
-        <value>Adds the public key to the authorized_keys file of the server. After that, this key is enough to log in. Enter a login that already works.</value>
-    </data>
     <data name="InstallKeyWindowUseKeys" xml:space="preserve">
         <value>Log in with my unlocked keys instead of a password</value>
     </data>
     <data name="InstallKeyWindowInstall" xml:space="preserve">
-        <value>Set up key</value>
-    </data>
-    <data name="InstallKeyWindowClose" xml:space="preserve">
-        <value>Close</value>
+        <value>Add the public key to the authorized_keys file of the server and test the login with it. Enter a login that already works.</value>
     </data>
     <data name="InstallKeyWindowAdded" xml:space="preserve">
         <value>The key was added to the server.</value>
@@ -605,28 +599,13 @@ eval "$(ssh-agent)"</value>
     <data name="InstallKeyWindowLoginFailedWindows" xml:space="preserve">
         <value>The login with it failed. On Windows servers, the keys of administrators belong in C:\ProgramData\ssh\administrators_authorized_keys.</value>
     </data>
-    <data name="InstallKeyWindowSaveHostDescription" xml:space="preserve">
-        <value>Save the server in ~/.ssh/config, so that ssh finds it by this name:</value>
-    </data>
     <data name="InstallKeyWindowSaveHost" xml:space="preserve">
-        <value>Save</value>
+        <value>Save the server in ~/.ssh/config, so that ssh finds it by this name</value>
     </data>
     <data name="InstallKeyWindowHostSaved" xml:space="preserve">
         <value>Saved. You can now connect with: ssh {0}</value>
     </data>
     <data name="MainWindowSetUpOnServer" xml:space="preserve">
-        <value>Set up on server</value>
-    </data>
-    <data name="MainWindowCopyPublicKey" xml:space="preserve">
-        <value>Copy public key</value>
-    </data>
-    <data name="MainWindowAddKey" xml:space="preserve">
-        <value>Add key</value>
-    </data>
-    <data name="MainWindowSshAgent" xml:space="preserve">
-        <value>SSH agent</value>
-    </data>
-    <data name="MainWindowMoreActions" xml:space="preserve">
-        <value>More actions</value>
+        <value>Set up the public key on a server, so that you can log in with it</value>
     </data>
 </root>

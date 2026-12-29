@@ -193,17 +193,14 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         var window = await ShowAsync<MainWindow, MainWindowViewModel>(withLockedKey: true);
         var key = window.ViewModel!.SshKeyManager.SshKeys.ShouldHaveSingleItem();
         key.Fingerprint.ShouldNotBeEmpty();
+        bool IsEnabled(string name) => window.GetVisualDescendants().OfType<Button>()
+            .Single(button => AutomationProperties.GetName(button) == name).IsEffectivelyEnabled;
+
         window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text)
             .Intersect(["id_locked", key.Fingerprint]).Count().ShouldBe(2);
-        Button Find(string name) => window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == name);
-        Find("InstallKeyButton").IsEffectivelyEnabled.ShouldBeTrue();
-        Find("CopyPublicKeyButton").IsEffectivelyEnabled.ShouldBeTrue();
-
-        var menu = (MenuFlyout)Find("MoreActionsButton").Flyout!;
-        menu.ShowAt(Find("MoreActionsButton"));
-        Dispatcher.UIThread.RunJobs();
-        menu.Items.OfType<MenuItem>().Where(item => item.IsEffectivelyEnabled).Select(item => item.Name)
-            .ShouldBe(["KeyDetailsMenuItem", "ExportPublicKeyMenuItem"]);
+        IsEnabled(StringsAndTexts.MainWindowSetUpOnServer).ShouldBeTrue();
+        IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText).ShouldBeTrue();
+        IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText).ShouldBeFalse();
         window.Close();
     }
 

@@ -301,7 +301,7 @@
         <value>Passwort eingeben</value>
     </data>
     <data name="MainWindowOpenFileInfoWindow" xml:space="preserve">
-        <value>Schlüsseldetails</value>
+        <value>Dateiinfo-Fenster öffnen</value>
     </data>
     <data name="FileInfoWindowFoundAssociatedFiles" xml:space="preserve">
         <value>{0} zugehörige Dateien gefunden</value>
@@ -565,17 +565,11 @@ eval "$(ssh-agent)"</value>
     <data name="InstallKeyWindowTitle" xml:space="preserve">
         <value>{0} auf einem Server einrichten</value>
     </data>
-    <data name="InstallKeyWindowDescription" xml:space="preserve">
-        <value>Trägt den öffentlichen Schlüssel in die Datei authorized_keys des Servers ein. Danach genügt dieser Schlüssel zum Anmelden. Geben Sie eine Anmeldung ein, die bereits funktioniert.</value>
-    </data>
     <data name="InstallKeyWindowUseKeys" xml:space="preserve">
         <value>Mit meinen entsperrten Schlüsseln statt mit Passwort anmelden</value>
     </data>
     <data name="InstallKeyWindowInstall" xml:space="preserve">
-        <value>Schlüssel einrichten</value>
-    </data>
-    <data name="InstallKeyWindowClose" xml:space="preserve">
-        <value>Schließen</value>
+        <value>Öffentlichen Schlüssel in die Datei authorized_keys des Servers eintragen und die Anmeldung damit testen. Geben Sie eine Anmeldung ein, die bereits funktioniert.</value>
     </data>
     <data name="InstallKeyWindowAdded" xml:space="preserve">
         <value>Der Schlüssel wurde auf dem Server eingetragen.</value>
@@ -595,28 +589,13 @@ eval "$(ssh-agent)"</value>
     <data name="InstallKeyWindowLoginFailedWindows" xml:space="preserve">
         <value>Die Anmeldung damit ist fehlgeschlagen. Auf Windows-Servern gehören die Schlüssel von Administratoren in C:\ProgramData\ssh\administrators_authorized_keys.</value>
     </data>
-    <data name="InstallKeyWindowSaveHostDescription" xml:space="preserve">
-        <value>Server in ~/.ssh/config speichern, damit ssh ihn unter diesem Namen findet:</value>
-    </data>
     <data name="InstallKeyWindowSaveHost" xml:space="preserve">
-        <value>Speichern</value>
+        <value>Server in ~/.ssh/config speichern, damit ssh ihn unter diesem Namen findet</value>
     </data>
     <data name="InstallKeyWindowHostSaved" xml:space="preserve">
         <value>Gespeichert. Verbinden können Sie sich jetzt mit: ssh {0}</value>
     </data>
     <data name="MainWindowSetUpOnServer" xml:space="preserve">
-        <value>Auf Server einrichten</value>
-    </data>
-    <data name="MainWindowCopyPublicKey" xml:space="preserve">
-        <value>Öffentlichen Schlüssel kopieren</value>
-    </data>
-    <data name="MainWindowAddKey" xml:space="preserve">
-        <value>Neuer Schlüssel</value>
-    </data>
-    <data name="MainWindowSshAgent" xml:space="preserve">
-        <value>SSH-Agent</value>
-    </data>
-    <data name="MainWindowMoreActions" xml:space="preserve">
-        <value>Weitere Aktionen</value>
+        <value>Öffentlichen Schlüssel auf einem Server einrichten, um sich damit anzumelden</value>
     </data>
 </root>

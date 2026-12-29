@@ -1131,12 +1131,6 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string InstallKeyWindowDescription {
-            get {
-                return ResourceManager.GetString("InstallKeyWindowDescription", resourceCulture);
-            }
-        }
-        
         public static string InstallKeyWindowUseKeys {
             get {
                 return ResourceManager.GetString("InstallKeyWindowUseKeys", resourceCulture);
@@ -1146,12 +1140,6 @@ namespace OpenSSH_GUI.Resources {
         public static string InstallKeyWindowInstall {
             get {
                 return ResourceManager.GetString("InstallKeyWindowInstall", resourceCulture);
-            }
-        }
-        
-        public static string InstallKeyWindowClose {
-            get {
-                return ResourceManager.GetString("InstallKeyWindowClose", resourceCulture);
             }
         }
         
@@ -1191,12 +1179,6 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string InstallKeyWindowSaveHostDescription {
-            get {
-                return ResourceManager.GetString("InstallKeyWindowSaveHostDescription", resourceCulture);
-            }
-        }
-        
         public static string InstallKeyWindowSaveHost {
             get {
                 return ResourceManager.GetString("InstallKeyWindowSaveHost", resourceCulture);
@@ -1215,28 +1197,5 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string MainWindowCopyPublicKey {
-            get {
-                return ResourceManager.GetString("MainWindowCopyPublicKey", resourceCulture);
-            }
-        }
-        
-        public static string MainWindowAddKey {
-            get {
-                return ResourceManager.GetString("MainWindowAddKey", resourceCulture);
-            }
-        }
-        
-        public static string MainWindowSshAgent {
-            get {
-                return ResourceManager.GetString("MainWindowSshAgent", resourceCulture);
-            }
-        }
-        
-        public static string MainWindowMoreActions {
-            get {
-                return ResourceManager.GetString("MainWindowMoreActions", resourceCulture);
-            }
-        }
     }
 }
