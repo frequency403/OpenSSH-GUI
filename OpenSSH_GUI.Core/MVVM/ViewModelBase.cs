@@ -34,7 +34,7 @@ public abstract class ViewModelBase<TParameters> : ViewModelBase, IInitializable
 public abstract partial class ViewModelBase : ReactiveObject, IDisposable, IAsyncDisposable, IActivatableViewModel,
     IInitializableViewModel
 {
-    public Func<TopLevel?> GetTopLevel { get; set; }
+    public Func<TopLevel?> GetTopLevel { get; set; } = () => null;
     
     protected readonly MultipleDisposable Disposables;
 

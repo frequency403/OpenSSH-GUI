@@ -88,7 +88,7 @@ Start a [Discussion](https://github.com/frequency403/OpenSSH-GUI/discussions) fi
 ## Development Setup
 
 ### Prerequisites
-   - .NET SDK 10.0.100 or later
+   - .NET SDK 11.0.100 or later
    - Git
    - IDE: Visual Studio, VS Code, or Rider
 ### First Build

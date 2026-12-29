@@ -22,8 +22,6 @@
     <PackageReference Include="SshNet.Agent" />
     <PackageReference Include="SshNet.Keygen" />
     <PackageReference Include="SshNet.PuttyKeyFile" />
-    <PackageReference Include="System.Interactive" />
-    <PackageReference Include="System.Linq.Async" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\OpenSSH_GUI.Dialogs\OpenSSH_GUI.Dialogs.csproj" />
