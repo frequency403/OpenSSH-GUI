@@ -162,15 +162,8 @@ public partial class MainWindowViewModel : ViewModelBase
     }
 
     [ReactiveCommand]
-    private Task ShowPublicKeyExportWindow(SshKeyFile key, CancellationToken token = default)
-    {
-        PrivateKeyFile? keyFile = key;
-        return keyFile != null
-            ? ShowExportWindow(key, keyFile.ToOpenSshPublicFormat(), null, token)
-            : _messageBoxProvider.ShowMessageBoxAsync(
-                StringsAndTexts.Error,
-                StringsAndTexts.MainWindowViewModelExportKeyErrorMessage);
-    }
+    private Task ShowPublicKeyExportWindow(SshKeyFile key, CancellationToken token = default) =>
+        ShowExportWindow(key, key.PublicKey, null, token);
 
     private async Task ShowExportWindow(SshKeyFile key, string content, string? windowTitle = null,
         CancellationToken token = default)
@@ -279,9 +272,7 @@ public partial class MainWindowViewModel : ViewModelBase
                 StringsAndTexts.MainWindowViewModelProvidePasswordErrorContent,
                 retries: 3, showTryCountInTitle: true, icon: MaterialIconKind.WarningOutline))
             await _messageBoxProvider.ShowErrorMessageBoxAsync(
-                customMessage: string.Join(
-                    " ", "Key", key.FileName,
-                    "could not be opened correctly"));
+                customMessage: string.Format(StringsAndTexts.MainWindowViewModelProvidePasswordFailed, key.FileName));
     }
 
     private async Task OpenWindow<TWindow, TViewModel, TInitializer>(TInitializer param,

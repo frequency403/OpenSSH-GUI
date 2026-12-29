@@ -68,9 +68,12 @@ The main window lists all discovered SSH keys in a table. Each row shows:
 
 - Lock/key icon indicating whether the key is encrypted and whether the passphrase has been provided
 - Key algorithm (RSA, ECDSA, ED25519) and format (OpenSSH / PuTTY)
-- SHA-256 fingerprint; password-protected keys show a **Provide Password** button inline
+- File name; the tooltip shows the complete path
+- SHA-256 fingerprint; password-protected keys show a **Provide Password** button below it
 - Comment
 - Action buttons: export public key, export private key, open FileInfo window
+
+The fingerprint and the export of the public key need no passphrase. The exception is a locked key in an older PEM format without a `.pub` file.
 
 Keys are recognized by their content, so names with dots such as `server.example.com` work. Backup copies (`.bak`, `.old`) are left out.
 
@@ -169,7 +172,7 @@ Displays every known host in a collapsible list. Each host shows its keys with t
 
 ![Edit authorized_keys](images/authorized-keys.png)
 
-Works in the same way for the keys that may log in, locally and on the connected server. On a server you can also add one of your own keys, after you unlocked it in the main window. Options such as `command="..."` are kept, and the tooltip of the comment shows the complete entry.
+Works in the same way for the keys that may log in, locally and on the connected server. On a server you can also add one of your own keys. A key with a passphrase does not have to be unlocked for this. Options such as `command="..."` are kept, and the tooltip of the comment shows the complete entry.
 
 ### Error report
 

@@ -100,6 +100,28 @@
 
                 </DataGridTemplateColumn>
 
+                <!-- File name column -->
+                <DataGridTemplateColumn Width="1*"
+                                        CanUserSort="True"
+                                        CanUserResize="True"
+                                        CanUserReorder="False"
+                                        SortMemberPath="FileName">
+                    <DataGridTemplateColumn.Header>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="3" Margin="5">
+                            <materialIcons:MaterialIcon Kind="FileOutline" />
+                            <Label
+                                Content="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridColumnHeadingFileNameText}" />
+                        </StackPanel>
+                    </DataGridTemplateColumn.Header>
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="keys:SshKeyFile">
+                            <TextBlock Padding="5" Text="{Binding FileName}" Margin="5"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AbsoluteFilePath}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
                 <!-- Fingerprint column-->
                 <DataGridTemplateColumn Width="3*"
                                         CanUserSort="True"
@@ -139,13 +161,13 @@
                 </DataGridTemplateColumn>
 
                 <!-- Export / Actions column -->
-                <DataGridTemplateColumn Width="1*" CanUserSort="False" CanUserResize="False"
+                <DataGridTemplateColumn Width="190" CanUserSort="False" CanUserResize="False"
                                         CanUserReorder="False" CellTemplate="{StaticResource SshKeyExportButtons}">
                     <DataGridTemplateColumn.Header>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="3" Margin="5">
-                            <materialIcons:MaterialIcon Kind="FileExportOutline" />
+                            <materialIcons:MaterialIcon Kind="CursorDefaultClickOutline" />
                             <Label
-                                Content="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridColumnHeadingExportDeleteText}" />
+                                Content="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridColumnHeadingActionsText}" />
                         </StackPanel>
                     </DataGridTemplateColumn.Header>
                 </DataGridTemplateColumn>

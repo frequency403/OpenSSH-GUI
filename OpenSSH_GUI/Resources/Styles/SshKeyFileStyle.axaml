@@ -12,6 +12,14 @@
             <Setter Property="IsEnabled" Value="{Binding IsInitialized}" />
         </ControlTheme.Setters>
     </ControlTheme>
+    <!-- For lists that only need the public key, so locked keys can be selected as well. -->
+    <!-- ReSharper disable once Xaml.StaticResourceNotResolved -->
+    <ControlTheme x:Key="SshPublicKeyItemContainerTheme" BasedOn="{StaticResource {x:Type ComboBoxItem}}"
+                  TargetType="{x:Type ComboBoxItem}" x:DataType="keys:SshKeyFile">
+        <ControlTheme.Setters>
+            <Setter Property="IsEnabled" Value="{Binding HasPublicKey}" />
+        </ControlTheme.Setters>
+    </ControlTheme>
     <DataTemplate x:Key="SshKeyComboBoxStyle" DataType="keys:SshKeyFile">
         <StackPanel Orientation="Horizontal" Spacing="15">
             <StackPanel HorizontalAlignment="Left" Spacing="10" Margin="0" Orientation="Horizontal">
@@ -46,7 +54,7 @@
     <DataTemplate x:Key="SshKeyExportButtons" DataType="keys:SshKeyFile">
         <UniformGrid Rows="1" Columns="0" ColumnSpacing="10" HorizontalAlignment="Center">
             <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}" Padding="5" Background="{DynamicResource RevokedBrush}"
-                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}"
+                    HorizontalAlignment="Stretch" IsEnabled="{Binding HasPublicKey}"
                     Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ShowPublicKeyExportWindowCommand}"
                     CommandParameter="{Binding .}">
                 <ToolTip.Tip>
@@ -86,10 +94,10 @@
         </UniformGrid>
     </DataTemplate>
     <DataTemplate x:Key="SshKeyFingerprintStyle" DataType="keys:SshKeyFile">
-        <Panel VerticalAlignment="Center" IsEnabled="{Binding !Changing}">
-            <TextBlock Padding="5" Text="{Binding Fingerprint}" Margin="5"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                       IsVisible="{Binding !NeedsPassword}" />
+        <StackPanel VerticalAlignment="Center" Spacing="4" IsEnabled="{Binding !Changing}">
+            <TextBlock Padding="5 0" Text="{Binding Fingerprint}" HorizontalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       IsVisible="{Binding Fingerprint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowProvidePassword}" Padding="5" HorizontalAlignment="Stretch"
                     Background="{DynamicResource AccentHoverBrush}"
                     Foreground="{DynamicResource AccentForegroundBrush}"
@@ -98,7 +106,7 @@
                     CommandParameter="{Binding .}"
                     HorizontalContentAlignment="Center"
                     Content="{avalonia:MaterialIconTextExt Kind=KeyOutline, Text={x:Static openSshGui:StringsAndTexts.MainWindowProvidePassword}}" />
-        </Panel>
+        </StackPanel>
     </DataTemplate>
     <DataTemplate x:Key="SshKeyTypeStyle" DataType="keys:SshKeyFile">
         <Grid ColumnDefinitions="* 3*" VerticalAlignment="Center"

@@ -100,8 +100,7 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
 
     private void UpdateAddButton()
     {
-        // The public key of a locked key is not available.
-        AddButtonEnabled = SelectedKey is { PrivateKeyFile: not null } key
+        AddButtonEnabled = SelectedKey is { HasPublicKey: true } key
                            && AuthorizedKeysFileRemote is { } remote
                            && remote.CanAdd(key.AuthorizedKey);
     }

@@ -14,6 +14,7 @@ using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
+using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Resources.Wrapper;
@@ -160,7 +161,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         var authorizedKeys = await ShowAsync<EditAuthorizedKeysWindow, EditAuthorizedKeysViewModel>(withLockedKey: true);
         authorizedKeys.ViewModel!.SelectedKey!.NeedsPassword.ShouldBeTrue();
         authorizedKeys.ViewModel.SelectedKey.ToString().ShouldBe("id_locked");
-        authorizedKeys.ViewModel.AddButtonEnabled.ShouldBeFalse();
+        authorizedKeys.ViewModel.AddButtonEnabled.ShouldBeFalse(); // No server is connected.
         authorizedKeys.Close();
 
         var connect = await ShowAsync<ConnectToServerWindow, ConnectToServerViewModel>(withLockedKey: true);
@@ -168,6 +169,38 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         connect.IsVisible.ShouldBeTrue();
         connect.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task AuthorizedKeys_LockedKey_CanBeAddedToTheServer()
+    {
+        var window = await ShowAsync<EditAuthorizedKeysWindow, EditAuthorizedKeysViewModel>(withLockedKey: true);
+        var remote = AuthorizedKeysFile.Parse(string.Empty);
+        window.ViewModel!.AuthorizedKeysFileRemote = remote;
+        window.ViewModel.AddButtonEnabled.ShouldBeTrue();
+
+        window.ViewModel.AddKeyCommand.Execute(window.ViewModel.SelectedKey!).Subscribe();
+
+        var publicKey = (await File.ReadAllTextAsync(Path.Combine(_home.FullName, "id_locked.pub"), Token)).Trim();
+        remote.ApplyTo(string.Empty).ShouldBe($"{publicKey}\n");
+        window.ViewModel.AddButtonEnabled.ShouldBeFalse();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task MainWindow_LockedKey_ShowsFingerprintAndExportsOnlyThePublicKey()
+    {
+        var window = await ShowAsync<MainWindow, MainWindowViewModel>(withLockedKey: true);
+        var key = window.ViewModel!.SshKeyManager.SshKeys.ShouldHaveSingleItem();
+        key.Fingerprint.ShouldNotBeEmpty();
+        bool IsEnabled(string name) => window.GetVisualDescendants().OfType<Button>()
+            .Single(button => AutomationProperties.GetName(button) == name).IsEffectivelyEnabled;
+
+        window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text)
+            .Intersect(["id_locked", key.Fingerprint]).Count().ShouldBe(2);
+        IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText).ShouldBeTrue();
+        IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText).ShouldBeFalse();
+        window.Close();
     }
 
     [AvaloniaFact]
