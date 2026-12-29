@@ -9,7 +9,7 @@
     IgnorableNamespaces="uap uap3 desktop rescap">
 
     <!-- x-release-please-start-version -->
-    <Identity Name="44576Frequency403.OpenSSHGUI" Publisher="CN=5BB5D2AA-F2E7-42AB-B250-A7C053BA5A6D" Version="3.5.0.0" ProcessorArchitecture="x64"/>
+    <Identity Name="44576Frequency403.OpenSSHGUI" Publisher="CN=5BB5D2AA-F2E7-42AB-B250-A7C053BA5A6D" Version="3.6.0.0" ProcessorArchitecture="x64"/>
     <!-- x-release-please-end -->
 
     <Properties>
