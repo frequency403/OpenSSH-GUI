@@ -4,11 +4,9 @@
 ;  makensis -NOCD -DSOURCE_EXE=path/to/app.exe installer/OpenSSH-GUI.nsi
 ; ============================================================
 
-!ifndef APP_VERSION
-  !define APP_VERSION "3.4.0" ; x-release-please-version
-!endif
 
 !define APP_NAME    "OpenSSH GUI"
+!define APP_VERSION "3.4.0" ; x-release-please-version
 !define PUBLISHER   "frequency403"
 !define EXE_NAME    "OpenSSH-GUI.exe"
 !define INSTALL_DIR "$PROGRAMFILES64\OpenSSH-GUI"

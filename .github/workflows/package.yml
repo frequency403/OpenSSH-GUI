@@ -27,7 +27,12 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        rid: [ win-x64, linux-x64, osx-x64, osx-arm64 ]
+        # release.yml publishes every artifact named package-*. The Windows executable is only released as installer.
+        include:
+          - { rid: win-x64, artifact: unpackaged-win-x64 }
+          - { rid: linux-x64, artifact: package-linux-x64 }
+          - { rid: osx-x64, artifact: package-osx-x64 }
+          - { rid: osx-arm64, artifact: package-osx-arm64 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -41,7 +46,7 @@ jobs:
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: package-${{ matrix.rid }}
+          name: ${{ matrix.artifact }}
           path: artifacts/OpenSSH-GUI-*
           if-no-files-found: error
 
@@ -97,7 +102,7 @@ jobs:
 
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
-          name: package-win-x64
+          name: unpackaged-win-x64
           path: artifacts
 
       - name: Install NSIS
@@ -159,7 +164,7 @@ jobs:
 
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
-          name: package-win-x64
+          name: unpackaged-win-x64
           path: artifacts
 
       - name: Start the application

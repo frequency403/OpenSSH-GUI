@@ -4,9 +4,17 @@
         <Platform Name="x64" />
         <Platform Name="x86" />
     </Configurations>
-    <Folder Name="/AppImageAssets/">
-        <File Path="appimage/AppRun" />
-        <File Path="appimage/io.github.frequency403.openssh_gui.metainfo.xml" />
+    <Folder Name="/Packaging/">
+        <File Path=".config/dotnet-tools.json" />
+        <File Path="release-please-config.json" />
+        <File Path="packaging/Package.targets" />
+        <File Path="packaging/appicon.png" />
+        <File Path="packaging/appimagetool.sha256" />
+        <File Path="packaging/io.github.frequency403.openssh_gui.desktop" />
+        <File Path="packaging/openssh-gui.desktop" />
+        <File Path="packaging/openssh-gui.icns" />
+        <File Path="packaging/openssh-gui.metainfo.xml" />
+        <File Path="packaging/openssh-gui.pupnet.conf" />
     </Folder>
     <Folder Name="/AUR Files/">
         <File Path="openssh-gui-bin/PKGBUILD" />
@@ -14,17 +22,16 @@
         <File Path="openssh-gui.desktop" />
     </Folder>
     <Folder Name="/CI/">
-        <File Path=".github/actions/build-appimage/action.yml" />
-        <File Path=".github/actions/deploy-aur/action.yml" />
-        <File Path=".github/actions/determine-version/action.yml" />
         <File Path=".github/FUNDING.yml" />
-        <File Path=".github/workflows/build.yml" />
-        <File Path=".github/workflows/deploy-release.yml" />
-        <File Path=".github/workflows/version-guard.yml" />
-        <File Path=".github/workflows/auto-tag.yml" />
-        <File Path=".github/workflows/build-and-package.yml" />
+        <File Path=".github/workflows/aur-git.yml" />
+        <File Path=".github/workflows/claude-review.yml" />
+        <File Path=".github/workflows/docs.yml" />
+        <File Path=".github/workflows/package.yml" />
+        <File Path=".github/workflows/pr-title.yml" />
+        <File Path=".github/workflows/release.yml" />
+        <File Path=".github/workflows/test-macos.yml" />
         <File Path=".github/workflows/test.yml" />
-        <File Path=".github/workflows/staging.yml" />
+        <File Path=".github/workflows/workflows.yml" />
     </Folder>
     <Folder Name="/Solution Items/">
         <File Path=".gitignore" />
