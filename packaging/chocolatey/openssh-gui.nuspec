@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>openssh-gui</id>
+    <version>$version$</version>
+    <title>OpenSSH GUI</title>
+    <authors>Oliver Schantz</authors>
+    <owners>frequency403</owners>
+    <copyright>Copyright (c) Oliver Schantz and contributors</copyright>
+    <projectUrl>https://frequency403.github.io/OpenSSH-GUI/</projectUrl>
+    <projectSourceUrl>https://github.com/frequency403/OpenSSH-GUI</projectSourceUrl>
+    <packageSourceUrl>https://github.com/frequency403/OpenSSH-GUI/tree/main/packaging/chocolatey</packageSourceUrl>
+    <docsUrl>https://github.com/frequency403/OpenSSH-GUI#readme</docsUrl>
+    <bugTrackerUrl>https://github.com/frequency403/OpenSSH-GUI/issues</bugTrackerUrl>
+    <licenseUrl>https://github.com/frequency403/OpenSSH-GUI/blob/main/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <iconUrl>https://frequency403.github.io/OpenSSH-GUI/assets/icon.svg</iconUrl>
+    <tags>openssh ssh ssh-keys ssh-agent ssh-config known-hosts authorized-keys putty ppk foss</tags>
+    <summary>SSH key manager with a GUI: keys, SSH config, known_hosts, authorized_keys and SSH agent</summary>
+    <description>OpenSSH GUI manages SSH keys and SSH files in one place, without ssh-keygen or a text editor. It works locally, without a cloud service or telemetry.
+
+- Generate, convert, rename and delete keys, and change passphrases
+- Edit the SSH config, known_hosts and authorized_keys, also on a connected server
+- See, add and remove the keys of the SSH agent</description>
+    <releaseNotes>https://github.com/frequency403/OpenSSH-GUI/releases/tag/v$version$</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+    <file src="..\..\OpenSSH-GUI-Setup.exe" target="tools" />
+  </files>
+</package>

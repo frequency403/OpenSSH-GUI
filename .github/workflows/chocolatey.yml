@@ -1,0 +1,53 @@
+name: Chocolatey
+
+# Submits a release to the community repository https://community.chocolatey.org/packages/openssh-gui. release.yml calls it.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      CHOCOLATEY_API_KEY:
+        required: false
+
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the release
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    name: Push the package
+    runs-on: windows-latest
+    # GitHub fills in the secrets of this environment, also when a caller passes them by name and they exist only here.
+    environment: { name: release, deployment: false }
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The package contains the published file, so everyone can compare it with the release.
+      - name: Download the setup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release download $env:TAG --pattern OpenSSH-GUI-Setup.exe
+
+      # The community repository requires a LICENSE.txt. A nuspec file cannot rename files without extension.
+      - name: Add the license
+        run: Copy-Item LICENSE packaging/chocolatey/tools/LICENSE.txt
+
+      - name: Package
+        run: choco pack packaging/chocolatey/openssh-gui.nuspec "version=$((Get-Item OpenSSH-GUI-Setup.exe).VersionInfo.ProductVersion.Trim())"
+
+      - name: Push
+        env:
+          API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+        run: choco push (Get-Item openssh-gui.*.nupkg).Name --source https://push.chocolatey.org/ --api-key $env:API_KEY

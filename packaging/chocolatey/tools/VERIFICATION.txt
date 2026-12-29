@@ -1,0 +1,24 @@
+VERIFICATION
+Verification is intended to assist the Chocolatey moderators and community
+in verifying that this package's contents are trustworthy.
+
+This package is published by the author of OpenSSH GUI. OpenSSH-GUI-Setup.exe
+is the same file as in the GitHub release of this version:
+
+  https://github.com/frequency403/OpenSSH-GUI/releases
+
+1. Get the checksum of the file in this package:
+
+     Get-FileHash OpenSSH-GUI-Setup.exe -Algorithm SHA256
+
+2. Compare it with the SHA-256 checksum that GitHub shows next to
+   OpenSSH-GUI-Setup.exe in the release.
+
+GitHub Actions builds the file from the source code and signs an attestation
+for it. The GitHub CLI checks it:
+
+     gh attestation verify OpenSSH-GUI-Setup.exe --repo frequency403/OpenSSH-GUI
+
+LICENSE.txt is the file LICENSE of the repository:
+
+  https://github.com/frequency403/OpenSSH-GUI/blob/main/LICENSE
