@@ -213,7 +213,7 @@ Changes here need tests and careful review.
 - **Workflows:**
   - `test.yml` ("Tests"): every `pull_request`. Ubuntu and Windows, unit and UI tests as separate steps. No path filter, because the checks `ubuntu-latest` and `windows-latest` are meant as required checks and a skipped workflow would block the PR. Renaming the jobs breaks the ruleset.
   - `test-macos.yml`: all tests on macOS. Runs for platform-specific files (paths are listed in the file, extend the list when you add such code), in the release PR, nightly and on demand. Hosted macOS runners are scarce.
-  - `docs.yml` checks local links in Markdown files, `workflows.yml` runs actionlint, `pr-title.yml` requires Conventional Commit PR titles.
+  - `docs.yml` checks local links in Markdown files, `workflows.yml` runs actionlint and zizmor (security checks of the workflows; findings from medium severity fail the check), `pr-title.yml` requires Conventional Commit PR titles.
   - Avoid custom scripts in CI: use built-in features, MSBuild or maintained actions first.
   - `release.yml`: every push to `main`. release-please updates the release PR. When that PR is merged, it creates the tag and a draft release, and the same run calls `package.yml`, uploads the files, publishes the release and then updates both AUR packages, winget and the Microsoft Store independently of each other. Every release opens a pull request at winget-pkgs, so collect changes instead of releasing often.
   - `aur.yml`: builds, installs and starts both AUR packages in an Arch Linux container when a PKGBUILD changes. Nothing is published outside of a release.
