@@ -13,6 +13,7 @@ on:
       - '**/*.csproj'
       - 'Directory.Packages.props'
       - 'global.json'
+      - 'packaging/Package.targets'
       - 'OpenSSH_GUI/Program.cs'
       - 'OpenSSH_GUI/App.axaml.cs'
       - 'OpenSSH_GUI.Core/Configuration/**'
@@ -53,3 +54,12 @@ jobs:
 
       - name: All tests
         run: dotnet test OpenSSH_GUI.slnx --configuration Release --no-build
+
+      # Creates the same bundle as package.yml, which cannot start it on Linux.
+      - name: Package the app bundle
+        run: dotnet build OpenSSH_GUI --configuration Release --runtime osx-arm64 -t:Package
+
+      - name: Start the app bundle
+        env:
+          OPENSSH_GUI_BINARY: ${{ github.workspace }}/artifacts/osx-arm64/OpenSSH GUI.app/Contents/MacOS/OpenSSH_GUI
+        run: dotnet test OpenSSH_GUI.slnx --configuration Release --no-build --filter "Category=Package"

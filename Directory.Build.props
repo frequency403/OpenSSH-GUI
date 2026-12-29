@@ -4,6 +4,10 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <LangVersion>default</LangVersion>
+        <Product>OpenSSH-GUI</Product>
+        <Company>frequency403</Company>
+        <Authors>Oliver Schantz</Authors>
+        <Copyright>Copyright (c) Oliver Schantz and contributors</Copyright>
         <PackageProjectUrl>https://github.com/frequency403/OpenSSH-GUI</PackageProjectUrl>
         <VersionPrefix>3.4.0</VersionPrefix>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>

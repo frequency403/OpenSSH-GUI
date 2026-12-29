@@ -6,3 +6,6 @@ riderModule.iml
 .idea/
 publish
 *.DotSettings.user
+# Release files created by packaging/Package.targets and PupNet
+/artifacts/
+/OpenSSH-GUI-*

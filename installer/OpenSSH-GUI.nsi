@@ -1,16 +1,18 @@
 ; ============================================================
 ;  OpenSSH-GUI — NSIS Installer Script
-;  Placeholders (@@VAR@@) are substituted at build time
-;  via sed in the create_installer job of deploy-release.yml
+;  Build from the repository root:
+;  makensis -NOCD -DSOURCE_EXE=path/to/app.exe installer/OpenSSH-GUI.nsi
 ; ============================================================
 
+!ifndef APP_VERSION
+  !define APP_VERSION "3.4.0" ; x-release-please-version
+!endif
+
 !define APP_NAME    "OpenSSH GUI"
-!define APP_VERSION "@@VERSION@@"
 !define PUBLISHER   "frequency403"
 !define EXE_NAME    "OpenSSH-GUI.exe"
 !define INSTALL_DIR "$PROGRAMFILES64\OpenSSH-GUI"
 !define REG_KEY     "Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenSSH-GUI"
-!define SOURCE_EXE  "@@SOURCE_EXE@@"
 
 ; ── Output ────────────────────────────────────────────────
 Name             "${APP_NAME} ${APP_VERSION}"
@@ -20,15 +22,25 @@ InstallDirRegKey HKLM "Software\OpenSSH-GUI" "Install_Dir"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 
+; ── File metadata ─────────────────────────────────────────
+VIProductVersion "${APP_VERSION}.0"
+VIFileVersion    "${APP_VERSION}.0"
+VIAddVersionKey  "ProductName"     "OpenSSH-GUI"
+VIAddVersionKey  "ProductVersion"  "${APP_VERSION}"
+VIAddVersionKey  "FileVersion"     "${APP_VERSION}"
+VIAddVersionKey  "FileDescription" "OpenSSH GUI Setup"
+VIAddVersionKey  "CompanyName"     "${PUBLISHER}"
+VIAddVersionKey  "LegalCopyright"  "Copyright (c) Oliver Schantz and contributors"
+
 ; ── Icons ─────────────────────────────────────────────────
-Icon    "installer-icon.ico"
+Icon    "images/openssh-gui.ico"
 
 ; ── MUI2 ──────────────────────────────────────────────────
 !include "MUI2.nsh"
 
 !define MUI_ABORTWARNING
-!define MUI_ICON   "installer-icon.ico"
-!define MUI_UNICON "installer-icon.ico"
+!define MUI_ICON   "images/openssh-gui.ico"
+!define MUI_UNICON "images/openssh-gui.ico"
 
 !define MUI_WELCOMEPAGE_TITLE     "Installing ${APP_NAME} ${APP_VERSION}"
 !define MUI_WELCOMEPAGE_TEXT      "This wizard will install ${APP_NAME} on your computer.$\r$\n$\r$\nClick Next to continue."
