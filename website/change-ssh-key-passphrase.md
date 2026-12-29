@@ -3,7 +3,7 @@ title: Change or remove the passphrase of an SSH key
 description: Add, change or remove the passphrase of an existing SSH key with a GUI or with ssh-keygen. The key stays the same, so servers need no change.
 permalink: /change-ssh-key-passphrase/
 guide: true
-order: 5
+order: 6
 summary: With a GUI or with ssh-keygen, without creating a new key.
 ---
 
@@ -14,7 +14,7 @@ The passphrase protects the private key file on your computer. Changing it only 
 ## With OpenSSH GUI
 
 1. If the key already has a passphrase, click "Provide Password" in its row and enter the current one.
-2. Open the key details with the purple button at the end of the row.
+2. Open the key details with the "…" button at the end of the row and "Key details". Up to version 3.7.0 it is the purple button.
 3. Click the button with the key and the exclamation mark at the top.
 4. Enter the new passphrase and confirm with OK. Leave the field empty to remove the passphrase.
 

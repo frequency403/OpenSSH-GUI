@@ -23,6 +23,7 @@ The Windows setup is not code-signed and the macOS app is not notarized, so both
 ## Features
 
 - **Keys:** generate RSA, ECDSA and ED25519 keys, change passphrases, rename, delete and export
+- **Server setup:** add a public key to a server and test the login, like `ssh-copy-id`
 - **PuTTY:** convert keys between OpenSSH and `.ppk` (v2 and v3)
 - **SSH config:** edit `~/.ssh/config` with a form for new hosts, a syntax check and a backup
 - **SSH agent:** see which keys the agent holds, add and remove them
@@ -36,6 +37,7 @@ More screenshots and all options are in the [user guide](docs/usage.md).
 
 - [Convert a PuTTY `.ppk` key to OpenSSH](https://frequency403.github.io/OpenSSH-GUI/convert-ppk-to-openssh/)
 - [Create and edit the SSH config file on Windows](https://frequency403.github.io/OpenSSH-GUI/ssh-config-windows/)
+- [Use `ssh-copy-id` on Windows](https://frequency403.github.io/OpenSSH-GUI/ssh-copy-id-windows/)
 - [Use several SSH keys for GitHub or GitLab](https://frequency403.github.io/OpenSSH-GUI/multiple-ssh-keys-github/)
 - [Remove a host from `known_hosts`](https://frequency403.github.io/OpenSSH-GUI/remove-host-from-known-hosts/)
 - [Change or remove the passphrase of an SSH key](https://frequency403.github.io/OpenSSH-GUI/change-ssh-key-passphrase/)

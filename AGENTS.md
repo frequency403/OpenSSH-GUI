@@ -8,6 +8,7 @@ OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH
 - find, load, generate, re-encrypt, rename, convert (OpenSSH/PuTTY) and delete SSH keys;
 - list, add and remove the keys of the SSH agent (`ISshAgentService`, based on SshNet.Agent);
 - edit `known_hosts` and `authorized_keys` locally, and on remote servers over SFTP;
+- set up a public key on a server and test the login (`ServerConnectionService.InstallPublicKeyAsync`, `InstallKeyWindow`);
 - verify server host keys against `known_hosts` (TOFU);
 - parse `ssh_config`/`sshd_config` and expose them through `Microsoft.Extensions.Configuration`.
 
@@ -108,7 +109,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 - App config is `ApplicationConfiguration` (`OpenSSH_GUI.Core/Configuration/`): `required` properties with DataAnnotations, validated on start.
 - JSON uses the source-generated `SourceGenerationContext`, declared at the bottom of `OpenSSH_GUI.Core/Configuration/ApplicationConfiguration.cs`. Add new serializable types there as `[JsonSerializable(typeof(X))]`.
 - Read app config via `IMutableConfiguration<ApplicationConfiguration>.Current` or `IOptionsMonitor<ApplicationConfiguration>` (`MutableConfiguration<T>` wraps the monitor). Write only through `IMutableConfiguration<T>` (`ExecuteConfigurationUpdateAsync` / `SetPropertyValueAsync`), which writes a temp file (`Path.GetTempFileName()`) and moves it over the target under a semaphore. React to the `ConfigurationChanged` event.
-- SSH config is **not** registered as options: inject `IConfiguration` and call `GetSection("SshConfig").Get<SshConfiguration>()` (as in `DirectoryCrawler`, `ConnectToServerViewModel`).
+- SSH config is **not** registered as options: inject `IConfiguration` and call `GetSection("SshConfig").Get<SshConfiguration>()` (as in `DirectoryCrawler`). For the hosts, use `IConfiguration.GetSshHosts()`.
 
 ### Logging
 - Inject `ILogger<T>` (MEL), backed by Serilog. SSH.NET logs are bridged by `SshNetLoggingConfiguration.InitializeLogging`.
@@ -180,6 +181,7 @@ Changes here need tests and careful review.
    - `RemoteSshDirectoryMode = 700` and `RemoteSshFileMode = 600` are SSH.NET "decimal-octal" literals. **Do not change them to `0x1C0` or other octal forms.** They are applied only when the server OS is Unix/MacOSX and only on newly created entries; existing remote modes are left unchanged.
    - Never truncate a remote file before its new content is transferred: an empty `authorized_keys` locks the user out. `WriteRemoteFileAsync` writes a temporary file and renames it. It writes into the existing file (shortened only at the end) on Windows servers and where the server does not allow the replacement.
    - Read and write text files through `TextContent`, locally and on the server. It keeps bytes that are not UTF-8.
+   - `InstallPublicKeyAsync` uses connections of its own with the same host key check, and never replaces the current connection.
    - `WouldLockOut` makes the window ask before the last key of the current connection is removed.
    - Keep `OperationTimeout` and `KeepAliveInterval`: without a limit, a dead connection blocks a window forever. `ErrorOccurred` sets `IsConnected` to `false`, on the context that connected.
    - Use SFTP for remote file access. The only remote shell commands are the fixed strings `uname -s` and `ver` in `GetServerOsAsync`. Never interpolate user or file data into `CreateCommand`.
@@ -202,7 +204,7 @@ Changes here need tests and careful review.
 - **Fixtures:** `OpenSSH_GUI.Tests/Assets/Testfiles/`, embedded as `OpenSSH_GUI.Tests.Assets.Testfiles.<file>`.
 - **Real keys:** generate with SshNet.Keygen (`SshKey.Generate`); see `BasicSshKeyFileInformationTests`, `SshKeyManagerPasswordTests`.
 - **Cross-platform:** CI runs tests on Ubuntu, Windows and macOS; tests must pass on all three.
-- **Real programs:** `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests` start `sshd` as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
+- **Real programs:** `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests` and `InstallKeyWindowUiTests` start `sshd` (`SshTestServer`) as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
 - **Coverage gaps:** no tests for the key details window, and only the names of controls, the options menu and the row of a locked key are tested in the main and settings windows. Add tests when you change these areas.
 
 ## Branches, versioning, commits and PRs

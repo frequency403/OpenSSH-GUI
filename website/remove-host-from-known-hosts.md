@@ -3,7 +3,7 @@ title: Remove a host from known_hosts
 description: Fix the SSH warning that the remote host identification has changed. Check the server first, then remove its old key from known_hosts.
 permalink: /remove-host-from-known-hosts/
 guide: true
-order: 4
+order: 5
 summary: What to do when the host identification has changed.
 ---
 
@@ -31,7 +31,7 @@ Compare it with the fingerprint in the warning.
 
 Use a version after 3.4.2. Older versions do not save this change.
 
-1. Click the blue button at the bottom of the main window to open `known_hosts`.
+1. Click "known_hosts" at the bottom of the main window. Up to version 3.7.0 it is the blue button.
 2. Find the server in the list. Expand it if you want to remove only one of its keys.
 3. Click the green check mark of the host or key to mark it for deletion.
 4. Click the green save button.

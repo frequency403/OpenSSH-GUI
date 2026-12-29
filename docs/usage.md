@@ -58,7 +58,7 @@ The application creates these paths if they do not exist:
 
 ## Windows and features
 
-All windows can be used with the keyboard, and buttons and fields have names for screen readers. In the windows for a new key, the server connection and the export, Enter confirms and Escape cancels. While no server is connected, Enter tests the connection. Windows that edit a file ignore both keys, so that nothing is saved or discarded by accident; in the SSH config editor, Enter in the fields above the text adds the host.
+All windows can be used with the keyboard, and buttons and fields have names for screen readers. In the windows for a new key, the server connection, the export and the setup on a server, Enter confirms and Escape cancels. While no server is connected, Enter tests the connection. Windows that edit a file ignore both keys, so that nothing is saved or discarded by accident; in the SSH config editor, Enter in the fields above the text adds the host.
 
 ### Main window
 
@@ -71,13 +71,28 @@ The main window lists all discovered SSH keys in a table. Each row shows:
 - File name; the tooltip shows the complete path
 - SHA-256 fingerprint; password-protected keys show a **Provide Password** button below it
 - Comment
-- Action buttons: export public key, export private key, open FileInfo window
+- Actions: **Set up on server** adds the key to a server, the next button copies the public key. The menu behind **…** opens the key details and exports the public or private key
+
+The buttons at the bottom add a key and open `known_hosts`, `authorized_keys` and the SSH agent.
 
 The fingerprint and the export of the public key need no passphrase. The exception is a locked key in an older PEM format without a `.pub` file.
 
 Keys are recognized by their content, so names with dots such as `server.example.com` work. Backup copies (`.bak`, `.old`) are left out.
 
 Hosts from `~/.ssh/config` are offered for a quick connection.
+
+### Set up a key on a server
+
+![Window that sets up a key on a server](images/set-up-key.png)
+
+Click **Set up on server** in the row of a key. This does the same as `ssh-copy-id`: the public key is added to `~/.ssh/authorized_keys` on the server. Existing lines are kept, and a key that is already there is not added again.
+
+- **Server:** choose a host from `~/.ssh/config`, or enter host name (with a port as `host:2222`) and user.
+- **Login:** enter the password, or log in with your unlocked keys. The password is not saved.
+- **Test:** afterwards the application logs in with the new key and shows the result. A key with a passphrase must be unlocked for the test, but not for the setup.
+- **Save the server:** if the host is not in `~/.ssh/config` yet, enter a name and click **Save**. Then `ssh <name>` uses this key.
+
+A connection that is already open stays open. On Windows servers, OpenSSH reads the keys of administrators from `C:\ProgramData\ssh\administrators_authorized_keys`. The application does not change this file and shows a note.
 
 ### SSH config editor
 
@@ -93,7 +108,7 @@ Open it from the settings icon in the main window. It edits the local `~/.ssh/co
 
 ![SSH agent window](images/ssh-agent.png)
 
-Open it with the purple button in the main window. The window lists the keys that the running SSH agent holds. Every change takes effect immediately, and the key files are never changed.
+Open it with **SSH agent** in the main window. The window lists the keys that the running SSH agent holds. Every change takes effect immediately, and the key files are never changed.
 
 - **Add:** choose a key at the bottom and click the green button. A key with a passphrase appears there after you unlocked it in the main window with **Provide Password**.
 - **Remove:** remove a single key with the button in its row, or all keys with the button at the top.

@@ -21,13 +21,14 @@ title: SSH key manager with a GUI for Windows, Linux and macOS
 </section>
 
 <figure class="wide">
-  <img src="{{ '/assets/main-window.png' | relative_url }}" width="1150" height="450" alt="Main window listing SSH keys with type, file name, fingerprint and comment">
+  <img src="{{ '/assets/main-window.png' | relative_url }}" width="1250" height="450" alt="Main window listing SSH keys with type, file name, fingerprint, comment and actions">
 </figure>
 
 <section class="tasks">
   <h2>What you can do with it</h2>
   <dl>
     <div><dt>Create keys</dt><dd>RSA, ECDSA and ED25519, with key size, passphrase and comment.</dd></div>
+    <div><dt>Set up keys on a server</dt><dd>Adds the public key and tests the login, like <code>ssh-copy-id</code>. From version 3.8.0.</dd></div>
     <div><dt>Convert keys</dt><dd>Between OpenSSH and PuTTY <code>.ppk</code>, versions 2 and 3.</dd></div>
     <div><dt>Change passphrases</dt><dd>Add, change or remove the passphrase of an existing key.</dd></div>
     <div><dt>Edit the SSH config</dt><dd>Add hosts with a form. The syntax is checked before saving, and the old file is kept as a backup.</dd></div>
