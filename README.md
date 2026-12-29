@@ -27,7 +27,7 @@ Package repository hosting is graciously provided by [Cloudsmith](https://clouds
 ## Features
 
 - **Keys:** generate RSA, ECDSA and ED25519 keys, change passphrases, rename, delete and export
-- **Server setup:** upload a public key to the connected server and test the login, like `ssh-copy-id`
+- **Server setup:** upload a public key to the connected server and test the login, like `ssh-copy-id` (from version 3.8.0)
 - **PuTTY:** convert keys between OpenSSH and `.ppk` (v2 and v3)
 - **SSH config:** edit `~/.ssh/config` with a form for new hosts, a syntax check and a backup
 - **SSH agent:** see which keys the agent holds, add and remove them
