@@ -11,12 +11,14 @@
             </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Dark">
+                    <WindowIcon x:Key="AppIcon">avares://OpenSSH_GUI/Assets/openssh-gui.ico</WindowIcon>
                     <ResourceDictionary.MergedDictionaries>
                         <ResourceInclude Source="Resources/Styles/ColorsDark.axaml" />
                     </ResourceDictionary.MergedDictionaries>
                 </ResourceDictionary>
 
                 <ResourceDictionary x:Key="Light">
+                    <WindowIcon x:Key="AppIcon">avares://OpenSSH_GUI/Assets/openssh-gui-light.ico</WindowIcon>
                     <ResourceDictionary.MergedDictionaries>
                         <ResourceInclude Source="Resources/Styles/ColorsLight.axaml" />
                     </ResourceDictionary.MergedDictionaries>
@@ -32,6 +34,9 @@
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
         <Style Selector="Control">
             <Setter Property="ToolTip.ShowDelay" Value="0" />
+        </Style>
+        <Style Selector=":is(Window)">
+            <Setter Property="Icon" Value="{DynamicResource AppIcon}" />
         </Style>
         <Style Selector="TextBlock">
             <Setter Property="FontSize" Value="{DynamicResource SystemFontSize}" />

@@ -2,7 +2,6 @@
   <!-- Target framework and other specs in Directory.Build.props -->
   <ItemGroup>
     <PackageReference Include="Avalonia" />
-    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" />
     <PackageReference Include="Material.Icons" />
     <PackageReference Include="Material.Icons.Avalonia" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />

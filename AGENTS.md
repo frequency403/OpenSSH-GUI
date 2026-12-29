@@ -15,7 +15,7 @@ OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH
 
 | Project | Purpose |
 |---|---|
-| `OpenSSH_GUI/` | The Avalonia app: `Program.cs` (host and bootstrap), `App.axaml(.cs)`, `Views/`, `ViewModels/`, `Services/` (e.g. `HostKeyTrustPrompt`, `ErrorReportPrompt`), `Converters/`, `Extensions/DependencyInjectionExtensions.cs` (app service registrations), `Logging/Enricher/`, `Resources/{Controls,Styles}`, resx strings |
+| `OpenSSH_GUI/` | The Avalonia app: `Program.cs` (host and bootstrap), `App.axaml(.cs)`, `Views/`, `ViewModels/`, `Services/` (e.g. `HostKeyTrustPrompt`, `ErrorReportPrompt`), `Converters/`, `Extensions/DependencyInjectionExtensions.cs` (app service registrations), `Resources/{Controls,Styles}`, resx strings |
 | `OpenSSH_GUI.Core/` | Domain and services: keys (`Lib/Keys`), host keys and TOFU (`Lib/HostKeys`, `Services/KnownHostKeyStore.cs`, `Services/ServerConnectionService.cs`), `known_hosts`/`authorized_keys` models, `ServerConnection` (SSH.NET + SFTP), configuration, MVVM base classes (`MVVM/`, `Resources/Wrapper/WindowBase.cs`), DI helpers (`Extensions/DependencyInjectionExtensions.cs`) |
 | `OpenSSH_GUI.Dialogs/` | Modal dialogs: `IMessageBoxProvider`/`MessageBoxProvider`, `MessageBoxDialog`, `SecureInputDialog`, `ValidatedInputDialog`, `ErrorReportDialog`. Plain Avalonia windows, no ViewModels, no ReactiveUI |
 | `OpenSSH_GUI.SshConfig/` | Reads and edits `ssh_config(5)` for the app, no Avalonia dependency: parser (with `Include`), `SshConfigTextEditor`, `SshWildcardMatcher`, and the `AddSshConfig(...)` configuration provider. It is not a library for others, so it only holds what the app calls |
@@ -23,7 +23,7 @@ OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH
 
 Reference graph: App → Core → (Dialogs, SshConfig). Tests reference all four.
 
-`images/` is a build input (`<ApplicationIcon>../images/openssh-gui.ico`, `<AvaloniaResource Include="../images/**/*">`, the NSIS icon and the AppImage icon `images/openssh-gui.svg`). Do not move or rename those files.
+`images/` is a build input (`<ApplicationIcon>../images/openssh-gui.ico`, `<AvaloniaResource Include="../images/*.ico">` for the window icons, the NSIS icon and the AppImage icon `images/openssh-gui.svg`). Do not move or rename those files.
 
 ## Tech stack
 
@@ -77,7 +77,6 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 
 `App.OnFrameworkInitializationCompleted`:
 - initializes SSH.NET logging (`SshNetLoggingConfiguration.InitializeLogging`);
-- renders the app icons into `AppIconStore`, then calls `Freeze()` (`AddBitmap`/`AddWindowIcon` throw afterwards);
 - applies theme, font size and log level from config (`IMutableConfiguration<ApplicationConfiguration>.Current`);
 - resolves `MainWindow` with `ResolveViewAsync`;
 - runs `SshKeyManager.InitialSearchAsync` when the window opens.
@@ -87,7 +86,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 - Services are mostly singletons (`SshKeyManager`, `ServerConnectionService`, `KnownHostKeyStore`, writer, backup, generator, `DirectoryCrawler`). `SshKeyFile` and `IMessageBoxProvider` are transient. `FileSystemAnalyzer` is a hosted service.
 - **Views and ViewModels** are registered with `services.RegisterViewWithViewModel<TView, TViewModel>(lifetime)` (`OpenSSH_GUI.Core/Extensions/DependencyInjectionExtensions.cs`):
   - Both are **keyed services**, keyed by `typeof(T).Name`. Default lifetime is `Transient`; only the `MainWindow`/`MainWindowViewModel` pair is `Singleton`.
-  - The view is built with `ActivatorUtilities`, then its public `required` properties (`Logger`, `Services`, `AppIconStore` on `WindowBase`) are filled from DI when available.
+  - The view is built with `ActivatorUtilities`, then its public `required` properties (`Logger`, `Services` on `WindowBase`) are filled from DI when available.
   - The VM is resolved in `WindowBase.WindowInitialize` via `GetRequiredKeyedService<TViewModel>(typeof(TViewModel).Name)`, which also sets `ViewModel.GetTopLevel`.
   - **Naming is enforced at startup** (`InvalidOperationException` otherwise): `XWindow` ↔ `XViewModel` (e.g. `ApplicationSettingsWindow`/`ApplicationSettingsViewModel`), or a VM name that starts with the view name and ends in `ViewModel` (e.g. `FileInfoWindow`/`FileInfoWindowViewModel`). Identical view and VM names are rejected.
 - **Opening windows:** `serviceProvider.ResolveViewAsync<TView, TViewModel>()` or `ResolveViewAsync<TView, TViewModel, TParam>(param)`. Each call creates a DI scope, calls `InitializeAsync`, checks `IsInitialized`, and disposes the scope on `Window.Closed`. There is no ViewLocator, no routing, no `ViewModelViewHost`.
@@ -98,7 +97,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 - `ViewModelBase` (`OpenSSH_GUI.Core/MVVM/ViewModelBase.cs`): `ReactiveObject`, `IActivatableViewModel`, `IDisposable`, `IAsyncDisposable`, `IInitializableViewModel`. Provides `MultipleDisposable Disposables`, `ViewModelActivator`, `Close` (a source-generated `[Reactive]` `EventHandler` property, not a C# event) / `RequestClose()`, `IsInitialized`, `BooleanSubmitCommand`, `OpenFlyoutCommand`, `GetTopLevel`.
   - Overrides of `InitializeAsync` must call the base implementation (it sets `IsInitialized` and activates the `Activator`), otherwise `ResolveViewAsync` throws `InvalidOperationException` ("ViewModel not properly initialized"). `ViewModelBase<TParam>` seals the parameterless overload.
   - `CloseOnBooleanSubmit` defaults to `true`, so executing `BooleanSubmitCommand` closes the window.
-- `WindowBase<TVM>` / `WindowBase<TVM, TInit>` (`OpenSSH_GUI.Core/Resources/Wrapper/WindowBase.cs`) derive from ReactiveUI.Avalonia `ReactiveWindow<TVM>`, resolve the keyed VM, wire `Close`, and handle the theme-dependent icon.
+- `WindowBase<TVM>` / `WindowBase<TVM, TInit>` (`OpenSSH_GUI.Core/Resources/Wrapper/WindowBase.cs`) derive from ReactiveUI.Avalonia `ReactiveWindow<TVM>`, resolve the keyed VM, and wire `Close`. A style in `App.axaml` sets the theme-dependent icon of all windows.
 - Code-behind is mostly just a constructor calling `InitializeComponent()`; views are marked `[UsedImplicitly, ExcludeFromViewRegistration]` (ReactiveUI.Binding would otherwise generate `new XWindow()`, but windows are built from DI). Exceptions: `AddKeyWindow` binds validation in `WhenActivated` (`BindValidation`), and `MainWindow` takes `ILogger<MainWindow>` via its constructor and implements `IDialogHost` (`OpenSSH_GUI.Core/Interfaces/Hosts/IDialogHost.cs`).
 - Use source-generated reactive properties on `partial` classes and records. Dispose subscriptions with `.DisposeWith(Disposables)`. Marshal to the UI thread with `ObserveOnUiThread()` (`OpenSSH_GUI.Core/Extensions/ObservableExtensions.cs`); `ObserveOn(AvaloniaScheduler.Instance)` always posts, so the next line would read old values.
 - `[ObservableAsProperty]` goes on a `public partial T X { get; }` property. Pass the initial value to `ToProperty(this, vm => vm.X, initial)`.
@@ -214,7 +213,7 @@ Changes here need tests and careful review.
 - **Workflows:**
   - `test.yml` ("Tests"): every `pull_request`. Ubuntu and Windows, unit and UI tests as separate steps. No path filter, because the checks `ubuntu-latest` and `windows-latest` are meant as required checks and a skipped workflow would block the PR. Renaming the jobs breaks the ruleset.
   - `test-macos.yml`: all tests on macOS. Runs for platform-specific files (paths are listed in the file, extend the list when you add such code), in the release PR, nightly and on demand. Hosted macOS runners are scarce.
-  - `docs.yml` checks local links in Markdown files, `workflows.yml` runs actionlint, `pr-title.yml` requires Conventional Commit PR titles.
+  - `docs.yml` checks local links in Markdown files, `workflows.yml` runs actionlint and zizmor (security checks of the workflows; findings from medium severity fail the check), `pr-title.yml` requires Conventional Commit PR titles.
   - Avoid custom scripts in CI: use built-in features, MSBuild or maintained actions first.
   - `release.yml`: every push to `main`. release-please updates the release PR. When that PR is merged, it creates the tag and a draft release, and the same run calls `package.yml`, uploads the files, publishes the release and then updates both AUR packages, winget, the Microsoft Store and opendesktop independently of each other. Every release opens a pull request at winget-pkgs, so collect changes instead of releasing often.
   - `release-notes.yml`: called by `release.yml` before a release is published. Claude writes a short summary for users from the commits since the previous release, and a second job without access to Claude puts it above the changelog of the release. `CHANGELOG.md` stays unchanged. If it fails, the release is published without a summary; start the workflow by hand with the tag to add it later. It uses the `base-action` of `anthropics/claude-code-action`, because the main action rejects the event `push`.
@@ -234,7 +233,7 @@ Changes here need tests and careful review.
   - the zsync string `gh-releases-zsync|frequency403|OpenSSH-GUI|latest|OpenSSH-GUI-x86_64.AppImage.zsync` in `packaging/openssh-gui.pupnet.conf`;
   - `openssh-gui-bin/PKGBUILD` source URLs;
   - the winget `Setup\.exe$` regex;
-  - `images/openssh-gui.svg` (AppImage icon) and `images/openssh-gui.ico` (application and NSIS icon).
+  - `images/openssh-gui.svg` (AppImage icon) and `images/openssh-gui.ico` (application, window and NSIS icon). `images/openssh-gui-light.ico` is the window icon of the light theme.
 
   The AUR packages take `openssh-gui.desktop`, `images/openssh-gui.svg`, `packaging/appicon.png` and `LICENSE` from the tag. The AppImage uses `packaging/openssh-gui.desktop` and `packaging/openssh-gui.metainfo.xml`, whose macros PupNet replaces.
 - `openssh-gui-git` derives its version in `pkgver()` and builds `#branch=main`. Keep its version scheme, and keep the source URL separate from `url`.
