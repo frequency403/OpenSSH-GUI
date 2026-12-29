@@ -66,6 +66,7 @@ public static class DependencyInjectionExtensions
                 services.RegisterViewWithViewModel<AddKeyWindow, AddKeyWindowViewModel>();
                 services.RegisterViewWithViewModel<ApplicationSettingsWindow, ApplicationSettingsViewModel>();
                 services.RegisterViewWithViewModel<FileInfoWindow, FileInfoWindowViewModel>();
+                services.RegisterViewWithViewModel<InstallKeyWindow, InstallKeyWindowViewModel>();
                 services.RegisterViewWithViewModel<SshAgentWindow, SshAgentWindowViewModel>();
 
                 services.AddTransient<IMessageBoxProvider, MessageBoxProvider>();

@@ -51,47 +51,56 @@
             </StackPanel>
         </StackPanel>
     </DataTemplate>
-    <DataTemplate x:Key="SshKeyExportButtons" DataType="keys:SshKeyFile">
-        <UniformGrid Rows="1" Columns="0" ColumnSpacing="10" HorizontalAlignment="Center">
-            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}" Padding="5" Background="{DynamicResource RevokedBrush}"
-                    HorizontalAlignment="Stretch" IsEnabled="{Binding HasPublicKey}"
-                    Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ShowPublicKeyExportWindowCommand}"
+    <DataTemplate x:Key="SshKeyActions" DataType="keys:SshKeyFile">
+        <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Button Name="InstallKeyButton" IsEnabled="{Binding HasPublicKey}"
+                    Background="{DynamicResource PrimaryBrush}" Foreground="{DynamicResource PrimaryForegroundBrush}"
+                    AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowSetUpOnServer}"
+                    Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).OpenInstallKeyWindowCommand}"
+                    CommandParameter="{Binding .}"
+                    Content="{avalonia:MaterialIconTextExt Kind=ServerPlus, Text={x:Static openSshGui:StringsAndTexts.MainWindowSetUpOnServer}}" />
+            <Button Name="CopyPublicKeyButton" IsEnabled="{Binding HasPublicKey}"
+                    AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowCopyPublicKey}"
+                    Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).CopyPublicKeyCommand}"
                     CommandParameter="{Binding .}">
                 <ToolTip.Tip>
-                    <Label
-                        Content="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}" />
+                    <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowCopyPublicKey}" />
                 </ToolTip.Tip>
-                <StackPanel Orientation="Horizontal">
-                    <avalonia:MaterialIcon Kind="Publish" />
-                    <avalonia:MaterialIcon Kind="KeyOutline" />
-                </StackPanel>
+                <avalonia:MaterialIcon Kind="ContentCopy" />
             </Button>
-            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText}" Padding="5" Background="{DynamicResource ExpiredBrush}"
-                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}"
-                    Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ShowPrivateKeyExportWindowCommand}"
-                    CommandParameter="{Binding .}">
+            <Button Name="MoreActionsButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowMoreActions}">
                 <ToolTip.Tip>
-                    <Label
-                        Content="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText}" />
+                    <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowMoreActions}" />
                 </ToolTip.Tip>
-                <StackPanel Orientation="Horizontal">
-                    <avalonia:MaterialIcon Kind="Publish" />
-                    <avalonia:MaterialIcon Kind="ShieldKeyOutline" />
-                </StackPanel>
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuItem Name="KeyDetailsMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowOpenFileInfoWindow}"
+                                  Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).OpenFileInfoWindowCommand}"
+                                  CommandParameter="{Binding KeyFileInfo.KeyFileSource}">
+                            <MenuItem.Icon>
+                                <avalonia:MaterialIcon Kind="FileCogOutline" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Name="ExportPublicKeyMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}" IsEnabled="{Binding HasPublicKey}"
+                                  Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ShowPublicKeyExportWindowCommand}"
+                                  CommandParameter="{Binding .}">
+                            <MenuItem.Icon>
+                                <avalonia:MaterialIcon Kind="KeyOutline" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Name="ExportPrivateKeyMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText}" IsEnabled="{Binding !NeedsPassword}"
+                                  Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ShowPrivateKeyExportWindowCommand}"
+                                  CommandParameter="{Binding .}">
+                            <MenuItem.Icon>
+                                <avalonia:MaterialIcon Kind="ShieldKeyOutline" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </MenuFlyout>
+                </Button.Flyout>
+                <avalonia:MaterialIcon Kind="DotsHorizontal" />
             </Button>
-            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowOpenFileInfoWindow}" Padding="5" Background="{DynamicResource NavigationActiveBrush}"
-                    HorizontalAlignment="Stretch"
-                    Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).OpenFileInfoWindowCommand}"
-                    CommandParameter="{Binding KeyFileInfo.KeyFileSource}">
-                <ToolTip.Tip>
-                    <Label
-                        Content="{x:Static openSshGui:StringsAndTexts.MainWindowOpenFileInfoWindow}" />
-                </ToolTip.Tip>
-                <StackPanel>
-                    <avalonia:MaterialIcon Kind="FileCogOutline" />
-                </StackPanel>
-            </Button>
-        </UniformGrid>
+        </StackPanel>
     </DataTemplate>
     <DataTemplate x:Key="SshKeyFingerprintStyle" DataType="keys:SshKeyFile">
         <StackPanel VerticalAlignment="Center" Spacing="4" IsEnabled="{Binding !Changing}">

@@ -193,13 +193,17 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         var window = await ShowAsync<MainWindow, MainWindowViewModel>(withLockedKey: true);
         var key = window.ViewModel!.SshKeyManager.SshKeys.ShouldHaveSingleItem();
         key.Fingerprint.ShouldNotBeEmpty();
-        bool IsEnabled(string name) => window.GetVisualDescendants().OfType<Button>()
-            .Single(button => AutomationProperties.GetName(button) == name).IsEffectivelyEnabled;
-
         window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text)
             .Intersect(["id_locked", key.Fingerprint]).Count().ShouldBe(2);
-        IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText).ShouldBeTrue();
-        IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText).ShouldBeFalse();
+        Button Find(string name) => window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == name);
+        Find("InstallKeyButton").IsEffectivelyEnabled.ShouldBeTrue();
+        Find("CopyPublicKeyButton").IsEffectivelyEnabled.ShouldBeTrue();
+
+        var menu = (MenuFlyout)Find("MoreActionsButton").Flyout!;
+        menu.ShowAt(Find("MoreActionsButton"));
+        Dispatcher.UIThread.RunJobs();
+        menu.Items.OfType<MenuItem>().Where(item => item.IsEffectivelyEnabled).Select(item => item.Name)
+            .ShouldBe(["KeyDetailsMenuItem", "ExportPublicKeyMenuItem"]);
         window.Close();
     }
 
@@ -268,7 +272,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
     }
 
     /// <summary>Controls that belong to the template of another control are covered by the name of that control.</summary>
-    private static string[] ControlsWithoutName(Window window)
+    internal static string[] ControlsWithoutName(Window window)
     {
         var controls = window.GetVisualDescendants().OfType<Control>()
             .Where(control => control is Button or TextBox or ComboBox or NumericUpDown && control.TemplatedParent is null)

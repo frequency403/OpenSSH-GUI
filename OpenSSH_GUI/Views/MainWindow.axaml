@@ -8,10 +8,10 @@
         xmlns:converters="clr-namespace:OpenSSH_GUI.Converters"
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:keys="clr-namespace:OpenSSH_GUI.Core.Lib.Keys;assembly=OpenSSH_GUI.Core"
-        mc:Ignorable="d" d:DesignWidth="1150" d:DesignHeight="450"
+        mc:Ignorable="d" d:DesignWidth="1250" d:DesignHeight="450"
         x:Class="OpenSSH_GUI.Views.MainWindow"
         x:DataType="viewModels:MainWindowViewModel"
-        Width="1150"
+        Width="1250"
         Height="450"
         Title="{Binding WindowTitle}">
     <Window.Styles>
@@ -160,9 +160,9 @@
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
 
-                <!-- Export / Actions column -->
-                <DataGridTemplateColumn Width="190" CanUserSort="False" CanUserResize="False"
-                                        CanUserReorder="False" CellTemplate="{StaticResource SshKeyExportButtons}">
+                <!-- Actions column -->
+                <DataGridTemplateColumn Width="Auto" CanUserSort="False" CanUserResize="False"
+                                        CanUserReorder="False" CellTemplate="{StaticResource SshKeyActions}">
                     <DataGridTemplateColumn.Header>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="3" Margin="5">
                             <materialIcons:MaterialIcon Kind="CursorDefaultClickOutline" />
@@ -181,24 +181,23 @@
 
             <!-- Open Add Key Window -->
 
-            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowAddKeyToolTip}" Command="{Binding OpenCreateKeyWindowCommand}"
+            <Button Name="AddKeyButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowAddKeyToolTip}" Command="{Binding OpenCreateKeyWindowCommand}"
                     HorizontalAlignment="Center"
-                    VerticalAlignment="Top"
-                    Background="{DynamicResource VerifiedBrush}">
+                    VerticalAlignment="Top" Background="{DynamicResource PrimaryBrush}" Foreground="{DynamicResource PrimaryForegroundBrush}">
                 <ToolTip.Tip>
                     <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowAddKeyToolTip}" />
                 </ToolTip.Tip>
-                <StackPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" Spacing="5">
                     <materialIcons:MaterialIcon Kind="KeyAdd" />
+                    <TextBlock Text="{x:Static openSshGui:StringsAndTexts.MainWindowAddKey}" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
 
             <!-- Open Edit Known Host Window  -->
 
-            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowEditKnownHostsFileToolTip}" Command="{Binding OpenEditKnownHostsWindowCommand}"
+            <Button Name="KnownHostsButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowEditKnownHostsFileToolTip}" Command="{Binding OpenEditKnownHostsWindowCommand}"
                     HorizontalAlignment="Center"
-                    VerticalAlignment="Top"
-                    Background="{DynamicResource InfoColor}">
+                    VerticalAlignment="Top">
                 <ToolTip.Tip>
                     <StackPanel>
                         <TextBlock Margin="2"
@@ -208,16 +207,16 @@
                                IsVisible="{Binding !ServerConnectionService.IsConnected}" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <StackPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" Spacing="5">
                     <materialIcons:MaterialIcon Kind="FileAccountOutline" />
+                    <TextBlock Text="known_hosts" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
 
             <!-- Open Edit Authorized Keys Window -->
 
-            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowEditAuthorizedKeys}" HorizontalAlignment="Center"
+            <Button Name="AuthorizedKeysButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowEditAuthorizedKeys}" HorizontalAlignment="Center"
                     VerticalAlignment="Top"
-                    Background="{DynamicResource ModifiedBrush}"
                     Command="{Binding OpenEditAuthorizedKeysWindowCommand}">
                 <ToolTip.Tip>
                     <StackPanel>
@@ -227,22 +226,23 @@
                                IsVisible="{Binding !ServerConnectionService.IsConnected}" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <StackPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" Spacing="5">
                     <materialIcons:MaterialIcon Kind="FileCogOutline" />
+                    <TextBlock Text="authorized_keys" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
 
             <!-- Open SSH Agent Window -->
 
-            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowOpenSshAgent}" HorizontalAlignment="Center"
+            <Button Name="SshAgentButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowOpenSshAgent}" HorizontalAlignment="Center"
                     VerticalAlignment="Top"
-                    Background="{DynamicResource NavigationActiveBrush}"
                     Command="{Binding OpenSshAgentWindowCommand}">
                 <ToolTip.Tip>
                     <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowOpenSshAgent}" />
                 </ToolTip.Tip>
-                <StackPanel Orientation="Horizontal">
+                <StackPanel Orientation="Horizontal" Spacing="5">
                     <materialIcons:MaterialIcon Kind="KeyChainVariant" />
+                    <TextBlock Text="{x:Static openSshGui:StringsAndTexts.MainWindowSshAgent}" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
         </UniformGrid>

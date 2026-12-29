@@ -46,7 +46,7 @@ public sealed partial class EditSshConfigViewModel(
             string.Empty,
             ..sshKeyManager.SshKeys
                 .Where(key => key.Format is SshKeyFormat.OpenSSH && !string.IsNullOrWhiteSpace(key.AbsoluteFilePath))
-                .Select(key => ToConfigPath(key.AbsoluteFilePath!))
+                .Select(key => SshConfigFilesExtension.GetConfigPath(key.AbsoluteFilePath!))
                 .Distinct()
         ];
         await base.InitializeAsync(cancellationToken);
@@ -99,13 +99,5 @@ public sealed partial class EditSshConfigViewModel(
 
         NewHostAlias = NewHostName = NewHostUser = NewHostIdentityFile = string.Empty;
         NewHostPort = null;
-    }
-
-    private static string ToConfigPath(string path)
-    {
-        var relative = Path.GetRelativePath(SshConfigFilesExtension.GetBaseSshPath(), path);
-        var isInSshDirectory = !Path.IsPathRooted(relative) && !relative.StartsWith("..", StringComparison.Ordinal);
-        var result = isInSshDirectory ? $"~/.ssh/{relative}" : path;
-        return OperatingSystem.IsWindows() ? result.Replace('\\', '/') : result;
     }
 }

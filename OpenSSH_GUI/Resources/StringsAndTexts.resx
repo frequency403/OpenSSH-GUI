@@ -314,7 +314,7 @@
         <value>Provide Password</value>
     </data>
     <data name="MainWindowOpenFileInfoWindow" xml:space="preserve">
-        <value>Open Fileinfo Window</value>
+        <value>Key details</value>
     </data>
     <data name="FileInfoWindowFoundAssociatedFiles" xml:space="preserve">
         <value>Found {0} associated Files</value>
@@ -562,5 +562,62 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="ApplicationSettingsFolderAlreadyAddedText" xml:space="preserve">
         <value>This folder is already in the lookup paths.</value>
+    </data>
+    <data name="InstallKeyWindowTitle" xml:space="preserve">
+        <value>Set up {0} on a server</value>
+    </data>
+    <data name="InstallKeyWindowDescription" xml:space="preserve">
+        <value>Adds the public key to the authorized_keys file of the server. After that, this key is enough to log in. Enter a login that already works.</value>
+    </data>
+    <data name="InstallKeyWindowUseKeys" xml:space="preserve">
+        <value>Log in with my unlocked keys instead of a password</value>
+    </data>
+    <data name="InstallKeyWindowInstall" xml:space="preserve">
+        <value>Set up key</value>
+    </data>
+    <data name="InstallKeyWindowClose" xml:space="preserve">
+        <value>Close</value>
+    </data>
+    <data name="InstallKeyWindowAdded" xml:space="preserve">
+        <value>The key was added to the server.</value>
+    </data>
+    <data name="InstallKeyWindowAlreadyAdded" xml:space="preserve">
+        <value>The server already had this key.</value>
+    </data>
+    <data name="InstallKeyWindowLoginSucceeded" xml:space="preserve">
+        <value>The login with it works.</value>
+    </data>
+    <data name="InstallKeyWindowLoginNotTested" xml:space="preserve">
+        <value>The login with it was not tested, because the key is locked.</value>
+    </data>
+    <data name="InstallKeyWindowLoginFailed" xml:space="preserve">
+        <value>The login with it failed. The server may not allow keys, or it reads them from another file.</value>
+    </data>
+    <data name="InstallKeyWindowLoginFailedWindows" xml:space="preserve">
+        <value>The login with it failed. On Windows servers, the keys of administrators belong in C:\ProgramData\ssh\administrators_authorized_keys.</value>
+    </data>
+    <data name="InstallKeyWindowSaveHostDescription" xml:space="preserve">
+        <value>Save the server in ~/.ssh/config, so that ssh finds it by this name:</value>
+    </data>
+    <data name="InstallKeyWindowSaveHost" xml:space="preserve">
+        <value>Save</value>
+    </data>
+    <data name="InstallKeyWindowHostSaved" xml:space="preserve">
+        <value>Saved. You can now connect with: ssh {0}</value>
+    </data>
+    <data name="MainWindowSetUpOnServer" xml:space="preserve">
+        <value>Set up on server</value>
+    </data>
+    <data name="MainWindowCopyPublicKey" xml:space="preserve">
+        <value>Copy public key</value>
+    </data>
+    <data name="MainWindowAddKey" xml:space="preserve">
+        <value>Add key</value>
+    </data>
+    <data name="MainWindowSshAgent" xml:space="preserve">
+        <value>SSH agent</value>
+    </data>
+    <data name="MainWindowMoreActions" xml:space="preserve">
+        <value>More actions</value>
     </data>
 </root>

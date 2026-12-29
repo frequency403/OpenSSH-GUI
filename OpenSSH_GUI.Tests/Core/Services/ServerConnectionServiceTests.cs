@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using System.Net;
-using System.Net.Sockets;
 using OpenSSH_GUI.Tests.Headless;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -21,12 +19,11 @@ namespace OpenSSH_GUI.Tests.Core.Services;
 /// <summary>Runs against an <c>sshd</c> process that belongs to the test and serves a temporary directory.</summary>
 public sealed class ServerConnectionServiceTests : IDisposable
 {
-    private const string Sshd = "/usr/sbin/sshd";
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("osg-");
     private readonly SshKeyFactory _keyFactory = new(NullLogger<SshKeyFactory>.Instance, NullLoggerFactory.Instance);
     private readonly IHostKeyTrustPrompt _prompt = Substitute.For<IHostKeyTrustPrompt>();
     private readonly ServerConnectionService _service;
-    private Process? _server;
+    private SshTestServer? _server;
 
     public ServerConnectionServiceTests()
     {
@@ -43,13 +40,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
     public void Dispose()
     {
         _service.Dispose();
-        if (_server is not null)
-        {
-            if (!_server.HasExited) _server.Kill(true);
-            _server.WaitForExit();
-            _server.Dispose();
-        }
-
+        _server?.Dispose();
         _directory.Delete(true);
     }
 
@@ -63,6 +54,51 @@ public sealed class ServerConnectionServiceTests : IDisposable
 
         _service.IsConnected.ShouldBeTrue();
         await _prompt.Received(1).ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>());
+    }
+
+    [AvaloniaTheory]
+    [InlineData(null, KeyLoginTest.Succeeded)]
+    [InlineData("secret", KeyLoginTest.KeyIsLocked)]
+    public async Task InstallPublicKey_AddsTheKeyOnceAndTestsTheLogin(string? passphrase, KeyLoginTest expected)
+    {
+        var address = await StartServerAsync(useHomeDirectory: true);
+        var path = Path.Combine(RemoteSshDirectory, "authorized_keys");
+        await File.WriteAllTextAsync(path, "# keep\n", Token);
+        var key = await LoadKeyAsync(CreateKey("new", passphrase));
+        var login = new KeyConnectionCredentials(address, Environment.UserName, await LoadKeyAsync(ClientKeyPath));
+
+        (await _service.InstallPublicKeyAsync(login, key, Token)).ShouldBe(new KeyInstallation(true, PlatformID.Unix, expected));
+        (await _service.InstallPublicKeyAsync(login, key, Token)).ShouldBe(new KeyInstallation(false, PlatformID.Unix, expected));
+
+        var publicKey = (await File.ReadAllTextAsync(Path.Combine(_directory.FullName, "new.pub"), Token)).Trim();
+        (await File.ReadAllTextAsync(path, Token)).ShouldBe($"# keep\n{publicKey}\n");
+        _service.IsConnected.ShouldBeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task InstallPublicKey_ServerReadsAnotherFile_ReportsTheFailedLoginAndKeepsTheConnection()
+    {
+        var address = await StartServerAsync();
+        await ConnectAsync(address);
+        var login = new KeyConnectionCredentials(address, Environment.UserName, await LoadKeyAsync(ClientKeyPath));
+
+        var result = await _service.InstallPublicKeyAsync(login, await LoadKeyAsync(CreateKey("new")), Token);
+
+        result.ShouldBe(new KeyInstallation(true, PlatformID.Unix, KeyLoginTest.Failed));
+        _service.IsConnected.ShouldBeTrue();
+        (await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token)).AuthorizedKeys.ShouldHaveSingleItem().Comment.ShouldBe("new key");
+    }
+
+    [AvaloniaFact]
+    public async Task InstallPublicKey_HostKeyIsNotConfirmed_ChangesNothing()
+    {
+        _prompt.ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>()).Returns(false);
+        var login = new KeyConnectionCredentials(await StartServerAsync(), Environment.UserName, await LoadKeyAsync(ClientKeyPath));
+        var key = await LoadKeyAsync(CreateKey("new"));
+
+        await Should.ThrowAsync<HostKeyVerificationException>(async () => await _service.InstallPublicKeyAsync(login, key, Token));
+
+        Directory.GetFiles(RemoteSshDirectory).ShouldBeEmpty();
     }
 
     [AvaloniaFact]
@@ -107,7 +143,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
         var path = Path.Combine(RemoteSshDirectory, "authorized_keys");
         await File.WriteAllTextAsync(path, content, Token);
         // The kernel ends the SFTP process as soon as it writes to a file.
-        using (var limit = Process.Start("prlimit", ["--fsize=0", "--pid", $"{_server!.Id}"]))
+        using (var limit = Process.Start("prlimit", ["--fsize=0", "--pid", $"{_server!.ProcessId}"]))
         {
             await limit.WaitForExitAsync(Token);
             limit.ExitCode.ShouldBe(0);
@@ -270,64 +306,13 @@ public sealed class ServerConnectionServiceTests : IDisposable
         return key;
     }
 
-    private async Task<string> StartServerAsync(string sftpOptions = "")
+    private async Task<string> StartServerAsync(string sftpOptions = "", bool useHomeDirectory = false)
     {
-        // In the CI a missing server must fail, otherwise nobody notices that these tests no longer run.
-        Assert.SkipUnless(OperatingSystem.IsLinux() && (File.Exists(Sshd) || Environment.GetEnvironmentVariable("CI") is not null), "Needs sshd on Linux.");
-        File.Exists(Sshd).ShouldBeTrue($"{Sshd} is missing.");
+        SshTestServer.SkipIfMissing();
         Directory.CreateDirectory(RemoteSshDirectory);
         CreateKey("client");
-        var hostKeyPath = CreateKey("host");
-        if (Environment.IsPrivilegedProcess) Directory.CreateDirectory("/run/sshd");
-
-        // Another process can take the free port before sshd opens it. Then sshd ends and the next port is tried.
-        for (var attempt = 0; attempt < 5; attempt++)
-        {
-            var port = GetFreePort();
-            var config = Path.Combine(_directory.FullName, "sshd_config");
-            await File.WriteAllTextAsync(
-                config,
-                $"""
-                 Port {port}
-                 ListenAddress 127.0.0.1
-                 HostKey {hostKeyPath}
-                 AuthorizedKeysFile {ClientKeyPath}.pub
-                 PidFile none
-                 StrictModes no
-                 UsePAM no
-                 Subsystem sftp internal-sftp -d {Path.Combine(_directory.FullName, "home")} {sftpOptions}
-                 """, Token);
-            _server?.Dispose();
-            _server = Process.Start(new ProcessStartInfo(Sshd, ["-D", "-f", config]))!;
-            if (await IsListeningAsync(_server, port)) return $"127.0.0.1:{port}";
-        }
-
-        throw new InvalidOperationException("sshd did not start.");
-    }
-
-    private static int GetFreePort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        return ((IPEndPoint)listener.LocalEndpoint).Port;
-    }
-
-    private static async Task<bool> IsListeningAsync(Process server, int port)
-    {
-        for (var i = 0; i < 200 && !server.HasExited; i++)
-        {
-            using var client = new TcpClient();
-            try
-            {
-                await client.ConnectAsync(IPAddress.Loopback, port, Token);
-                return !server.HasExited;
-            }
-            catch (SocketException)
-            {
-                await Task.Delay(50, Token);
-            }
-        }
-
-        return server.HasExited ? false : throw new TimeoutException("sshd does not accept connections.");
+        var authorizedKeys = $"{ClientKeyPath}.pub{(useHomeDirectory ? $" {Path.Combine(RemoteSshDirectory, "authorized_keys")}" : string.Empty)}";
+        _server = await SshTestServer.StartAsync(_directory, CreateKey("host"), authorizedKeys, sftpOptions);
+        return _server.Address;
     }
 }

@@ -1106,5 +1106,119 @@ namespace OpenSSH_GUI.Resources {
                 return ResourceManager.GetString("ApplicationSettingsFolderAlreadyAddedText", resourceCulture);
             }
         }
+        
+        public static string InstallKeyWindowTitle {
+            get {
+                return ResourceManager.GetString("InstallKeyWindowTitle", resourceCulture);
+            }
+        }
+        
+        public static string InstallKeyWindowDescription {
+            get {
+                return ResourceManager.GetString("InstallKeyWindowDescription", resourceCulture);
+            }
+        }
+        
+        public static string InstallKeyWindowUseKeys {
+            get {
+                return ResourceManager.GetString("InstallKeyWindowUseKeys", resourceCulture);
+            }
+        }
+        
+        public static string InstallKeyWindowInstall {
+            get {
+                return ResourceManager.GetString("InstallKeyWindowInstall", resourceCulture);
+            }
+        }
+        
+        public static string InstallKeyWindowClose {
+            get {
+                return ResourceManager.GetString("InstallKeyWindowClose", resourceCulture);
+            }
+        }
+        
+        public static string InstallKeyWindowAdded {
+            get {
+                return ResourceManager.GetString("InstallKeyWindowAdded", resourceCulture);
+            }
+        }
+        
+        public static string InstallKeyWindowAlreadyAdded {
+            get {
+                return ResourceManager.GetString("InstallKeyWindowAlreadyAdded", resourceCulture);
+            }
+        }
+        
+        public static string InstallKeyWindowLoginSucceeded {
+            get {
+                return ResourceManager.GetString("InstallKeyWindowLoginSucceeded", resourceCulture);
+            }
+        }
+        
+        public static string InstallKeyWindowLoginNotTested {
+            get {
+                return ResourceManager.GetString("InstallKeyWindowLoginNotTested", resourceCulture);
+            }
+        }
+        
+        public static string InstallKeyWindowLoginFailed {
+            get {
+                return ResourceManager.GetString("InstallKeyWindowLoginFailed", resourceCulture);
+            }
+        }
+        
+        public static string InstallKeyWindowLoginFailedWindows {
+            get {
+                return ResourceManager.GetString("InstallKeyWindowLoginFailedWindows", resourceCulture);
+            }
+        }
+        
+        public static string InstallKeyWindowSaveHostDescription {
+            get {
+                return ResourceManager.GetString("InstallKeyWindowSaveHostDescription", resourceCulture);
+            }
+        }
+        
+        public static string InstallKeyWindowSaveHost {
+            get {
+                return ResourceManager.GetString("InstallKeyWindowSaveHost", resourceCulture);
+            }
+        }
+        
+        public static string InstallKeyWindowHostSaved {
+            get {
+                return ResourceManager.GetString("InstallKeyWindowHostSaved", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowSetUpOnServer {
+            get {
+                return ResourceManager.GetString("MainWindowSetUpOnServer", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowCopyPublicKey {
+            get {
+                return ResourceManager.GetString("MainWindowCopyPublicKey", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowAddKey {
+            get {
+                return ResourceManager.GetString("MainWindowAddKey", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowSshAgent {
+            get {
+                return ResourceManager.GetString("MainWindowSshAgent", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowMoreActions {
+            get {
+                return ResourceManager.GetString("MainWindowMoreActions", resourceCulture);
+            }
+        }
     }
 }

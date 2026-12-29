@@ -11,6 +11,7 @@ using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
+using OpenSSH_GUI.Extensions;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.SshConfig.Models;
 using ReactiveUI;
@@ -125,8 +126,7 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         try
         {
             SshHostSettings.Clear();
-            var hosts = _configuration.GetSection("SshConfig").Get<SshConfiguration>()?.Hosts ?? [];
-            foreach (var hostSettings in hosts.Select(ResolveDefaults).OfType<SshHostSettings>())
+            foreach (var hostSettings in _configuration.GetSshHosts())
             {
                 _logger.LogDebug("Found host {host}", hostSettings.HostName);
                 SshHostSettings.Add(hostSettings);
@@ -138,21 +138,6 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         }
 
         return base.InitializeAsync(cancellationToken);
-    }
-
-    /// <summary>
-    ///     Fills in the values that ssh uses when they are missing. Returns <see langword="null" /> for entries such as
-    ///     <c>Host *</c> that do not name a server.
-    /// </summary>
-    private static SshHostSettings? ResolveDefaults(SshHostSettings settings)
-    {
-        var alias = settings.Patterns.FirstOrDefault(pattern => pattern.IndexOfAny(['*', '?', '!']) < 0);
-        if (alias is null) return null;
-        return settings with
-        {
-            HostName = settings.HostName?.Replace("%h", alias) ?? alias,
-            User = settings.User ?? Environment.UserName
-        };
     }
 
     private void TestConnectionAsyncBase()
