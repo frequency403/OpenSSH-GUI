@@ -9,7 +9,7 @@
         <Authors>Oliver Schantz</Authors>
         <Copyright>Copyright (c) Oliver Schantz and contributors</Copyright>
         <PackageProjectUrl>https://github.com/frequency403/OpenSSH-GUI</PackageProjectUrl>
-        <VersionPrefix>3.4.1</VersionPrefix>
+        <VersionPrefix>3.4.2</VersionPrefix>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     </PropertyGroup>
