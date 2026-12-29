@@ -1,9 +1,9 @@
 name: AUR (openssh-gui-git)
 
-# The package builds the latest master commit, so it is only published when the PKGBUILD changes.
+# The package builds the latest main commit, so it is only published when the PKGBUILD changes.
 on:
   push:
-    branches: [ master ]
+    branches: [ main ]
     paths:
       - 'openssh-gui-git/PKGBUILD'
 

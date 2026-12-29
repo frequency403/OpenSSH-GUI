@@ -36,10 +36,10 @@
     <launchable type="desktop-id">${APP_ID}.desktop</launchable>
     <screenshots>
         <screenshot type="default">
-            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/master/images/MainView.png</image>
+            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/main/images/MainView.png</image>
         </screenshot>
         <screenshot>
-            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/master/images/AddKeyWindow.png</image>
+            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/main/images/AddKeyWindow.png</image>
         </screenshot>
     </screenshots>
 
