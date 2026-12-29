@@ -29,6 +29,20 @@ public static partial class StringExtensions
         }
 
         /// <summary>
+        ///     Splits the text into lines that keep their line ending, so joining them gives the same text again.
+        /// </summary>
+        public IEnumerable<string> SplitLines()
+        {
+            for (var start = 0; start < input.Length;)
+            {
+                var newLine = input.IndexOf('\n', start);
+                var end = newLine < 0 ? input.Length : newLine + 1;
+                yield return input[start..end];
+                start = end;
+            }
+        }
+
+        /// <summary>
         ///     Wraps the input string to the specified maximum length, optionally enclosing each chunk in a specified character.
         /// </summary>
         /// <param name="maxLength">The maximum length of each wrapped chunk.</param>

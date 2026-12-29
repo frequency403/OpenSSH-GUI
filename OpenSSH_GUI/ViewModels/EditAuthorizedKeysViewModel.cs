@@ -1,15 +1,15 @@
-﻿using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
+using System.Reactive.Disposables.Fluent;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
+using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
+using OpenSSH_GUI.Dialogs.Interfaces;
 using ReactiveUI;
-using ReactiveUI.Avalonia;
 using ReactiveUI.SourceGenerators;
 
 namespace OpenSSH_GUI.ViewModels;
@@ -17,77 +17,73 @@ namespace OpenSSH_GUI.ViewModels;
 [UsedImplicitly]
 public partial class EditAuthorizedKeysViewModel : ViewModelBase
 {
+    private static readonly string FilePath = SshConfigFiles.Authorized_Keys.GetPathOfFile();
+    private readonly ITextConfigFileService _fileService;
     private readonly ILogger<EditAuthorizedKeysViewModel> _logger;
+    private readonly IMessageBoxProvider _messageBoxProvider;
 
-    [ObservableAsProperty] private bool _addButtonEnabled;
+    [Reactive(SetModifier = AccessModifier.Private)]
+    private bool _addButtonEnabled;
 
-    [Reactive] private AuthorizedKeysFile _authorizedKeysFileLocal = AuthorizedKeysFile.Empty;
+    [Reactive] private AuthorizedKeysFile _authorizedKeysFileLocal = AuthorizedKeysFile.Parse(string.Empty);
 
-    [Reactive] private AuthorizedKeysFile _authorizedKeysFileRemote = AuthorizedKeysFile.Empty;
-
-    [ObservableAsProperty] private bool _keyAddPossible;
+    /// <summary>The file of the connected server, or <see langword="null" /> without a connection.</summary>
+    [Reactive] private AuthorizedKeysFile? _authorizedKeysFileRemote;
 
     [Reactive] private SshKeyFile? _selectedKey;
 
     public EditAuthorizedKeysViewModel(
         ILogger<EditAuthorizedKeysViewModel> logger,
+        ITextConfigFileService fileService,
+        IMessageBoxProvider messageBoxProvider,
         SshKeyManager sshKeyManager,
         ServerConnectionService serverConnectionService)
     {
         _logger = logger;
+        _fileService = fileService;
+        _messageBoxProvider = messageBoxProvider;
         SshKeyManager = sshKeyManager;
         ServerConnectionService = serverConnectionService;
         SelectedKey = SshKeyManager.SshKeys.FirstOrDefault();
 
-        _addButtonEnabledHelper = this.WhenAnyValue(
-                vm => vm.SelectedKey, vm => vm.AuthorizedKeysFileRemote,
-                vm => vm.KeyAddPossible)
-            .DistinctUntilChanged()
-            .Select(props =>
-                props is
-                {
-                    Item1: { } keyFile,
-                    Item2:
-                    {
-                        AuthorizedKeys.Count: > 0
-                    } col,
-                    Item3: true
-                } && col.CanAddKey(keyFile))
-            .ToProperty(this, vm => vm.AddButtonEnabled)
-            .DisposeWith(Disposables);
-
-        _keyAddPossibleHelper = this.WhenAnyValue(vm => vm.SshKeyManager.SshKeys)
-            .ObserveOn(AvaloniaScheduler.Instance)
-            .Select(keys => keys.Count > 0)
-            .ToProperty(this, vm => vm.KeyAddPossible)
+        this.WhenAnyValue(vm => vm.SelectedKey, vm => vm.AuthorizedKeysFileRemote)
+            .Subscribe(_ => UpdateAddButton())
             .DisposeWith(Disposables);
     }
 
     public SshKeyManager SshKeyManager { get; }
     public ServerConnectionService ServerConnectionService { get; }
 
+    /// <summary>Whether there is a key that can be added.</summary>
+    public bool KeyAddPossible => SshKeyManager.SshKeys.Count > 0;
+
     protected override async Task BooleanSubmitAsync(bool inputParameter,
         CancellationToken cancellationToken = default)
     {
+        CloseOnBooleanSubmit = true;
+        if (!inputParameter) return;
         try
         {
-            if (!inputParameter) return;
-            ArgumentNullException.ThrowIfNull(AuthorizedKeysFileLocal);
-            await AuthorizedKeysFileLocal.PersistChangesInFileAsync(cancellationToken);
-            if (ServerConnectionService.IsConnected)
-                await ServerConnectionService.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(
-                    AuthorizedKeysFileRemote, cancellationToken);
+            if (AuthorizedKeysFileLocal.ChangesMade)
+            {
+                var current = await _fileService.ReadAsync(FilePath, cancellationToken);
+                await _fileService.WriteAsync(FilePath, AuthorizedKeysFileLocal.ApplyTo(current), current, cancellationToken);
+            }
+
+            if (AuthorizedKeysFileRemote is { } remote)
+                await ServerConnectionService.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(remote, cancellationToken);
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "Error while editing authorized keys");
+            _logger.LogError(e, "Error saving authorized keys");
+            await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
+            CloseOnBooleanSubmit = false;
         }
     }
 
     public override async ValueTask InitializeAsync(CancellationToken cancellationToken = default)
     {
-        AuthorizedKeysFileLocal =
-            await AuthorizedKeysFile.OpenAsync(SshConfigFiles.Authorized_Keys.GetPathOfFile(), cancellationToken);
+        AuthorizedKeysFileLocal = AuthorizedKeysFile.Parse(await _fileService.ReadAsync(FilePath, cancellationToken));
         if (ServerConnectionService.IsConnected)
             AuthorizedKeysFileRemote =
                 await ServerConnectionService.ServerConnection.GetAuthorizedKeysFromServerAsync(cancellationToken);
@@ -95,5 +91,17 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
     }
 
     [ReactiveCommand]
-    private async Task AddKey(SshKeyFile key, CancellationToken cancellationToken = default) { await AuthorizedKeysFileRemote.AddAuthorizedKeyAsync(key); }
+    private void AddKey(SshKeyFile key)
+    {
+        AuthorizedKeysFileRemote?.Add(key.AuthorizedKey);
+        UpdateAddButton();
+    }
+
+    private void UpdateAddButton()
+    {
+        // The public key of a locked key is not available.
+        AddButtonEnabled = SelectedKey is { PrivateKeyFile: not null } key
+                           && AuthorizedKeysFileRemote is { } remote
+                           && remote.CanAdd(key.AuthorizedKey);
+    }
 }

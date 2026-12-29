@@ -241,7 +241,8 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
         get
         {
             if (PrivateKeyFile is { } privateKeyFile)
-                return AuthorizedKey.Parse(privateKeyFile.ToOpenSshPublicFormat());
+                return AuthorizedKey.TryParse(privateKeyFile.ToOpenSshPublicFormat())
+                       ?? throw new InvalidOperationException("The public key could not be read.");
             throw new InvalidOperationException("SshKeyFile not initialized.");
         }
     }

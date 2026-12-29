@@ -1,6 +1,6 @@
 using System.Buffers.Binary;
-using System.Security.Cryptography;
 using System.Text;
+using OpenSSH_GUI.Core.Lib.Keys;
 using Renci.SshNet.Security;
 using SshNet.Agent;
 
@@ -21,21 +21,7 @@ public sealed record SshAgentIdentity
     public required string Fingerprint { get; init; }
 
     /// <summary>The key type, with a note for security keys and certificates.</summary>
-    public string DisplayType
-    {
-        get
-        {
-            var type = Algorithm switch
-            {
-                _ when Algorithm.Contains("ed25519", StringComparison.Ordinal) => "ED25519",
-                _ when Algorithm.Contains("ecdsa", StringComparison.Ordinal) => "ECDSA",
-                _ when Algorithm.Contains("rsa", StringComparison.Ordinal) => "RSA",
-                _ => Algorithm
-            };
-            if (Algorithm.StartsWith("sk-", StringComparison.Ordinal)) type += " (FIDO2)";
-            return Algorithm.Contains(CertificateSuffix, StringComparison.Ordinal) ? $"{type} (CERT)" : type;
-        }
-    }
+    public string DisplayType => PublicKeyText.GetDisplayName(Algorithm);
 
     /// <summary>The key as the agent library knows it, needed to remove the key again.</summary>
     internal SshAgentPrivateKey? Source { get; init; }
@@ -52,7 +38,7 @@ public sealed record SshAgentIdentity
         {
             Algorithm = algorithm,
             Comment = source.Comment,
-            Fingerprint = Convert.ToBase64String(SHA256.HashData(keyBlob)).TrimEnd('='),
+            Fingerprint = PublicKeyText.GetFingerprint(keyBlob),
             Source = source
         };
     }

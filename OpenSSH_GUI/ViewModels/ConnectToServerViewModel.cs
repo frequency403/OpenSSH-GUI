@@ -1,6 +1,5 @@
 ﻿using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Diagnostics;
 using System.Reactive;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
@@ -126,8 +125,8 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         try
         {
             SshHostSettings.Clear();
-            foreach (var hostSettings in _configuration.GetSection("SshConfig").Get<SshConfiguration>()?.Hosts
-                         .Distinct() ?? [])
+            var hosts = _configuration.GetSection("SshConfig").Get<SshConfiguration>()?.Hosts ?? [];
+            foreach (var hostSettings in hosts.Select(ResolveDefaults).OfType<SshHostSettings>())
             {
                 _logger.LogDebug("Found host {host}", hostSettings.HostName);
                 SshHostSettings.Add(hostSettings);
@@ -139,6 +138,21 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         }
 
         return base.InitializeAsync(cancellationToken);
+    }
+
+    /// <summary>
+    ///     Fills in the values that ssh uses when they are missing. Returns <see langword="null" /> for entries such as
+    ///     <c>Host *</c> that do not name a server.
+    /// </summary>
+    private static SshHostSettings? ResolveDefaults(SshHostSettings settings)
+    {
+        var alias = settings.Patterns.FirstOrDefault(pattern => pattern.IndexOfAny(['*', '?', '!']) < 0);
+        if (alias is null) return null;
+        return settings with
+        {
+            HostName = settings.HostName?.Replace("%h", alias) ?? alias,
+            User = settings.User ?? Environment.UserName
+        };
     }
 
     private void TestConnectionAsyncBase()
@@ -167,40 +181,25 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(hostSettings);
-        if (hostSettings.IdentityFiles is null)
-        {
-            StatusButtonText = string.Format(
-                StringsAndTexts.ConnectToServerStatusBase,
-                StringsAndTexts.ConnectToServerStatusFailed);
-            StatusButtonBackground = Application.Current?.Resources["ErrorBrush"] as IBrush ?? Brushes.Red;
-            return;
-        }
-
-        using var linkedTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        if (!Debugger.IsAttached)
-            linkedTokenSource.CancelAfter(TimeSpan.FromSeconds(5));
-
+        ConnectionCredentials = null;
         try
         {
             TryingToConnect = true;
-            HostName = hostSettings.HostName ?? string.Empty;
-            Username = hostSettings.User ?? string.Empty;
-            AuthWithAllKeys = true;
+            HostName = hostSettings.Port is null or 22 ? hostSettings.HostName! : $"{hostSettings.HostName}:{hostSettings.Port}";
+            Username = hostSettings.User!;
 
-            var resolvedPaths = hostSettings.IdentityFiles
+            var resolvedPaths = (hostSettings.IdentityFiles ?? [])
                 .Select(f => f.ResolvePath())
                 .ToHashSet(StringComparer.Ordinal);
 
+            // Like ssh, try all keys when the host has no key of its own.
             var keys = SshKeyManager.SshKeys
-                .Where(e => e.KeyFileInfo?.KeyFileSource.AbsolutePath is { } path
-                            && resolvedPaths.Contains(path));
+                .Where(e => resolvedPaths.Count == 0
+                            || e.KeyFileInfo?.KeyFileSource.AbsolutePath is { } path && resolvedPaths.Contains(path));
 
-            var connectionCredentials = new MultiKeyConnectionCredentials(
-                hostSettings.HostName ?? string.Empty,
-                hostSettings.User ?? string.Empty,
-                keys);
+            var connectionCredentials = new MultiKeyConnectionCredentials(HostName, Username, keys);
 
-            if (await _serverConnectionService.EstablishConnection(connectionCredentials, linkedTokenSource.Token))
+            if (await _serverConnectionService.EstablishConnection(connectionCredentials, cancellationToken))
                 ConnectionCredentials = connectionCredentials;
         }
         catch (Exception exception)
@@ -214,22 +213,21 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
     [ReactiveCommand]
     private async ValueTask TestConnectionAsync(CancellationToken cancellationToken = default)
     {
-        using var linkedTokenSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        linkedTokenSource.CancelAfter(TimeSpan.FromSeconds(5));
+        ConnectionCredentials = null;
         try
         {
             if (string.IsNullOrWhiteSpace(HostName) || string.IsNullOrWhiteSpace(Username) ||
-                SelectedPublicKey is null && string.IsNullOrWhiteSpace(Password))
+                (AuthWithPublicKey ? SelectedPublicKey is null && !AuthWithAllKeys : string.IsNullOrEmpty(Password)))
                 throw new ArgumentException(StringsAndTexts.ConnectToServerValidationError);
             TryingToConnect = true;
             ConnectionCredentials? connectionCredentials;
-            if (AuthWithPublicKey)
-                connectionCredentials = new KeyConnectionCredentials(HostName, Username, SelectedPublicKey);
-            else if (AuthWithAllKeys)
+            if (AuthWithPublicKey && AuthWithAllKeys)
                 connectionCredentials = new MultiKeyConnectionCredentials(HostName, Username, SshKeyManager.SshKeys);
+            else if (AuthWithPublicKey)
+                connectionCredentials = new KeyConnectionCredentials(HostName, Username, SelectedPublicKey);
             else
                 connectionCredentials = new PasswordConnectionCredentials(HostName, Username, Password);
-            if (await _serverConnectionService.EstablishConnection(connectionCredentials, linkedTokenSource.Token))
+            if (await _serverConnectionService.EstablishConnection(connectionCredentials, cancellationToken))
                 ConnectionCredentials = connectionCredentials;
         }
         catch (Exception exception)
@@ -242,12 +240,14 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
 
     protected override async Task BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
     {
-        if (!inputParameter) return;
-        if (!CanConnectToServer) return;
         if (ConnectionCredentials is null) return;
         try
         {
-            if (!await _serverConnectionService.EstablishConnection(ConnectionCredentials, cancellationToken))
+            // The test already connected. Without a confirmation this connection must not stay open.
+            if (!inputParameter)
+                await _serverConnectionService.CloseConnection(false, cancellationToken);
+            else if (!_serverConnectionService.IsConnected &&
+                     !await _serverConnectionService.EstablishConnection(ConnectionCredentials, cancellationToken))
                 await _messageBoxProvider.ShowMessageBoxAsync(
                     StringsAndTexts.Error,
                     StringsAndTexts.ConnectToServerConnectionFailed);
@@ -260,8 +260,9 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
     }
 
     [ReactiveCommand]
-    private void Reset()
+    private async Task ResetAsync(CancellationToken cancellationToken = default)
     {
+        await _serverConnectionService.CloseConnection(false, cancellationToken);
         HostName = string.Empty;
         Username = string.Empty;
         Password = string.Empty;

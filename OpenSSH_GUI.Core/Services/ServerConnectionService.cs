@@ -12,6 +12,9 @@ namespace OpenSSH_GUI.Core.Services;
 
 public sealed partial class ServerConnectionService : ReactiveObject, IDisposable
 {
+    /// <summary>The limit for connecting. It does not include the time the user needs to confirm a host key.</summary>
+    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(15);
+
     private readonly CompositeDisposable _disposables = new();
 
     private readonly IHostKeyTrustPrompt _hostKeyTrustPrompt;
@@ -128,7 +131,9 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
 
         try
         {
-            return (await ServerConnection.ConnectToServerAsync(token), null);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(ConnectTimeout);
+            return (await ServerConnection.ConnectToServerAsync(timeout.Token), null);
         }
         catch (Exception e) when (rejectedKey is not null)
         {
