@@ -5,7 +5,6 @@
 
 ### Features
 
-* add an error report to the error dialog ([b13b25c](https://github.com/frequency403/OpenSSH-GUI/commit/b13b25c25105cd07de70c1193ab53d037a867184))
 * add an error report to the error dialog ([7a5232e](https://github.com/frequency403/OpenSSH-GUI/commit/7a5232e49beccbe5b30e72e72b3e6703b5924c34))
 
 
