@@ -11,7 +11,10 @@ using Xunit;
 
 namespace OpenSSH_GUI.Tests.Core.Services;
 
-/// <summary>Runs against a real <c>ssh-agent</c> process that belongs to the test.</summary>
+/// <summary>
+///     Runs against a real <c>ssh-agent</c> process that belongs to the test. Windows has one agent for the whole machine,
+///     so the tests only use and empty it when <c>OPENSSH_GUI_WINDOWS_AGENT</c> allows it.
+/// </summary>
 public sealed class SshAgentServiceTests : IDisposable
 {
     // Unix limits socket paths to about 100 characters, so the name is short.
@@ -124,7 +127,14 @@ public sealed class SshAgentServiceTests : IDisposable
 
     private async Task<SshAgentService> StartAgentAsync()
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The Windows agent is a service that is shared by the whole machine.");
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.SkipWhen(Environment.GetEnvironmentVariable("OPENSSH_GUI_WINDOWS_AGENT") is null, "OPENSSH_GUI_WINDOWS_AGENT is not set.");
+            var service = new SshAgentService(NullLogger<SshAgentService>.Instance);
+            await service.RemoveAllAsync(Token);
+            return service;
+        }
+
         _agent = Process.Start(new ProcessStartInfo("ssh-agent", ["-D", "-a", SocketPath]) { RedirectStandardOutput = true })!;
         for (var i = 0; i < 100 && !File.Exists(SocketPath); i++) await Task.Delay(50, Token);
         return new SshAgentService(NullLogger<SshAgentService>.Instance, SocketPath);
