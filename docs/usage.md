@@ -73,7 +73,7 @@ The main window lists all discovered SSH keys in a table. Each row shows:
 - Comment
 - Action buttons: set up the key on a server, export public key, export private key, open FileInfo window
 
-The fingerprint and the export of the public key need no passphrase. The exception is a locked key in an older PEM format without a `.pub` file.
+The fingerprint is also shown for locked keys. The exception is a locked key in an older PEM format without a `.pub` file. The export buttons work after you unlocked the key.
 
 Keys are recognized by their content, so names with dots such as `server.example.com` work. Backup copies (`.bak`, `.old`) are left out.
 
@@ -189,7 +189,7 @@ Displays every known host in a collapsible list. Each host shows its keys with t
 
 ![Edit authorized_keys](images/authorized-keys.png)
 
-Works in the same way for the keys that may log in, locally and on the connected server. On a server you can also add one of your own keys. A key with a passphrase does not have to be unlocked for this. Options such as `command="..."` are kept, and the tooltip of the comment shows the complete entry.
+Works in the same way for the keys that may log in, locally and on the connected server. On a server you can also add one of your own keys, after you unlocked it in the main window. Options such as `command="..."` are kept, and the tooltip of the comment shows the complete entry.
 
 ### Error report
 
