@@ -1,17 +1,7 @@
 name: Tests
+# Without a path filter, because the checks are required: a skipped workflow would block the pull request.
 on:
   pull_request:
-    paths:
-      - '**/*.cs'
-      - '**/*.axaml'
-      - '**/*.csproj'
-      - '**/*.props'
-      - '**/*.resx'
-      - 'OpenSSH_GUI.slnx'
-      - 'OpenSSH_GUI.Tests/Assets/**'
-      - 'images/**'
-      - 'global.json'
-      - '.github/workflows/test.yml'
 
 concurrency:
   group: tests-${{ github.ref }}-${{ github.event_name }}
