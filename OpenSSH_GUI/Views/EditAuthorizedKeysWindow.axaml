@@ -87,7 +87,7 @@
                               ItemsSource="{Binding SshKeyManager.SshKeys}"
                               SelectedItem="{Binding SelectedKey}"
                               IsVisible="{Binding KeyAddPossible}"
-                              ItemContainerTheme="{StaticResource SshPublicKeyItemContainerTheme}"
+                              ItemContainerTheme="{StaticResource SshKeyItemContainerTheme}"
                               ItemTemplate="{StaticResource SshKeyComboBoxStyle}"
                               Margin="5" />
                     <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.AddKeyWindowAddKeyButtonToolTipText}" Grid.Row="1" Grid.Column="1"

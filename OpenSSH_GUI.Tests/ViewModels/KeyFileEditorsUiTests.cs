@@ -172,10 +172,18 @@ public sealed class KeyFileEditorsUiTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task AuthorizedKeys_LockedKey_CanBeAddedToTheServer()
+    public async Task AuthorizedKeys_LockedKey_CanBeAddedAfterUnlocking()
     {
         var window = await ShowAsync<EditAuthorizedKeysWindow, EditAuthorizedKeysViewModel>(withLockedKey: true);
         var remote = AuthorizedKeysFile.Parse(string.Empty);
+        window.ViewModel!.AuthorizedKeysFileRemote = remote;
+        window.ViewModel.AddButtonEnabled.ShouldBeFalse();
+        window.Close();
+
+        (await _services!.GetRequiredService<SshKeyManager>().SshKeys.ShouldHaveSingleItem()
+            .SetPasswordAsync("secret"u8.ToArray())).ShouldBeTrue();
+        window = await _services!.ResolveViewAsync<EditAuthorizedKeysWindow, EditAuthorizedKeysViewModel>(token: Token);
+        window.Show();
         window.ViewModel!.AuthorizedKeysFileRemote = remote;
         window.ViewModel.AddButtonEnabled.ShouldBeTrue();
 
@@ -188,7 +196,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task MainWindow_LockedKey_ShowsFingerprintAndExportsOnlyThePublicKey()
+    public async Task MainWindow_LockedKey_ShowsFingerprintButExportsNothing()
     {
         var window = await ShowAsync<MainWindow, MainWindowViewModel>(withLockedKey: true);
         var key = window.ViewModel!.SshKeyManager.SshKeys.ShouldHaveSingleItem();
@@ -198,7 +206,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
 
         window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text)
             .Intersect(["id_locked", key.Fingerprint]).Count().ShouldBe(2);
-        IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText).ShouldBeTrue();
+        IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText).ShouldBeFalse();
         IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText).ShouldBeFalse();
         window.Close();
     }
