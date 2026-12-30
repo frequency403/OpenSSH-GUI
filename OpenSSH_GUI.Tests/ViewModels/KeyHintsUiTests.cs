@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Material.Icons;
@@ -84,6 +85,10 @@ public sealed class KeyHintsUiTests : IDisposable
         var window = await ShowWindowAsync(SshKeyFileSource.FromConfig(KeyPath));
         var button = Find<Button>(window, "RestrictPermissionsButton");
         button.IsEffectivelyVisible.ShouldBeTrue();
+        var row = button.FindAncestorOfType<DataGridRow>().ShouldNotBeNull();
+        var highlight = new SolidColorBrush(Colors.Orange);
+        window.Resources["WarningBackgroundBrush"] = highlight; // The application of the tests has no colors.
+        row.Background.ShouldBe(highlight);
 
         _answer = MessageBoxResult.No;
         await PressAsync(window, button);
@@ -94,6 +99,7 @@ public sealed class KeyHintsUiTests : IDisposable
         await PressAsync(window, button);
         await WaitAsync(() => !button.IsEffectivelyVisible);
         KeyFilePermissions.IsAccessibleByOthers(KeyPath).ShouldBeFalse();
+        row.Background.ShouldNotBe(highlight);
         _messages.Count.ShouldBe(2);
         await _ownership.DidNotReceiveWithAnyArgs().TakeOwnershipAsync(null!, Token);
         window.Close();

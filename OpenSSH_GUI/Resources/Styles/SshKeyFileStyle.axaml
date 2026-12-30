@@ -226,9 +226,22 @@
         </StackPanel>
     </DataTemplate>
     <DataTemplate x:Key="SshKeyTypeStyle" DataType="keys:SshKeyFile">
-        <Grid ColumnDefinitions="* 3*" VerticalAlignment="Center"
+        <!-- The first column keeps its width without the shield, so that the icons of all rows are aligned. -->
+        <Grid ColumnDefinitions="34 * 3*" VerticalAlignment="Center"
               HorizontalAlignment="Stretch">
-            <Border Grid.Column="0" HorizontalAlignment="Left" Padding="5" BorderThickness="1"
+            <Button Name="RestrictPermissionsButton" Grid.Column="0" Padding="5" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowRestrictPermissionsTitle}"
+                    Background="{DynamicResource WarningBrush}"
+                    IsVisible="{Binding IsAccessibleByOthers}"
+                    Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).RestrictPermissionsCommand}"
+                    CommandParameter="{Binding .}">
+                <ToolTip.Tip>
+                    <TextBlock Text="{x:Static openSshGui:StringsAndTexts.MainWindowRestrictPermissions}" TextWrapping="Wrap" />
+                </ToolTip.Tip>
+                <avalonia:MaterialIcon Kind="ShieldAlertOutline" />
+            </Button>
+
+            <Border Grid.Column="1" HorizontalAlignment="Left" Padding="5" BorderThickness="1"
                     BorderBrush="Transparent" CornerRadius="25" Classes="WithContextMenu">
                 <Border.Styles>
                     <Style Selector="Border.WithContextMenu:pointerover">
@@ -259,7 +272,7 @@
                 </StackPanel>
             </Border>
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left">
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left">
                 <Border Padding="5" BorderBrush="Transparent" IsVisible="{Binding IsPuttyKey}">
                     <avalonia:MaterialIcon Kind="KeyChain" Foreground="{DynamicResource AccentHoverBrush}" />
                 </Border>
@@ -276,17 +289,6 @@
                         <TextBlock Text="{Binding KeyLength, StringFormat={x:Static openSshGui:StringsAndTexts.MainWindowShortRsaKey}}" />
                     </ToolTip.Tip>
                 </avalonia:MaterialIcon>
-                <Button Name="RestrictPermissionsButton" Padding="5" VerticalAlignment="Center"
-                        AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowRestrictPermissionsTitle}"
-                        Background="{DynamicResource WarningBrush}"
-                        IsVisible="{Binding IsAccessibleByOthers}"
-                        Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).RestrictPermissionsCommand}"
-                        CommandParameter="{Binding .}">
-                    <ToolTip.Tip>
-                        <TextBlock Text="{x:Static openSshGui:StringsAndTexts.MainWindowRestrictPermissions}" TextWrapping="Wrap" />
-                    </ToolTip.Tip>
-                    <avalonia:MaterialIcon Kind="ShieldAlertOutline" />
-                </Button>
             </StackPanel>
         </Grid>
     </DataTemplate>
