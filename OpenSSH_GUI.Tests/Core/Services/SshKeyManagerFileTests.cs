@@ -48,7 +48,8 @@ public sealed class SshKeyManagerFileTests : IDisposable
             _keyFactory,
             new SshKeyGenerator(NullLogger<SshKeyGenerator>.Instance, _keyFactory, writer),
             writer,
-            _backupService);
+            _backupService,
+            Substitute.For<IFileOwnershipService>());
     }
 
     private string SshDirectory => Path.Combine(_home.FullName, ".ssh");

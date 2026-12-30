@@ -24,6 +24,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
 {
     private readonly IKeyFileBackupService _backupService;
     private readonly IDirectoryCrawler _directoryCrawler;
+    private readonly IFileOwnershipService _fileOwnershipService;
     private readonly ISshKeyFactory _keyFactory;
     private readonly IKeyFileWriterService _keyFileWriterService;
     private readonly ISshKeyGenerator _keyGenerator;
@@ -39,7 +40,8 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         ISshKeyFactory keyFactory,
         ISshKeyGenerator keyGenerator,
         IKeyFileWriterService keyFileWriterService,
-        IKeyFileBackupService backupService)
+        IKeyFileBackupService backupService,
+        IFileOwnershipService fileOwnershipService)
     {
         _logger = logger;
         _directoryCrawler = directoryCrawler;
@@ -47,6 +49,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         _keyGenerator = keyGenerator;
         _keyFileWriterService = keyFileWriterService;
         _backupService = backupService;
+        _fileOwnershipService = fileOwnershipService;
         SshKeys = new ReadOnlyObservableCollection<SshKeyFile>(_sshKeysInternal);
     }
 
@@ -267,6 +270,42 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         finally
         {
             EndOperation(errorsOccurred);
+        }
+    }
+
+    /// <summary>
+    ///     Removes the access of other accounts to the private key file. Its content does not change, so there is no backup.
+    /// </summary>
+    /// <param name="key">The key. It can be locked.</param>
+    /// <param name="takeOwnership">
+    ///     Transfers the file to the current account first. The operating system then asks for elevated rights.
+    /// </param>
+    /// <param name="token">A cancellation token.</param>
+    /// <returns>
+    ///     The result. It contains an <see cref="UnauthorizedAccessException" /> if the file belongs to another account, and an
+    ///     <see cref="OperationCanceledException" /> if the prompt for elevated rights was dismissed.
+    /// </returns>
+    public async ValueTask<KeyManagerOperationResult> RestrictPermissionsAsync(SshKeyFile key, bool takeOwnership = false,
+        CancellationToken token = default)
+    {
+        if (await TryBeginOperationAsync(token) is { } notStarted) return notStarted;
+        try
+        {
+            if (key.AbsoluteFilePath is not { Length: > 0 } path) throw new InvalidOperationException("Key file not initialized");
+            if (takeOwnership) await _fileOwnershipService.TakeOwnershipAsync(path, token);
+            await Task.Run(() => KeyFilePermissions.RestrictToOwner(path), token);
+            Log(LogLevel.Information, "Restricted the permissions of {key}", path);
+            return KeyManagerOperationResult.Success();
+        }
+        catch (Exception e)
+        {
+            Log(LogLevel.Error, e, "Error restricting the permissions of {key}", key.AbsoluteFilePath);
+            return KeyManagerOperationResult.FromException(e);
+        }
+        finally
+        {
+            key.UpdatePermissions();
+            EndOperation(false);
         }
     }
 

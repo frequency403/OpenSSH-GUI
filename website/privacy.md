@@ -19,7 +19,7 @@ The application does not write passphrases to a file.
 
 ## Connections
 
-The application connects only to servers that you choose, and only when you start the connection. It sends them what SSH needs, such as your user name and your public key or password. Links in the application open in your web browser.
+The application connects only to servers that you choose, and only when you start the connection. It sends them what SSH needs, such as your user name and your public key or password. The login test for GitHub and GitLab connects to github.com or gitlab.com. Links in the application open in your web browser.
 
 ## Error reports
 

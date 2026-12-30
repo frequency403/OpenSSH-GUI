@@ -38,6 +38,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private readonly IMutableConfiguration<ApplicationConfiguration> _applicationConfiguration;
     private readonly IDialogHost _dialogHost;
+    private readonly IGitConfigService _gitConfigService;
     private readonly ILogger<MainWindowViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
     private readonly IServiceProvider _serviceProvider;
@@ -64,7 +65,8 @@ public partial class MainWindowViewModel : ViewModelBase
         IConfiguration configuration,
         IMessageBoxProvider messageBoxProvider,
         IDialogHost dialogHost,
-        IMutableConfiguration<ApplicationConfiguration> applicationConfiguration)
+        IMutableConfiguration<ApplicationConfiguration> applicationConfiguration,
+        IGitConfigService gitConfigService)
     {
         SshKeyManager = sshKeyManager;
         ServerConnectionService = serverConnectionService;
@@ -73,6 +75,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _messageBoxProvider = messageBoxProvider;
         _dialogHost = dialogHost;
         _applicationConfiguration = applicationConfiguration;
+        _gitConfigService = gitConfigService;
         Version = configuration[Program.VersionEnvVar] ?? "VERSION ERROR";
 
         _windowTitleHelper = this.WhenAnyValue(vm => vm.Version)
@@ -257,6 +260,29 @@ public partial class MainWindowViewModel : ViewModelBase
             _logger.LogError(e, "Error uploading the public key");
             await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
         }
+    }
+
+    /// <summary>
+    ///     Removes the access of other accounts to the key file, after a confirmation. If the file belongs to another
+    ///     account, a second question precedes the prompt of the operating system for elevated rights.
+    /// </summary>
+    [ReactiveCommand]
+    private async Task RestrictPermissionsAsync(SshKeyFile key, CancellationToken cancellationToken = default)
+    {
+        if (!await ConfirmAsync(StringsAndTexts.MainWindowRestrictPermissionsQuestion)) return;
+        var result = await SshKeyManager.RestrictPermissionsAsync(key, token: cancellationToken);
+        if (result is { IsSuccess: false, Exception: UnauthorizedAccessException })
+        {
+            if (!await ConfirmAsync(StringsAndTexts.MainWindowRestrictPermissionsElevationQuestion)) return;
+            result = await SshKeyManager.RestrictPermissionsAsync(key, true, cancellationToken);
+        }
+
+        if (result is { IsSuccess: false, Exception: { } error and not OperationCanceledException })
+            await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowRestrictPermissionsTitle, error.Message);
+
+        async Task<bool> ConfirmAsync(string question) => await _messageBoxProvider.ShowMessageBoxAsync(
+            StringsAndTexts.MainWindowRestrictPermissionsTitle, string.Format(question, key.FileName),
+            MessageBoxButtons.YesNo, MaterialIconKind.QuestionBoxOutline) is MessageBoxResult.Yes;
     }
 
     private static string DescribeUpload(KeyInstallation result) => string.Join(

@@ -459,6 +459,47 @@ Only continue if you have verified this fingerprint. Trust this host and add the
     <data name="MainWindowOpenSshAgent" xml:space="preserve">
         <value>Keys in the SSH agent</value>
     </data>
+    <data name="MainWindowGit" xml:space="preserve">
+        <value>Set up the key for GitHub, GitLab and Git</value>
+    </data>
+    <data name="MainWindowGitOpenKeyPage" xml:space="preserve">
+        <value>Copy the public key and open the page</value>
+    </data>
+    <data name="MainWindowGitPageNotOpened" xml:space="preserve">
+        <value>The public key is in the clipboard, but the browser could not be opened. Open this page and paste the key there: {0}</value>
+    </data>
+    <data name="MainWindowGitAddHost" xml:space="preserve">
+        <value>Add a host to the SSH config</value>
+    </data>
+    <data name="MainWindowGitTestLogin" xml:space="preserve">
+        <value>Test the login</value>
+    </data>
+    <data name="MainWindowGitLoginSucceeded" xml:space="preserve">
+        <value>The login at {0} with {1} works.</value>
+    </data>
+    <data name="MainWindowGitLoginRejected" xml:space="preserve">
+        <value>{0} does not accept the key {1}. Add its public key to your account first.</value>
+    </data>
+    <data name="MainWindowGitNeedsOpenSshFormat" xml:space="preserve">
+        <value>Git and OpenSSH cannot use keys in the PuTTY format. Convert the key in the key details first.</value>
+    </data>
+    <data name="MainWindowGitSignCommits" xml:space="preserve">
+        <value>Sign commits with this key</value>
+    </data>
+    <data name="MainWindowGitSignQuestion" xml:space="preserve">
+        <value>Are you sure? Git will sign all your commits with this key. These global settings of Git will be changed:
+
+{0}</value>
+    </data>
+    <data name="MainWindowGitSettingBefore" xml:space="preserve">
+        <value>(before: {0})</value>
+    </data>
+    <data name="MainWindowGitSignDone" xml:space="preserve">
+        <value>Git signs your commits with {0}. For the label "Verified", GitHub needs the public key a second time, with the key type "Signing Key".</value>
+    </data>
+    <data name="MainWindowGitNotFound" xml:space="preserve">
+        <value>Git was not found. Install Git and try again.</value>
+    </data>
     <data name="SshAgentWindowTitle" xml:space="preserve">
         <value>SSH agent</value>
     </data>
@@ -613,5 +654,23 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="MainWindowImportKeyNameNotAvailable" xml:space="preserve">
         <value>The name {0} is already used or reserved. Enter another name for the key.</value>
+    </data>
+    <data name="MainWindowRestrictPermissions" xml:space="preserve">
+        <value>Other accounts can access this file, so SSH usually ignores the key. Click to remove their access.</value>
+    </data>
+    <data name="MainWindowRestrictPermissionsTitle" xml:space="preserve">
+        <value>Restrict file permissions</value>
+    </data>
+    <data name="MainWindowRestrictPermissionsQuestion" xml:space="preserve">
+        <value>Are you sure? All other accounts except administrators lose their access to {0}. The key itself does not change.</value>
+    </data>
+    <data name="MainWindowRestrictPermissionsElevationQuestion" xml:space="preserve">
+        <value>{0} belongs to another account. Transfer the file to your account? Your system then asks for administrator rights.</value>
+    </data>
+    <data name="MainWindowKeyWithoutPassphrase" xml:space="preserve">
+        <value>This key has no password. Anyone who gets the file can use it.</value>
+    </data>
+    <data name="MainWindowShortRsaKey" xml:space="preserve">
+        <value>This RSA key has only {0} bits. At least 3072 bits are recommended.</value>
     </data>
 </root>

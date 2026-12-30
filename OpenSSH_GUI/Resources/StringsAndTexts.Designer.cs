@@ -224,6 +224,84 @@ namespace OpenSSH_GUI.Resources {
                 return ResourceManager.GetString("MainWindowOpenSshAgent", resourceCulture);
             }
         }
+        
+        public static string MainWindowGit {
+            get {
+                return ResourceManager.GetString("MainWindowGit", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowGitOpenKeyPage {
+            get {
+                return ResourceManager.GetString("MainWindowGitOpenKeyPage", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowGitPageNotOpened {
+            get {
+                return ResourceManager.GetString("MainWindowGitPageNotOpened", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowGitAddHost {
+            get {
+                return ResourceManager.GetString("MainWindowGitAddHost", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowGitTestLogin {
+            get {
+                return ResourceManager.GetString("MainWindowGitTestLogin", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowGitLoginSucceeded {
+            get {
+                return ResourceManager.GetString("MainWindowGitLoginSucceeded", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowGitLoginRejected {
+            get {
+                return ResourceManager.GetString("MainWindowGitLoginRejected", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowGitNeedsOpenSshFormat {
+            get {
+                return ResourceManager.GetString("MainWindowGitNeedsOpenSshFormat", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowGitSignCommits {
+            get {
+                return ResourceManager.GetString("MainWindowGitSignCommits", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowGitSignQuestion {
+            get {
+                return ResourceManager.GetString("MainWindowGitSignQuestion", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowGitSettingBefore {
+            get {
+                return ResourceManager.GetString("MainWindowGitSettingBefore", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowGitSignDone {
+            get {
+                return ResourceManager.GetString("MainWindowGitSignDone", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowGitNotFound {
+            get {
+                return ResourceManager.GetString("MainWindowGitNotFound", resourceCulture);
+            }
+        }
 
         public static string SshAgentWindowTitle {
             get {
@@ -1206,6 +1284,42 @@ namespace OpenSSH_GUI.Resources {
         public static string MainWindowUploadKeyLoginFailedWindows {
             get {
                 return ResourceManager.GetString("MainWindowUploadKeyLoginFailedWindows", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowRestrictPermissions {
+            get {
+                return ResourceManager.GetString("MainWindowRestrictPermissions", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowRestrictPermissionsTitle {
+            get {
+                return ResourceManager.GetString("MainWindowRestrictPermissionsTitle", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowRestrictPermissionsQuestion {
+            get {
+                return ResourceManager.GetString("MainWindowRestrictPermissionsQuestion", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowRestrictPermissionsElevationQuestion {
+            get {
+                return ResourceManager.GetString("MainWindowRestrictPermissionsElevationQuestion", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowKeyWithoutPassphrase {
+            get {
+                return ResourceManager.GetString("MainWindowKeyWithoutPassphrase", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowShortRsaKey {
+            get {
+                return ResourceManager.GetString("MainWindowShortRsaKey", resourceCulture);
             }
         }
     }

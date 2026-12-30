@@ -33,7 +33,8 @@ public sealed class SshKeyManagerPasswordTests : IDisposable
             Substitute.For<ISshKeyFactory>(),
             Substitute.For<ISshKeyGenerator>(),
             new KeyFileWriterService(NullLogger<KeyFileWriterService>.Instance),
-            backupService);
+            backupService,
+            Substitute.For<IFileOwnershipService>());
     }
 
     private async Task<(SshKeyFile Key, string Path)> LoadKeyAsync(string? passphrase)

@@ -8,9 +8,11 @@ namespace OpenSSH_GUI.SshConfig.Editing;
 /// <param name="User">The user name to log in with.</param>
 /// <param name="Port">The port to connect to.</param>
 /// <param name="IdentityFile">The private key file used for authentication.</param>
+/// <param name="IdentitiesOnly">Whether SSH offers only this key and no other key of the agent.</param>
 public sealed record SshHostEntry(
     string Alias,
     string? HostName = null,
     string? User = null,
     int? Port = null,
-    string? IdentityFile = null);
+    string? IdentityFile = null,
+    bool IdentitiesOnly = false);

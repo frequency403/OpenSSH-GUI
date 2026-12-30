@@ -1,0 +1,206 @@
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Material.Icons;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
+using OpenSSH_GUI.Core.Configuration;
+using OpenSSH_GUI.Core.Extensions;
+using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.Interfaces.Hosts;
+using OpenSSH_GUI.Core.Lib.Keys;
+using OpenSSH_GUI.Core.Lib.Misc;
+using OpenSSH_GUI.Core.Services;
+using OpenSSH_GUI.Dialogs.Enums;
+using OpenSSH_GUI.Dialogs.Interfaces;
+using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Tests.Headless;
+using OpenSSH_GUI.ViewModels;
+using OpenSSH_GUI.Views;
+using Shouldly;
+using SshNet.Keygen;
+using SshNet.Keygen.SshKeyEncryption;
+using Xunit;
+
+namespace OpenSSH_GUI.Tests.ViewModels;
+
+/// <summary>Checks the hints in the key list of the main window and the correction of the file permissions.</summary>
+[Trait("Category", "UI")]
+public sealed class KeyHintsUiTests : IDisposable
+{
+    private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("osg-");
+    private readonly IDirectoryCrawler _crawler = Substitute.For<IDirectoryCrawler>();
+    private readonly IFileOwnershipService _ownership = Substitute.For<IFileOwnershipService>();
+    private readonly List<string> _messages = [];
+    private readonly ServiceProvider _services;
+    private MessageBoxResult _answer = MessageBoxResult.Yes;
+
+    public KeyHintsUiTests()
+    {
+        var messageBoxes = Substitute.For<IMessageBoxProvider>();
+        messageBoxes.ShowMessageBoxAsync(Arg.Any<string>(), Arg.Do<string>(_messages.Add), Arg.Any<MessageBoxButtons>(), Arg.Any<MaterialIconKind>())
+            .Returns(_ => _answer);
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton(messageBoxes);
+        services.AddSingleton(Application.Current!);
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        services.AddSingleton(Substitute.For<IHostKeyTrustPrompt>());
+        services.AddSingleton(Substitute.For<IKnownHostKeyStore>());
+        services.AddSingleton(Substitute.For<IDialogHost>());
+        services.AddSingleton(Substitute.For<IMutableConfiguration<ApplicationConfiguration>>());
+        services.AddSingleton(Substitute.For<IKeyFileBackupService>());
+        services.AddSingleton(Substitute.For<IGitConfigService>());
+        services.AddSingleton(_crawler);
+        services.AddSingleton(_ownership);
+        services.AddSingleton<ServerConnectionService>();
+        services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
+        services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
+        services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();
+        services.AddSingleton<SshKeyManager>();
+        services.RegisterViewWithViewModel<MainWindow, MainWindowViewModel>();
+        _services = services.BuildServiceProvider();
+    }
+
+    private string KeyPath => Path.Combine(_directory.FullName, "id_test");
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public void Dispose()
+    {
+        _services.Dispose();
+        _directory.Delete(true);
+    }
+
+    [AvaloniaFact]
+    public async Task RestrictPermissionsButton_LockedKeyFromTheSshConfig_ChangesTheFileAfterTheConfirmation()
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519) { Encryption = new SshKeyEncryptionAes256("secret") });
+        AllowOthersToRead();
+        var window = await ShowWindowAsync(SshKeyFileSource.FromConfig(KeyPath));
+        var button = Find<Button>(window, "RestrictPermissionsButton");
+        button.IsEffectivelyVisible.ShouldBeTrue();
+
+        _answer = MessageBoxResult.No;
+        await PressAsync(window, button);
+        _messages.ShouldBe([string.Format(StringsAndTexts.MainWindowRestrictPermissionsQuestion, "id_test")]);
+        KeyFilePermissions.IsAccessibleByOthers(KeyPath).ShouldBeTrue();
+
+        _answer = MessageBoxResult.Yes;
+        await PressAsync(window, button);
+        await WaitAsync(() => !button.IsEffectivelyVisible);
+        KeyFilePermissions.IsAccessibleByOthers(KeyPath).ShouldBeFalse();
+        _messages.Count.ShouldBe(2);
+        await _ownership.DidNotReceiveWithAnyArgs().TakeOwnershipAsync(null!, Token);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task RestrictPermissionsButton_FileOfAnotherAccount_AsksBeforeTheElevation()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess, "Needs a normal account on Unix.");
+        Assert.SkipUnless(Environment.GetEnvironmentVariable("CI") is not null || Sudo("true") is 0, "Needs sudo without a password.");
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
+        AllowOthersToRead();
+        Sudo("chown", "root", KeyPath).ShouldBe(0);
+        _ownership.TakeOwnershipAsync(KeyPath, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            Sudo("chown", Environment.UserName, KeyPath).ShouldBe(0);
+            return Task.CompletedTask;
+        });
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        var button = Find<Button>(window, "RestrictPermissionsButton");
+
+        await PressAsync(window, button);
+        await WaitAsync(() => !button.IsEffectivelyVisible);
+
+        _messages.ShouldBe(
+        [
+            string.Format(StringsAndTexts.MainWindowRestrictPermissionsQuestion, "id_test"),
+            string.Format(StringsAndTexts.MainWindowRestrictPermissionsElevationQuestion, "id_test")
+        ]);
+        KeyFilePermissions.IsAccessibleByOthers(KeyPath).ShouldBeFalse();
+        window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(2048, true)]
+    [InlineData(3072, false)]
+    public async Task ShortRsaKeyIcon_IsShownBelowTheDefaultLengthOfSshKeygen(int length, bool expected)
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.RSA) { KeyLength = length });
+
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+
+        Find<Control>(window, "ShortRsaKeyIcon").IsEffectivelyVisible.ShouldBe(expected);
+        Find<Button>(window, "RestrictPermissionsButton").IsEffectivelyVisible.ShouldBeFalse();
+        window.Close();
+    }
+
+    private void CreateKey(SshKeyGenerateInfo info)
+    {
+        SshKey.Generate(KeyPath, FileMode.CreateNew, info);
+        KeyFilePermissions.RestrictToOwner(KeyPath);
+    }
+
+    private void AllowOthersToRead()
+    {
+        if (OperatingSystem.IsWindows())
+            Run("icacls", KeyPath, "/grant", "*S-1-1-0:R").ShouldBe(0);
+        else
+            File.SetUnixFileMode(KeyPath, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+    }
+
+    private static int Sudo(params string[] arguments) => Run("sudo", ["-n", ..arguments]);
+
+    private static int Run(string program, params string[] arguments)
+    {
+        try
+        {
+            using var process = Process.Start(program, arguments);
+            process.WaitForExit();
+            return process.ExitCode;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return -1; // The program does not exist.
+        }
+    }
+
+    private async Task<MainWindow> ShowWindowAsync(SshKeyFileSource source)
+    {
+        _crawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(Arg.Any<CancellationToken>()).Returns(new[] { source }.ToAsyncEnumerable());
+        (await _services.GetRequiredService<SshKeyManager>().RerunSearchAsync(Token)).ThrowIfFailure();
+        var window = await _services.ResolveViewAsync<MainWindow, MainWindowViewModel>(token: Token);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return window;
+    }
+
+    private static T Find<T>(MainWindow window, string name) where T : Control =>
+        window.GetVisualDescendants().OfType<T>().Single(control => control.Name == name);
+
+    private async Task PressAsync(MainWindow window, Button button)
+    {
+        var expected = _messages.Count + 1;
+        await WaitAsync(() => button.IsEffectivelyEnabled);
+        button.Focus(NavigationMethod.Tab).ShouldBeTrue();
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        await WaitAsync(() => _messages.Count >= expected);
+    }
+
+    private static async Task WaitAsync(Func<bool> condition)
+    {
+        for (var i = 0; i < 1200 && !condition(); i++)
+        {
+            await Task.Delay(25, Token);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        condition().ShouldBeTrue();
+    }
+}

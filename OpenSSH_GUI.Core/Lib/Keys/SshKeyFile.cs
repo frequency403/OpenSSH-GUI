@@ -21,6 +21,8 @@ namespace OpenSSH_GUI.Core.Lib.Keys;
 /// </summary>
 public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDisposable
 {
+    private const int RecommendedRsaKeyLength = 3072;
+
     private readonly MultipleDisposable _disposables = new();
 
     /// <summary>
@@ -34,6 +36,12 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
     /// </summary>
     [ObservableAsProperty]
     public partial string? AbsoluteFilePath { get; }
+
+    /// <summary>
+    ///     Evaluates to <see langword="true" /> when OpenSSH ignores the key because other accounts can access the file.
+    /// </summary>
+    [Reactive(SetModifier = AccessModifier.Private)]
+    private bool _isAccessibleByOthers;
 
     /// <summary>
     ///     The basic key file information extracted by <c>ssh-keygen</c> or the file itself in case of a PuTTy key.
@@ -107,6 +115,16 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
     [ObservableAsProperty]
     public partial FileInfo[] KeyFiles { get; }
 
+    /// <summary>The length of the key in bits, 0 if it is unknown because an older key format is locked.</summary>
+    [ObservableAsProperty]
+    public partial int KeyLength { get; }
+
+    /// <summary>
+    ///     Evaluates to <see langword="true" /> for RSA keys that are shorter than the default of <c>ssh-keygen</c>.
+    /// </summary>
+    [ObservableAsProperty]
+    public partial bool IsShortRsaKey { get; }
+
     /// <summary>
     ///     Represents the cryptographic algorithm of the key (e.g. RSA, ECDSA, ED25519),
     ///     resolved from the loaded <see cref="PrivateKeyFile" /> or <see cref="BasicSshKeyFileInformation" />.
@@ -171,6 +189,15 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
                 RsaKey => SshKeyType.RSA,
                 _ => tuple.Information.KeyType
             }).ToProperty(this, x => x.KeyType, SshKeyType.RSA).DisposeWith(_disposables);
+
+        _keyLengthHelper = privateKeyFileAndBasicFileInfoObservable
+            .Select(tuple => tuple.Key?.Key.KeyLength ?? tuple.Information.BitLength)
+            .ToProperty(this, x => x.KeyLength).DisposeWith(_disposables);
+
+        _isShortRsaKeyHelper = this.WhenAnyValue(
+                x => x.KeyType, x => x.KeyLength,
+                (type, length) => type is SshKeyType.RSA && length is > 0 and < RecommendedRsaKeyLength)
+            .ToProperty(this, x => x.IsShortRsaKey).DisposeWith(_disposables);
 
         _hashAlgorithmNameHelper = privateKeyFileAndBasicFileInfoObservable.Select(tuple =>
             Enum.TryParse<SshKeyHashAlgorithmName>(
@@ -337,6 +364,7 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
             }
 
             KeyFileInfo = keyFileInfo;
+            UpdatePermissions();
             if (passphrase is { } newPassphrase) Password.Set(newPassphrase.Span);
             var oldPrivateKeyFile = PrivateKeyFile;
             PrivateKeyFile = privateKeyFile;
@@ -348,6 +376,20 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
         {
             _logger.LogError(e, "Failed to Initialize {className}", nameof(SshKeyFile));
             throw;
+        }
+    }
+
+    /// <summary>Checks again whether other accounts can access the file. OpenSSH does not read PuTTY keys, so they are left out.</summary>
+    internal void UpdatePermissions()
+    {
+        try
+        {
+            IsAccessibleByOthers = KeyFileInfo is { IsOpenSshKey: true } file && KeyFilePermissions.IsAccessibleByOthers(file.FullFileName);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(e, "The permissions of {filePath} cannot be read", KeyFileInfo?.FullFileName);
+            IsAccessibleByOthers = false;
         }
     }
 

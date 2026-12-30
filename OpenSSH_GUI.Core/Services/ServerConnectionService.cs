@@ -85,23 +85,8 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         {
             DisposeCurrentConnection();
             ServerConnection = ServerConnection.Empty;
-            var (connection, usable, rejectedKey) = await TryConnectAsync(connectionCredentials, token);
-            if (connection is not null)
-            {
-                ServerConnection = connection;
-                return usable;
-            }
-
-            if (rejectedKey!.Status is not HostKeyVerificationStatus.Unknown)
-                throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
-
-            // Trust on first use: the user has to confirm the fingerprint before the key is stored.
-            if (!await _hostKeyTrustPrompt.ConfirmUnknownHostKeyAsync(rejectedKey.HostKey, GetKnownKeyTypes(connectionCredentials)))
-                throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
-
-            _knownHostKeyStore.Add(rejectedKey.HostKey);
-            (connection, usable, rejectedKey) = await TryConnectAsync(connectionCredentials, token);
-            ServerConnection = connection ?? throw new HostKeyVerificationException(rejectedKey!.HostKey, rejectedKey.Status);
+            (ServerConnection, var usable) = await ConnectWithPromptAsync(
+                connectionCredentials, (connection, timeout) => connection.ConnectToServerAsync(timeout), token);
             return usable;
         }
         catch (Exception e)
@@ -109,6 +94,21 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
             _logger.LogError(e, "Error connecting to server");
             throw;
         }
+    }
+
+    /// <summary>
+    ///     Tests a login at a server that offers neither a shell nor SFTP, such as GitHub. It uses a connection of its own,
+    ///     <see cref="ServerConnection" /> stays as it is.
+    /// </summary>
+    /// <returns>The message of the server after the login. It can be empty.</returns>
+    /// <exception cref="Renci.SshNet.Common.SshAuthenticationException">The server does not accept the key.</exception>
+    /// <exception cref="HostKeyVerificationException">The host key is not trusted.</exception>
+    public async ValueTask<string> GetLoginMessageAsync(ConnectionCredentials credentials, CancellationToken token = default)
+    {
+        var (connection, message) = await ConnectWithPromptAsync(
+            credentials, (connection, timeout) => connection.GetLoginMessageAsync(timeout), token);
+        connection.Dispose();
+        return message;
     }
 
     /// <summary>
@@ -140,7 +140,8 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         try
         {
             var credentials = new KeyConnectionCredentials($"[{server.Hostname}]:{server.Port}", server.Username, key);
-            using var connection = (await TryConnectAsync(credentials, token)).Connection;
+            using var connection = (await TryConnectAsync(
+                credentials, (connection, timeout) => connection.ConnectToServerAsync(timeout), token)).Connection;
             return connection is not null;
         }
         catch (Exception e) when (!token.IsCancellationRequested)
@@ -151,14 +152,38 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     }
 
     /// <summary>
+    ///     Connects like <see cref="TryConnectAsync{T}" /> and asks the user about an unknown host key.
+    /// </summary>
+    /// <exception cref="HostKeyVerificationException">The host key is not trusted.</exception>
+    private async ValueTask<(ServerConnection Connection, T Result)> ConnectWithPromptAsync<T>(
+        ConnectionCredentials credentials, Func<ServerConnection, CancellationToken, ValueTask<T>> connect, CancellationToken token)
+    {
+        var (connection, result, rejectedKey) = await TryConnectAsync(credentials, connect, token);
+        if (connection is not null) return (connection, result!);
+
+        if (rejectedKey!.Status is not HostKeyVerificationStatus.Unknown)
+            throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
+
+        // Trust on first use: the user has to confirm the fingerprint before the key is stored.
+        if (!await _hostKeyTrustPrompt.ConfirmUnknownHostKeyAsync(rejectedKey.HostKey, GetKnownKeyTypes(credentials)))
+            throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
+
+        _knownHostKeyStore.Add(rejectedKey.HostKey);
+        (connection, result, rejectedKey) = await TryConnectAsync(credentials, connect, token);
+        return connection is not null
+            ? (connection, result!)
+            : throw new HostKeyVerificationException(rejectedKey!.HostKey, rejectedKey.Status);
+    }
+
+    /// <summary>
     ///     Connects with host key verification against <c>known_hosts</c>.
     /// </summary>
     /// <returns>
-    ///     The open connection and whether the operating system of the server is supported, or the rejected host key if the
-    ///     connection was aborted because the host key could not be verified.
+    ///     The open connection and the result of <paramref name="connect" />, or the rejected host key if the connection was
+    ///     aborted because the host key could not be verified.
     /// </returns>
-    private async ValueTask<(ServerConnection? Connection, bool Usable, RejectedHostKey? RejectedKey)> TryConnectAsync(
-        ConnectionCredentials connectionCredentials, CancellationToken token)
+    private async ValueTask<(ServerConnection? Connection, T? Result, RejectedHostKey? RejectedKey)> TryConnectAsync<T>(
+        ConnectionCredentials connectionCredentials, Func<ServerConnection, CancellationToken, ValueTask<T>> connect, CancellationToken token)
     {
         RejectedHostKey? rejectedKey = null;
         var connection = ServerConnection.WithCredentials(
@@ -174,7 +199,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(ConnectTimeout);
-            return (connection, await connection.ConnectToServerAsync(timeout.Token), null);
+            return (connection, await connect(connection, timeout.Token), null);
         }
         catch (Exception e)
         {
@@ -183,7 +208,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
             _logger.LogWarning(
                 e, "Host key {fingerprint} of {host} rejected: {status}", rejectedKey.HostKey.FingerprintSha256,
                 rejectedKey.HostKey.KnownHostsName, rejectedKey.Status);
-            return (null, false, rejectedKey);
+            return (null, default, rejectedKey);
         }
     }
 
