@@ -9,6 +9,7 @@ using OpenSSH_GUI.Core.Lib.HostKeys;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.Services;
+using Renci.SshNet.Common;
 using Shouldly;
 using SshNet.Keygen;
 using SshNet.Keygen.Extensions;
@@ -73,6 +74,34 @@ public sealed class ServerConnectionServiceTests : IDisposable
         var publicKey = (await File.ReadAllTextAsync(Path.Combine(_directory.FullName, "new.pub"), Token)).Trim();
         (await File.ReadAllTextAsync(path, Token)).ShouldBe($"# keep\n{publicKey}\n");
         _service.IsConnected.ShouldBeTrue();
+    }
+
+    /// <summary>GitHub writes its answer to the error output, offers no shell and ends the session with an error code.</summary>
+    [AvaloniaFact]
+    public async Task GetLoginMessage_ServerWithoutShell_ReturnsItsAnswer()
+    {
+        var address = await StartServerAsync(serverOptions: "PermitTTY no\nForceCommand printf 'Hi \\033[1muser! No shell access.\\r\\n' >&2; exit 1");
+
+        (await _service.GetLoginMessageAsync(new KeyConnectionCredentials(address, Environment.UserName, await LoadKeyAsync(ClientKeyPath)), Token))
+            .ShouldBe("Hi [1muser! No shell access.");
+
+        _service.IsConnected.ShouldBeFalse();
+        await _prompt.ReceivedWithAnyArgs(1).ConfirmUnknownHostKeyAsync(null!, null!);
+    }
+
+    [AvaloniaFact]
+    public async Task GetLoginMessage_KeyOrHostIsRejected_Throws()
+    {
+        var address = await StartServerAsync();
+        var client = new KeyConnectionCredentials(address, Environment.UserName, await LoadKeyAsync(ClientKeyPath));
+        var stranger = new KeyConnectionCredentials(address, Environment.UserName, await LoadKeyAsync(CreateKey("stranger")));
+
+        await Should.ThrowAsync<SshAuthenticationException>(async () => await _service.GetLoginMessageAsync(stranger, Token));
+
+        await AddKnownHostAsync(address, CreateKey("other_host"));
+        (await Should.ThrowAsync<HostKeyVerificationException>(async () => await _service.GetLoginMessageAsync(client, Token)))
+            .Status.ShouldBe(HostKeyVerificationStatus.Mismatch);
+        await _prompt.ReceivedWithAnyArgs(1).ConfirmUnknownHostKeyAsync(null!, null!);
     }
 
     [AvaloniaFact]

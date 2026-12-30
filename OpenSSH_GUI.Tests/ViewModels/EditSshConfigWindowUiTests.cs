@@ -1,4 +1,6 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using OpenSSH_GUI.Tests.Headless;
@@ -11,6 +13,8 @@ using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Services;
+using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Resources.Controls;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
 using Shouldly;
@@ -88,7 +92,7 @@ public sealed class EditSshConfigWindowUiTests : IDisposable
         const string original = "Host a\n  User x\n";
         await File.WriteAllTextAsync(ConfigPath, original, Token);
         var window = await ShowAsync();
-        Type(window, "ConfigTextBox", "Host a\n  User \"x");
+        TypeInEditor(window, "Host a\n  User \"x");
 
         await SubmitAsync(window);
 
@@ -124,7 +128,83 @@ public sealed class EditSshConfigWindowUiTests : IDisposable
         Click(window, window.FindControl<Button>("AddHostButton")!);
 
         window.ViewModel!.ErrorText.ShouldNotBeEmpty();
-        window.ViewModel!.ConfigText.ShouldBe("Host a\n");
+        window.ViewModel!.Document.Text.ShouldBe("Host a\n");
+    }
+
+    [AvaloniaFact]
+    public async Task Search_FindsTextInTheEditor_AndEnterDoesNotAddAHost()
+    {
+        const string original = "Host a\n  User x\nHost b\n  User y\n";
+        await File.WriteAllTextAsync(ConfigPath, original, Token);
+        var window = await ShowAsync();
+        var editor = window.FindControl<SshConfigEditor>("ConfigEditor")!;
+
+        Click(window, window.FindControl<Button>("SearchButton")!);
+        window.KeyTextInput("User");
+        PressEnter(window);
+        editor.SelectionStart.ShouldBe(original.LastIndexOf("User", StringComparison.Ordinal));
+        PressEnter(window);
+
+        editor.SelectionStart.ShouldBe(original.IndexOf("User", StringComparison.Ordinal));
+        editor.SelectedText.ShouldBe("User");
+        window.ViewModel!.ErrorText.ShouldBeEmpty();
+        editor.Text.ShouldBe(original);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Editor_EnterAddsALine_AndUndoStopsAtTheLoadedText()
+    {
+        await File.WriteAllTextAsync(ConfigPath, "Host a\n", Token);
+        var window = await ShowAsync();
+        var editor = window.FindControl<SshConfigEditor>("ConfigEditor")!;
+        editor.TextArea.Focus();
+
+        PressEnter(window);
+        editor.Text.ShouldBe("\nHost a\n");
+        window.ViewModel!.ErrorText.ShouldBeEmpty();
+        while (editor.CanUndo) editor.Undo();
+
+        editor.Text.ShouldBe("Host a\n");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Editor_ColorsCommentsKeywordsAndValuesDifferently()
+    {
+        await File.WriteAllTextAsync(ConfigPath, "# comment\nHost web\n  Port 22\n", Token);
+        var window = await ShowAsync();
+        var view = window.FindControl<SshConfigEditor>("ConfigEditor")!.TextArea.TextView;
+
+        for (var i = 0; i < 400 && Colors().Length < 3; i++)
+        {
+            await Task.Delay(25, Token);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Colors().Length.ShouldBeGreaterThanOrEqualTo(3);
+        window.Close();
+        return;
+
+        string[] Colors()
+        {
+            view.EnsureVisualLines();
+            return view.VisualLines.SelectMany(line => line.Elements)
+                .Select(element => element.TextRunProperties.ForegroundBrush?.ToString() ?? string.Empty).Distinct().ToArray();
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Editor_TellsScreenReadersItsNameAndText()
+    {
+        await File.WriteAllTextAsync(ConfigPath, "Host a\n", Token);
+        var window = await ShowAsync();
+
+        var peer = ControlAutomationPeer.CreatePeerForElement(window.FindControl<SshConfigEditor>("ConfigEditor")!.TextArea);
+
+        peer.GetName().ShouldBe(StringsAndTexts.EditSshConfigWindowTitle);
+        peer.GetProvider<IValueProvider>()!.Value.ShouldBe("Host a\n");
+        window.Close();
     }
 
     private async Task<EditSshConfigWindow> ShowAsync()
@@ -141,6 +221,21 @@ public sealed class EditSshConfigWindowUiTests : IDisposable
         box.Focus();
         box.SelectAll();
         window.KeyTextInput(text);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void TypeInEditor(EditSshConfigWindow window, string text)
+    {
+        var editor = window.FindControl<SshConfigEditor>("ConfigEditor")!;
+        editor.TextArea.Focus();
+        editor.SelectAll();
+        window.KeyTextInput(text);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void PressEnter(EditSshConfigWindow window)
+    {
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
         Dispatcher.UIThread.RunJobs();
     }
 

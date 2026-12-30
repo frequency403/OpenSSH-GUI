@@ -1,4 +1,5 @@
-﻿using OpenSSH_GUI.Core.Enums;
+﻿using System.Text;
+using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.HostKeys;
@@ -26,6 +27,11 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
 
     /// <summary>The limit for a single SFTP request. Without it a dead connection would block a window forever.</summary>
     private static readonly TimeSpan FileTransferTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>The limit for the message after the login. The time for connecting comes on top.</summary>
+    private static readonly TimeSpan LoginMessageTimeout = TimeSpan.FromSeconds(5);
+
+    private const int MaximumLoginMessageLength = 500;
 
     private readonly MultipleDisposable _disposables = new();
 
@@ -140,6 +146,35 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         ServerOs = await GetServerOsAsync(token);
         ConnectionTime = DateTime.Now;
         return ServerOs != PlatformID.Other && IsConnected;
+    }
+
+    /// <summary>
+    ///     Logs in without SFTP and returns what the server writes before it ends the session, like <c>ssh -T</c>. For servers
+    ///     such as GitHub that offer no shell.
+    /// </summary>
+    /// <returns>The text without control characters, or an empty text if the server does not end the session in time.</returns>
+    public async ValueTask<string> GetLoginMessageAsync(CancellationToken token = default)
+    {
+        await ClientConnection.ConnectAsync(token);
+        using var output = new MemoryStream();
+        var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var shell = ClientConnection.CreateShellNoTerminal(Stream.Null, output, output, -1);
+        shell.Stopped += (_, _) => stopped.TrySetResult();
+        shell.ErrorOccurred += (_, _) => stopped.TrySetResult();
+        try
+        {
+            // Start waits for the answer of the server.
+            await Task.Run(shell.Start, token);
+            await stopped.Task.WaitAsync(LoginMessageTimeout, token);
+        }
+        catch (Exception e) when (e is TimeoutException or SshException)
+        {
+            // The login worked. Only the message is missing.
+            return string.Empty;
+        }
+
+        var message = Encoding.UTF8.GetString(output.ToArray());
+        return string.Concat(message.Where(c => !char.IsControl(c) || c is '\n').Take(MaximumLoginMessageLength)).Trim();
     }
 
     /// <summary>

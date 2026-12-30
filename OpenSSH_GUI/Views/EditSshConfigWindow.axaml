@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:editing="clr-namespace:AvaloniaEdit.Editing;assembly=AvaloniaEdit"
         xmlns:viewModels="clr-namespace:OpenSSH_GUI.ViewModels"
         xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"
         xmlns:controls="clr-namespace:OpenSSH_GUI.Resources.Controls"
@@ -15,7 +16,15 @@
         MinHeight="450"
         Title="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowTitle}">
     <Grid RowDefinitions="Auto Auto * Auto Auto" RowSpacing="10" Margin="10">
-        <TextBlock Grid.Row="0" Text="{Binding FilePath}" Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+        <Grid Grid.Row="0" ColumnDefinitions="* Auto">
+            <TextBlock Grid.Column="0" Text="{Binding FilePath}" VerticalAlignment="Center" Foreground="{DynamicResource ForegroundPrimaryBrush}" />
+            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowSearch}" Name="SearchButton" Grid.Column="1" Command="{Binding #ConfigEditor.OpenSearch}">
+                <ToolTip.Tip>
+                    <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowSearch}" />
+                </ToolTip.Tip>
+                <avalonia:MaterialIcon Kind="Magnify" />
+            </Button>
+        </Grid>
 
         <Grid Grid.Row="1" ColumnDefinitions="2* 2* * 130 2* Auto" ColumnSpacing="5">
             <TextBox Name="NewHostAliasTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAlias}" Grid.Column="0" Text="{Binding NewHostAlias}"
@@ -42,12 +51,21 @@
             </Button>
         </Grid>
 
-        <TextBox Name="ConfigTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowTitle}" Grid.Row="2" Text="{Binding ConfigText}"
-                 AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap"
-                 VerticalContentAlignment="Top"
-                 FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace"
-                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto" />
+        <Border Grid.Row="2" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
+            <controls:SshConfigEditor Name="ConfigEditor" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowTitle}" Document="{Binding Document}"
+                                      ShowLineNumbers="True"
+                                      LineNumbersForeground="{DynamicResource ForegroundSecondaryBrush}"
+                                      Foreground="{DynamicResource ForegroundPrimaryBrush}"
+                                      Background="{DynamicResource SurfaceElevatedBrush}"
+                                      FontSize="{DynamicResource SystemFontSize}"
+                                      FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace">
+                <controls:SshConfigEditor.Styles>
+                    <Style Selector="editing|TextArea">
+                        <Setter Property="SelectionBrush" Value="{DynamicResource SelectionBrush}" />
+                    </Style>
+                </controls:SshConfigEditor.Styles>
+            </controls:SshConfigEditor>
+        </Border>
 
         <TextBlock Name="ErrorTextBlock" Grid.Row="3" Text="{Binding ErrorText}" TextWrapping="Wrap"
                    IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"

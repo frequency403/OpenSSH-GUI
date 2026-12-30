@@ -19,7 +19,9 @@
     <ItemGroup>
         <PackageReference Include="Avalonia" />
         <PackageReference Include="Dotnet.Bundle" PrivateAssets="all"/>
+        <PackageReference Include="Avalonia.AvaloniaEdit"/>
         <PackageReference Include="Avalonia.Controls.DataGrid"/>
+        <PackageReference Include="AvaloniaEdit.TextMate"/>
         <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Condition="'$(Configuration)' == 'Debug'"/>
         <PackageReference Include="Avalonia.Desktop"/>
         <PackageReference Include="Avalonia.Themes.Fluent"/>
@@ -43,6 +45,10 @@
         <AvaloniaResource Include="../images/*.ico">
             <Link>Assets/%(Filename)%(Extension)</Link>
         </AvaloniaResource>
+    </ItemGroup>
+    <ItemGroup>
+        <!-- Unchanged copy from https://github.com/Alhadis/language-etc (ISC). The license must stay part of the application. -->
+        <EmbeddedResource Include="Resources/Grammars/*" LogicalName="%(Filename)%(Extension)"/>
     </ItemGroup>
     <ItemGroup>
         <EmbeddedResource Update="Resources/StringsAndTexts.resx">

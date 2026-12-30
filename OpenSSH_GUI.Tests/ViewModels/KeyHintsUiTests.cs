@@ -53,6 +53,7 @@ public sealed class KeyHintsUiTests : IDisposable
         services.AddSingleton(Substitute.For<IKnownHostKeyStore>());
         services.AddSingleton(Substitute.For<IDialogHost>());
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
+        services.AddSingleton(Substitute.For<IGitConfigService>());
         services.AddSingleton(_crawler);
         services.AddSingleton(_ownership);
         services.AddSingleton<ServerConnectionService>();

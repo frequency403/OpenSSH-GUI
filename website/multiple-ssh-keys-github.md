@@ -21,7 +21,7 @@ Or use the command line:
 ssh-keygen -t ed25519 -f ~/.ssh/id_work -C "work"
 ```
 
-Add the content of `id_work.pub` to your work account. On GitHub this is under "Settings", "SSH and GPG keys". On GitLab it is under "SSH Keys" in your user settings.
+Add the content of `id_work.pub` to your work account. On GitHub this is under "Settings", "SSH and GPG keys". On GitLab it is under "SSH Keys" in your user settings. In OpenSSH GUI, "Copy the public key and open the page" in the menu of the blue Git button does both steps.
 
 ## 2. Add an alias to the SSH config
 
@@ -42,7 +42,7 @@ Host github-work
 
 `IdentitiesOnly yes` is important. Without it, SSH may first offer another key from your SSH agent, and you end up in the wrong account.
 
-In OpenSSH GUI you can add both hosts with the form in the [SSH config editor]({{ '/ssh-config-windows/' | relative_url }}). Add the `IdentitiesOnly` lines in the text below it.
+In OpenSSH GUI (version 3.9.0 or later), click the blue Git button of a key, then "GitHub" or "GitLab" and "Add a host to the SSH config". The first key gets `github.com`, every other key an alias such as `github.com-id_work`. You can change the alias in the text before you save. In older versions, use the form in the [SSH config editor]({{ '/ssh-config-windows/' | relative_url }}) and add the `IdentitiesOnly` lines in the text below it.
 
 ## 3. Test both accounts
 
@@ -51,7 +51,7 @@ ssh -T git@github.com
 ssh -T git@github-work
 ```
 
-GitHub answers with the name of the account that the key belongs to.
+GitHub answers with the name of the account that the key belongs to. In OpenSSH GUI, "Test the login" in the same menu shows this answer.
 
 ## 4. Use the alias in Git
 

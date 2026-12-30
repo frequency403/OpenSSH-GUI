@@ -54,6 +54,7 @@ public static class DependencyInjectionExtensions
                 services.AddSingleton<SshKeyManager>();
                 services.AddSingleton<ITextConfigFileService, TextConfigFileService>();
                 services.AddSingleton<ISshAgentService, SshAgentService>();
+                services.AddSingleton<IGitConfigService, GitConfigService>();
 
                 services.AddSingleton<Window>(sp => sp.GetRequiredKeyedService<MainWindow>(nameof(MainWindow)));
                 services.AddTransient<IDialogHost>(sp => sp.GetRequiredKeyedService<MainWindow>(nameof(MainWindow)));
