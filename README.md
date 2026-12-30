@@ -5,6 +5,7 @@
 [![Release](https://img.shields.io/github/v/release/frequency403/OpenSSH-GUI?sort=semver&display_name=tag&label=release)](https://github.com/frequency403/OpenSSH-GUI/releases/latest)
 [![Tests](https://github.com/frequency403/OpenSSH-GUI/actions/workflows/test.yml/badge.svg)](https://github.com/frequency403/OpenSSH-GUI/actions/workflows/test.yml)
 [![winget](https://img.shields.io/winget/v/frequency403.OpenSSHGUI?label=winget)](https://github.com/microsoft/winget-pkgs/tree/master/manifests/f/frequency403/OpenSSHGUI)
+[![Chocolatey](https://img.shields.io/chocolatey/v/openssh-gui?label=Chocolatey)](https://community.chocolatey.org/packages/openssh-gui)
 [![AUR](https://img.shields.io/aur/version/openssh-gui-bin?label=AUR)](https://aur.archlinux.org/packages/openssh-gui-bin)
 
 ![Converting a PuTTY key to the OpenSSH format in the key details](docs/images/demo.gif)
@@ -13,7 +14,7 @@
 
 | Platform | Command or download |
 |---|---|
-| **Windows** | `winget install frequency403.OpenSSHGUI` or the [setup file](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-Setup.exe) |
+| **Windows** | `winget install frequency403.OpenSSHGUI`, `choco install openssh-gui` or the [setup file](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-Setup.exe) |
 | **Arch Linux** | `yay -S openssh-gui-bin` |
 | **Debian, Ubuntu** | [package repository](docs/usage.md#linux) with updates through apt, or the [`.deb` package](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-x86_64.deb) |
 | **Fedora** | [package repository](docs/usage.md#linux) with updates through dnf, or the [`.rpm` package](https://github.com/frequency403/OpenSSH-GUI/releases/latest/download/OpenSSH-GUI-x86_64.rpm) |
