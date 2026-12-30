@@ -667,6 +667,9 @@ eval "$(ssh-agent)"</value>
     <data name="MainWindowRestrictPermissionsElevationQuestion" xml:space="preserve">
         <value>{0} belongs to another account. Transfer the file to your account? Your system then asks for administrator rights.</value>
     </data>
+    <data name="MainWindowRestrictPermissionsNotGranted" xml:space="preserve">
+        <value>The administrator rights were not granted. The file has not changed.</value>
+    </data>
     <data name="MainWindowKeyWithoutPassphrase" xml:space="preserve">
         <value>This key has no password. Anyone who gets the file can use it.</value>
     </data>
