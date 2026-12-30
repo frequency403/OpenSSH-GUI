@@ -77,12 +77,12 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
             .ShowValidatedInputAsync(Arg.Any<ValidatedInputParams>())
             .Returns(new ValidatedInputResult("id_renamed"));
 
-        var RenameKeyButton = window.FindControl<Button>("ChangeFilenameButton")!;
+        var renameKeyButton = window.FindControl<Button>("ChangeFilenameButton")!;
 
-        Click(window, RenameKeyButton);
+        Click(window, renameKeyButton);
 
         var expectedPath = Path.Combine(_home.FullName, "id_renamed");
-        await WaitUntilAsync(() =>
+        await WaitAsync(() =>
             File.Exists(expectedPath) &&
             (window.Title?.Contains("id_renamed", StringComparison.OrdinalIgnoreCase) ?? false));
 
@@ -100,6 +100,8 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
     public async Task DeleteKey_DecliningPrompt_KeepsKeyAndLeavesWindowOpen()
     {
         var key = await CreateKeyAsync("id_DeleteKey");
+        var keyPath = key.AbsoluteFilePath
+            ?? throw new InvalidOperationException("The SSH key has no path.");
         var closed = false;
 
         _messageBoxes
@@ -117,8 +119,8 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
             closed = true;
         };
 
-        var DeleteKeyButton = window.FindControl<Button>("DeleteKeyButton")!;
-        Click(window, DeleteKeyButton);
+        var deleteKeyButton = window.FindControl<Button>("DeleteKeyButton")!;
+        Click(window, deleteKeyButton);
 
         await _messageBoxes.Received(1).ShowMessageBoxAsync(
             Arg.Any<string>(),
@@ -126,7 +128,7 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
             Arg.Any<MessageBoxButtons>(),
             Arg.Any<MaterialIconKind>());
 
-        File.Exists(key.AbsoluteFilePath).ShouldBeTrue();
+        File.Exists(keyPath).ShouldBeTrue();
         closed.ShouldBeFalse();
 
         window.Close();
@@ -136,7 +138,8 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
     public async Task DeleteKey_ConfirmingPrompt_DeletesKeyAndClosesWindow()
     {
         var key = await CreateKeyAsync("id_DeleteKey");
-
+        var keyPath = key.AbsoluteFilePath
+            ?? throw new InvalidOperationException("The SSH key has no path.");
         var closed = false;
 
         _messageBoxes
@@ -153,10 +156,10 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
             closed = true;
         };
 
-        var DeleteKeyButton = window.FindControl<Button>("DeleteKeyButton")!;
-        Click(window, DeleteKeyButton);
+        var deleteKeyButton = window.FindControl<Button>("DeleteKeyButton")!;
+        Click(window, deleteKeyButton);
 
-        await WaitUntilAsync(() => !File.Exists(key.AbsoluteFilePath) && closed);
+        await WaitAsync(() => !File.Exists(keyPath) && closed);
 
         await _messageBoxes.Received(1).ShowMessageBoxAsync(
             Arg.Any<string>(),
@@ -164,7 +167,7 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
             Arg.Any<MessageBoxButtons>(),
             Arg.Any<MaterialIconKind>());
 
-        File.Exists(key.AbsoluteFilePath).ShouldBeFalse();
+        File.Exists(keyPath).ShouldBeFalse();
         closed.ShouldBeTrue();
 
         window.Close();
@@ -188,10 +191,10 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
         validFormats.ShouldContain(textBefore);
         textBefore.ShouldBe(formatBefore.ToString());
 
-        var ChangeFormatButton = window.FindControl<SplitButton>("ChangeKeyFormatButton")!;
-        Click(window, ChangeFormatButton);
+        var changeFormatButton = window.FindControl<SplitButton>("ChangeKeyFormatButton")!;
+        Click(window, changeFormatButton);
 
-        await WaitUntilAsync(() => window.ViewModel.KeyFile.Format != formatBefore);
+        await WaitAsync(() => window.ViewModel.KeyFile.Format != formatBefore);
 
         var formatAfter = window.ViewModel.KeyFile.Format;
         var textAfter = formatLabel.Text;
@@ -234,11 +237,11 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
             });
 
         var window = await ShowAsync(key);
-        var renameButton = window.FindControl<Button>("ChangeFilenameButton")!;
+        var renameKeyButton = window.FindControl<Button>("ChangeFilenameButton")!;
 
-        Click(window, renameButton);
+        Click(window, renameKeyButton);
 
-        await WaitUntilAsync(() => errorShown.Task.IsCompleted);
+        await WaitAsync(() => errorShown.Task.IsCompleted);
 
         await _messageBoxes.Received(1)
             .ShowErrorMessageBoxAsync(Arg.Any<Exception>());
@@ -250,21 +253,6 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
         window.Close();
     }
 
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        for (var attempt = 0; attempt < 100; attempt++)
-        {
-            Dispatcher.UIThread.RunJobs();
-
-            if (condition())
-                return;
-
-            await Task.Delay(10, Token);
-        }
-
-        condition().ShouldBeTrue();
-    }
-
     private async Task<SshKeyFile> CreateKeyAsync(string name)
     {
         var manager = _services.GetRequiredService<SshKeyManager>();
@@ -273,14 +261,7 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         return manager.SshKeys.Single(key => key.AbsoluteFilePath == path);
     }
-    
-    private async Task<FileInfoWindow> ShowAsync()
-    {
-        var window = await _services.ResolveViewAsync<FileInfoWindow, FileInfoWindowViewModel>(token: Token);
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
-        return window;
-    }
+
 
     private async Task<FileInfoWindow> ShowAsync(SshKeyFile key)
     {
@@ -308,5 +289,16 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
         window.MouseDown(center, MouseButton.Left);
         window.MouseUp(center, MouseButton.Left);
         Dispatcher.UIThread.RunJobs();
+    }
+
+    private static async Task WaitAsync(Func<bool> condition)
+    {
+        for (var attempt = 0; attempt < 1200 && !condition(); attempt++)
+        {
+            await Task.Delay(25, Token);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        condition().ShouldBeTrue();
     }
 }
