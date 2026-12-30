@@ -6,7 +6,7 @@
 
 
 !define APP_NAME    "OpenSSH GUI"
-!define APP_VERSION "3.8.0" ; x-release-please-version
+!define APP_VERSION "3.9.0" ; x-release-please-version
 !define PUBLISHER   "frequency403"
 !define EXE_NAME    "OpenSSH-GUI.exe"
 !define INSTALL_DIR "$PROGRAMFILES64\OpenSSH-GUI"
