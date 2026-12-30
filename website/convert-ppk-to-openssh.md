@@ -23,7 +23,7 @@ These steps are the same on Windows, Linux and macOS.
 1. **Drag the `.ppk` file into the window of OpenSSH GUI.** You can also choose it with the green button with an arrow. The application copies the file to your `.ssh` folder, and the original stays where it is. Before version 3.9.0, copy the file to your `.ssh` folder yourself and start OpenSSH GUI.
 2. **Keep the original file** if you still use PuTTY or WinSCP. The conversion replaces the `.ppk` file in your `.ssh` folder.
 3. **Check for a key with the same name.** `server.ppk` becomes `server` and `server.pub`. Version 3.4.0 and earlier overwrite existing files with these names without asking.
-4. **Enter the passphrase**, if the key has one. Click "Provide Password" in its row.
+4. **Enter the passphrase**, if the key has one. Click the blue button with the lock ("Provide Password" before version 3.9.0) in its row.
 5. **Open the key details** with the purple button at the end of the row.
 6. **Click the wide button next to "Current: PuTTYv3".** It converts the key to OpenSSH. The arrow beside it lists the other formats.
 
