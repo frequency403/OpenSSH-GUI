@@ -7,7 +7,7 @@
         xmlns:controls="clr-namespace:OpenSSH_GUI.Resources.Controls"
         mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="460"
         Width="400"
-        Height="460"
+        SizeToContent="Height"
         x:Class="OpenSSH_GUI.Views.AddKeyWindow"
         x:DataType="viewModels:AddKeyWindowViewModel"
         Title="{x:Static assets:StringsAndTexts.AddKeyWindowTitle}"
@@ -15,66 +15,67 @@
         ShowInTaskbar="True"
         ShowActivated="True"
         WindowStartupLocation="CenterOwner">
-    <UniformGrid Rows="0" Columns="1" RowSpacing="5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                 Margin="10">
-        <controls:HeaderedItem Header="{x:Static assets:StringsAndTexts.AddKeyWindowKeyFileNameTextBoxLabel}">
-            <controls:HeaderedItem.SideHeader>
-                <TextBlock x:Name="KeyFileNameValidation" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                           Foreground="{DynamicResource DangerBrush}" FontSize="12" />
-            </controls:HeaderedItem.SideHeader>
-            <UniformGrid Columns="0" ColumnSpacing="10" Rows="1">
-                <ComboBox Name="LookupPathComboBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowDirectory}" IsEditable="False"
-                          HorizontalAlignment="Stretch"
-                          FontSize="{Binding ComboBoxFontSize}"
-                          ItemsSource="{Binding ApplicationConfiguration.LookupPaths}"
-                          SelectedItem="{Binding ChosenPath}" />
-                <TextBox Name="KeyFileNameTextBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowKeyFileNameTextBoxLabel}"
-                         Text="{CompiledBinding KeyName}"
-                         HorizontalAlignment="Stretch" />
+    <ScrollViewer>
+        <StackPanel Spacing="15" Margin="10">
+            <controls:HeaderedItem Header="{x:Static assets:StringsAndTexts.AddKeyWindowKeyFileNameTextBoxLabel}">
+                <controls:HeaderedItem.SideHeader>
+                    <TextBlock x:Name="KeyFileNameValidation" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                               Foreground="{DynamicResource DangerBrush}" FontSize="12" />
+                </controls:HeaderedItem.SideHeader>
+                <UniformGrid Columns="0" ColumnSpacing="10" Rows="1">
+                    <ComboBox Name="LookupPathComboBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowDirectory}" IsEditable="False"
+                              HorizontalAlignment="Stretch"
+                              FontSize="{Binding ComboBoxFontSize}"
+                              ItemsSource="{Binding ApplicationConfiguration.LookupPaths}"
+                              SelectedItem="{Binding ChosenPath}" />
+                    <TextBox Name="KeyFileNameTextBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowKeyFileNameTextBoxLabel}"
+                             Text="{CompiledBinding KeyName}"
+                             HorizontalAlignment="Stretch" />
+                </UniformGrid>
+            </controls:HeaderedItem>
+            <UniformGrid Columns="2" Rows="1" ColumnSpacing="10">
+                <controls:HeaderedItem Header="{x:Static assets:StringsAndTexts.AddKeyWindowKeyKeyTypeComboBoxLabel}">
+                    <ComboBox Name="KeyTypesComboBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowKeyKeyTypeComboBoxLabel}"
+                              HorizontalAlignment="Stretch"
+                              ItemsSource="{x:Static viewModels:AddKeyWindowViewModel.SshKeyTypes}"
+                              SelectedItem="{CompiledBinding SelectedKeyType}" />
+                </controls:HeaderedItem>
+                <controls:HeaderedItem Header="{x:Static assets:StringsAndTexts.AddKeyWindowKeyBitSizeComboBoxLabel}">
+                    <ComboBox Name="KeySizeComboBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowKeyBitSizeComboBoxLabel}" IsEnabled="{CompiledBinding CanChangeKeySize}"
+                              HorizontalAlignment="Stretch"
+                              ItemsSource="{CompiledBinding AvailableKeySizes}"
+                              SelectedItem="{CompiledBinding SelectedKeySize}" />
+                </controls:HeaderedItem>
             </UniformGrid>
-        </controls:HeaderedItem>
-        <UniformGrid Columns="2" Rows="1" ColumnSpacing="10">
-            <controls:HeaderedItem Header="{x:Static assets:StringsAndTexts.AddKeyWindowKeyKeyTypeComboBoxLabel}">
-                <ComboBox Name="KeyTypesComboBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowKeyKeyTypeComboBoxLabel}"
-                          HorizontalAlignment="Stretch"
-                          ItemsSource="{x:Static viewModels:AddKeyWindowViewModel.SshKeyTypes}"
-                          SelectedItem="{CompiledBinding SelectedKeyType}" />
+
+            <controls:HeaderedItem Header="{x:Static assets:StringsAndTexts.AddKeyWindowKeyPasswordTextBoxLabel}">
+                <TextBox Name="PasswordTextBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowKeyPasswordTextBoxLabel}" Text="{CompiledBinding Password}" PasswordChar="●" Classes="revealPasswordButton" />
             </controls:HeaderedItem>
-            <controls:HeaderedItem Header="{x:Static assets:StringsAndTexts.AddKeyWindowKeyBitSizeComboBoxLabel}">
-                <ComboBox Name="KeySizeComboBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowKeyBitSizeComboBoxLabel}" IsEnabled="{CompiledBinding CanChangeKeySize}"
-                          HorizontalAlignment="Stretch"
-                          ItemsSource="{CompiledBinding AvailableKeySizes}"
-                          SelectedItem="{CompiledBinding SelectedKeySize}" />
+
+            <controls:HeaderedItem Header="{x:Static assets:StringsAndTexts.AddKeyWindowRepeatPasswordLabel}">
+                <controls:HeaderedItem.SideHeader>
+                    <TextBlock x:Name="PasswordValidation" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                               Foreground="{DynamicResource DangerBrush}" FontSize="12" />
+                </controls:HeaderedItem.SideHeader>
+                <TextBox Name="RepeatPasswordTextBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowRepeatPasswordLabel}" Text="{CompiledBinding RepeatedPassword}" PasswordChar="●" Classes="revealPasswordButton" />
             </controls:HeaderedItem>
-        </UniformGrid>
 
-        <controls:HeaderedItem Header="{x:Static assets:StringsAndTexts.AddKeyWindowKeyPasswordTextBoxLabel}">
-            <TextBox Name="PasswordTextBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowKeyPasswordTextBoxLabel}" Text="{CompiledBinding Password}" PasswordChar="●" Classes="revealPasswordButton" />
-        </controls:HeaderedItem>
+            <controls:HeaderedItem Header="{x:Static assets:StringsAndTexts.AddKeyWindowKeyCommentTextBoxLabel}">
+                <TextBox Name="CommentTextBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowKeyCommentTextBoxLabel}" Text="{CompiledBinding Comment}" />
+            </controls:HeaderedItem>
 
-        <controls:HeaderedItem Header="{x:Static assets:StringsAndTexts.AddKeyWindowRepeatPasswordLabel}">
-            <controls:HeaderedItem.SideHeader>
-                <TextBlock x:Name="PasswordValidation" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                           Foreground="{DynamicResource DangerBrush}" FontSize="12" />
-            </controls:HeaderedItem.SideHeader>
-            <TextBox Name="RepeatPasswordTextBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowRepeatPasswordLabel}" Text="{CompiledBinding RepeatedPassword}" PasswordChar="●" Classes="revealPasswordButton" />
-        </controls:HeaderedItem>
+            <controls:HeaderedItem Header="{x:Static assets:StringsAndTexts.KeyFormatDescription}">
+                <ComboBox AutomationProperties.Name="{x:Static assets:StringsAndTexts.KeyFormatDescription}" HorizontalAlignment="Stretch" ItemsSource="{CompiledBinding SshKeyFormats}"
+                          SelectedItem="{CompiledBinding KeyFormat}" />
+            </controls:HeaderedItem>
 
-        <controls:HeaderedItem Header="{x:Static assets:StringsAndTexts.AddKeyWindowKeyCommentTextBoxLabel}">
-            <TextBox Name="CommentTextBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowKeyCommentTextBoxLabel}" Text="{CompiledBinding Comment}" />
-        </controls:HeaderedItem>
-
-        <controls:HeaderedItem Header="{x:Static assets:StringsAndTexts.KeyFormatDescription}">
-            <ComboBox AutomationProperties.Name="{x:Static assets:StringsAndTexts.KeyFormatDescription}" HorizontalAlignment="Stretch" ItemsSource="{CompiledBinding SshKeyFormats}"
-                      SelectedItem="{CompiledBinding KeyFormat}" />
-        </controls:HeaderedItem>
-
-        <controls:SubmitButtons UseDefaultKeys="True" VerticalAlignment="Bottom"
-                                BooleanSubmit="{CompiledBinding BooleanSubmitCommand}"
-                                SubmitButtonEnabled="{CompiledBinding ValidationContext.IsValid}"
-                                SubmitButtonTooltip="{x:Static assets:StringsAndTexts.AddKeyWindowAddKeyButtonToolTipText}"
-                                SubmitButtonIconKind="KeyAdd"
-                                AbortButtonIconKind="Cancel"
-                                AbortButtonTooltip="{x:Static assets:StringsAndTexts.AddKeyWindowAbortButtonToolTipText}" />
-    </UniformGrid>
+            <controls:SubmitButtons UseDefaultKeys="True" VerticalAlignment="Bottom"
+                                    BooleanSubmit="{CompiledBinding BooleanSubmitCommand}"
+                                    SubmitButtonEnabled="{CompiledBinding ValidationContext.IsValid}"
+                                    SubmitButtonTooltip="{x:Static assets:StringsAndTexts.AddKeyWindowAddKeyButtonToolTipText}"
+                                    SubmitButtonIconKind="KeyAdd"
+                                    AbortButtonIconKind="Cancel"
+                                    AbortButtonTooltip="{x:Static assets:StringsAndTexts.AddKeyWindowAbortButtonToolTipText}" />
+        </StackPanel>
+    </ScrollViewer>
 </Window>

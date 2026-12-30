@@ -209,6 +209,28 @@ public sealed class KeyHintsUiTests : IDisposable
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData(1250, 14)]
+    [InlineData(1097, 14)] // Full HD at 175 %
+    [InlineData(720, 14)]
+    [InlineData(1250, 24)]
+    public async Task KeyList_AnyWidthAndFontSize_ShowsCommentAndFingerprintOnce(double width, double fontSize)
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519) { Comment = "me@home" });
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        window.FontSize = fontSize;
+        window.Width = width;
+        Dispatcher.UIThread.RunJobs();
+
+        var key = _services.GetRequiredService<SshKeyManager>().SshKeys.Single();
+        var list = Find<DataGrid>(window, "KeyList");
+        var texts = list.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).ToList();
+        texts.Count(text => text.Text == "me@home").ShouldBe(1);
+        texts.Count(text => text.Text == key.Fingerprint).ShouldBe(1);
+        list.Columns.Where(column => column.IsVisible).Sum(column => column.ActualWidth).ShouldBeLessThanOrEqualTo(list.Bounds.Width);
+        window.Close();
+    }
+
     private async Task<MainWindow> ShowWindowAsync(SshKeyFileSource source)
     {
         _crawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(Arg.Any<CancellationToken>()).Returns(new[] { source }.ToAsyncEnumerable());

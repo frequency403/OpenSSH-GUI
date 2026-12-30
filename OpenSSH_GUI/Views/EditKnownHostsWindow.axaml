@@ -12,6 +12,8 @@
         x:DataType="viewModels:EditKnownHostsWindowViewModel"
         Width="800"
         Height="600"
+        MinWidth="600"
+        MinHeight="300"
         x:Name="EditKnownHosts"
         Title="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowTitle}">
     <Window.Styles>
@@ -47,8 +49,9 @@
                       IsExpanded="{Binding IsExpanded}">
                 <Expander.HeaderTemplate>
                     <DataTemplate DataType="{x:Type knownHosts:KnownHost}">
-                        <Grid RowDefinitions="*" ColumnDefinitions="* *" HorizontalAlignment="Stretch">
-                            <TextBlock Grid.Column="0" Text="{Binding Host}" HorizontalAlignment="Center"
+                        <Grid RowDefinitions="*" ColumnDefinitions="* Auto" HorizontalAlignment="Stretch">
+                            <TextBlock Grid.Column="0" Text="{Binding Host}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Host}"
                                        FontWeight="Bold" />
                             <ToggleButton AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}" Grid.Column="1" IsChecked="{Binding SwitchToggled, Mode=OneWay}" Classes="whole-host"
                                           Command="{Binding KeysDeletionSwitch}" HorizontalAlignment="Right">
@@ -64,11 +67,16 @@
                         </Grid>
                     </DataTemplate>
                 </Expander.HeaderTemplate>
-                <Grid RowDefinitions="* *" ColumnDefinitions="1* 3* 1*">
+                <Grid RowDefinitions="Auto Auto" ColumnDefinitions="1* 3* 1*" Grid.IsSharedSizeScope="True">
                     <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3"
                             BorderBrush="{DynamicResource BorderSubtleBrush}"
                             BorderThickness="0 0 0 1" Margin="0 5">
-                        <Grid ColumnDefinitions="110 * 60">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" MinWidth="110" SharedSizeGroup="KeyType" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="60" />
+                            </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0"
                                        Text="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridColumnHeadingKeyTypeText}"
                                        HorizontalAlignment="Center" />
@@ -85,7 +93,12 @@
                             <DataTemplate DataType="knownHosts:KnownHostKey">
                                 <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0 0 0 1"
                                         Padding="5">
-                                    <Grid ColumnDefinitions="110 * 60">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" MinWidth="110" SharedSizeGroup="KeyType" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding KeyType }"
                                                    HorizontalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding Fingerprint}"

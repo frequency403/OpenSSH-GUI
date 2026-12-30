@@ -9,6 +9,7 @@
                     <ContentPresenter Grid.Column="0"
                                       Grid.ColumnSpan="{TemplateBinding SideHeader, Converter={x:Static c:Converter.NullToColumnSpanConverter}}"
                                       Content="{TemplateBinding Header}"
+                                      TextBlock.TextWrapping="Wrap"
                                       VerticalAlignment="{TemplateBinding HeaderVerticalAlignment}"
                                       HorizontalAlignment="{TemplateBinding HeaderHorizontalAlignment}" />
                     <ContentPresenter Grid.Column="1"

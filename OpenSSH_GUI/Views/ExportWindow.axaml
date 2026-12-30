@@ -9,6 +9,8 @@
         mc:Ignorable="d"
         Width="500"
         Height="300"
+        MinWidth="350"
+        MinHeight="200"
         x:Class="OpenSSH_GUI.Views.ExportWindow"
         x:DataType="viewModels:ExportWindowViewModel"
         Title="{Binding WindowTitle}">
