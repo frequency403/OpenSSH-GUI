@@ -90,10 +90,10 @@ All windows can be used with the keyboard, and buttons and fields have names for
 
 The main window lists all discovered SSH keys in a table. Each row shows:
 
-- Lock/key icon indicating whether the key is encrypted and whether the passphrase has been provided
+- Lock icon: a crossed-out lock marks a key without a passphrase. The blue button with the lock asks for the passphrase and unlocks the key. After that, the purple button at the same place forgets the passphrase and locks the key again
 - Key algorithm (RSA, ECDSA, ED25519) and format (OpenSSH / PuTTY). A warning sign marks RSA keys with less than 3072 bits, the default of `ssh-keygen`. A shield at the start of the row and a colored row mean that [other accounts can access the file](#restrict-file-permissions)
 - File name; the tooltip shows the complete path
-- SHA-256 fingerprint; password-protected keys show a **Provide Password** button below it
+- SHA-256 fingerprint
 - Comment
 - Action buttons: upload the public key to the server (only while connected), export public key, export private key, set up the key for GitHub, GitLab and Git, open FileInfo window
 
@@ -173,7 +173,7 @@ Open it from the settings icon in the main window. It edits the local `~/.ssh/co
 
 Open it with the purple button in the main window. The window lists the keys that the running SSH agent holds. Every change takes effect immediately, and the key files are never changed.
 
-- **Add:** choose a key at the bottom and click the green button. A key with a passphrase appears there after you unlocked it in the main window with **Provide Password**.
+- **Add:** choose a key at the bottom and click the green button. A key with a passphrase appears there after you unlocked it in the main window with the blue button with the lock.
 - **Remove:** remove a single key with the button in its row, or all keys with the button at the top.
 
 | System | Which agent is used |

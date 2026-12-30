@@ -19,6 +19,8 @@ using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
+using OpenSSH_GUI.Dialogs.Models;
+using OpenSSH_GUI.Dialogs.Views;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.Tests.Headless;
 using OpenSSH_GUI.ViewModels;
@@ -30,7 +32,7 @@ using Xunit;
 
 namespace OpenSSH_GUI.Tests.ViewModels;
 
-/// <summary>Checks the hints in the key list of the main window and the correction of the file permissions.</summary>
+/// <summary>Checks the hints in the key list of the main window, the correction of the file permissions and the lock.</summary>
 [Trait("Category", "UI")]
 public sealed class KeyHintsUiTests : IDisposable
 {
@@ -46,6 +48,8 @@ public sealed class KeyHintsUiTests : IDisposable
         var messageBoxes = Substitute.For<IMessageBoxProvider>();
         messageBoxes.ShowMessageBoxAsync(Arg.Any<string>(), Arg.Do<string>(_messages.Add), Arg.Any<MessageBoxButtons>(), Arg.Any<MaterialIconKind>())
             .Returns(_ => _answer);
+        messageBoxes.ShowRetryMessageBoxAsync(null!, null!, null!).ReturnsForAnyArgs(async call => await call.Arg<Func<Task<bool?>>>()() is true);
+        messageBoxes.ShowSecureInputAsync(Arg.Any<SecureInputParams>()).Returns(call => EnterPasswordAsync(call.Arg<SecureInputParams>()));
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(messageBoxes);
@@ -133,6 +137,27 @@ public sealed class KeyHintsUiTests : IDisposable
         window.Close();
     }
 
+    [AvaloniaFact]
+    public async Task LockButtons_UnlockTheKeyAndLockItAgain()
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519) { Encryption = new SshKeyEncryptionAes256("secret") });
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        var unlock = Find<Button>(window, "ProvidePasswordButton");
+        var forget = Find<Button>(window, "ForgetPasswordButton");
+        var git = Find<Button>(window, "GitButton");
+        forget.IsEffectivelyVisible.ShouldBeFalse();
+        git.IsEffectivelyEnabled.ShouldBeFalse();
+
+        Press(window, unlock);
+        await WaitAsync(() => forget.IsEffectivelyVisible && forget.IsEffectivelyEnabled && git.IsEffectivelyEnabled);
+        unlock.IsEffectivelyVisible.ShouldBeFalse();
+
+        Press(window, forget);
+        await WaitAsync(() => unlock.IsEffectivelyVisible && !git.IsEffectivelyEnabled);
+        forget.IsEffectivelyVisible.ShouldBeFalse();
+        window.Close();
+    }
+
     [AvaloniaTheory]
     [InlineData(2048, true)]
     [InlineData(3072, false)]
@@ -194,9 +219,27 @@ public sealed class KeyHintsUiTests : IDisposable
     {
         var expected = _messages.Count + 1;
         await WaitAsync(() => button.IsEffectivelyEnabled);
+        Press(window, button);
+        await WaitAsync(() => _messages.Count >= expected);
+    }
+
+    /// <summary>Uses the real dialog, because only it creates a result.</summary>
+    private static Task<SecureInputResult?> EnterPasswordAsync(SecureInputParams parameters)
+    {
+        var owner = new Window();
+        owner.Show();
+        var dialog = new SecureInputDialog(parameters);
+        var result = dialog.ShowDialog<SecureInputResult?>(owner);
+        Dispatcher.UIThread.RunJobs();
+        dialog.KeyTextInput("secret");
+        dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        return result;
+    }
+
+    private static void Press(MainWindow window, Button button)
+    {
         button.Focus(NavigationMethod.Tab).ShouldBeTrue();
         window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-        await WaitAsync(() => _messages.Count >= expected);
     }
 
     private static async Task WaitAsync(Func<bool> condition)
