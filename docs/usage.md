@@ -11,7 +11,14 @@ All downloads are self-contained, so no .NET runtime is required.
 
 ### Windows
 
-Install with winget or run the setup file. The setup file is not code-signed, so Windows SmartScreen may show a warning.
+```powershell
+winget install frequency403.OpenSSHGUI
+
+# or with Chocolatey, in a shell with administrator rights
+choco install openssh-gui
+```
+
+You can also run the setup file. It is not code-signed, so Windows SmartScreen may show a warning. New versions can arrive later at winget and Chocolatey, because both check them first.
 
 ### Linux
 
