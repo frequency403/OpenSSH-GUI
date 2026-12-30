@@ -431,6 +431,9 @@ Fahren Sie nur fort, wenn Sie diesen Fingerprint überprüft haben. Diesem Host 
     <data name="EditSshConfigWindowSave" xml:space="preserve">
         <value>Prüfen, speichern und schließen</value>
     </data>
+    <data name="EditSshConfigWindowSearch" xml:space="preserve">
+        <value>Suchen und ersetzen</value>
+    </data>
     <data name="EditSshConfigWindowSyntaxError" xml:space="preserve">
         <value>Syntaxfehler, Datei nicht gespeichert: {0}</value>
     </data>

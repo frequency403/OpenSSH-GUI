@@ -125,9 +125,10 @@ On Windows servers, OpenSSH reads the keys of administrators from `C:\ProgramDat
 
 ![SSH config editor](images/ssh-config-editor.png)
 
-Open it from the settings icon in the main window. It edits the local `~/.ssh/config` as text, so `Include` lines, comments and formatting stay as they are.
+Open it from the settings icon in the main window. It edits the local `~/.ssh/config` as text with line numbers and syntax colors, so `Include` lines, comments and formatting stay as they are.
 
 - **Add host:** enter alias, host name, user, port and key. The block is placed before the first `Match` or wildcard `Host` block, because OpenSSH uses the first value it finds.
+- **Search (from version 3.9.0):** the magnifier or `Ctrl+F` (`Cmd+F` on macOS) opens the search in the text. The arrow on its left side adds a field for the replacement.
 - **Save:** the syntax is checked first. On an error the window shows the position and the file is not changed. Unknown keywords are not detected.
 - **Backup:** the previous version is kept as `config.bak`. Saving stops if another program changed the file in the meantime.
 

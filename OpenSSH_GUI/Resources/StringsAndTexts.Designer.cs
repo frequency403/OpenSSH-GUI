@@ -189,6 +189,12 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string EditSshConfigWindowSearch {
+            get {
+                return ResourceManager.GetString("EditSshConfigWindowSearch", resourceCulture);
+            }
+        }
+
         public static string EditSshConfigWindowInvalidHost {
             get {
                 return ResourceManager.GetString("EditSshConfigWindowInvalidHost", resourceCulture);
