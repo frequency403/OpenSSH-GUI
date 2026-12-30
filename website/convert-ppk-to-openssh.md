@@ -17,7 +17,7 @@ These steps are the same on Windows, Linux and macOS.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="{{ '/assets/key-details.png' | relative_url }}" width="400" height="375">
-  <img src="{{ '/assets/convert-ppk-to-openssh.gif' | relative_url }}" width="1000" height="396" alt="Opening the details of a .ppk key and converting it to OpenSSH with one click">
+  <img src="{{ '/assets/convert-ppk-to-openssh.gif' | relative_url }}" width="1000" height="377" alt="Opening the details of a .ppk key and converting it to OpenSSH with one click">
 </picture>
 
 1. **Drag the `.ppk` file into the window of OpenSSH GUI.** You can also choose it with the green button with an arrow. The application copies the file to your `.ssh` folder, and the original stays where it is. Before version 3.9.0, copy the file to your `.ssh` folder yourself and start OpenSSH GUI.
