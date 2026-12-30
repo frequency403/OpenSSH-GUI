@@ -62,6 +62,7 @@
                         <avalonia:MaterialIcon Kind="KeyAlertOutline" />
                     </Button>
                     <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowViewModelChangeFilename}" Padding="5"
+							Name="ChangeFilenameButton"
                             IsEnabled="{Binding KeyFile.FileChangesAllowed, FallbackValue=False}"
                             Command="{Binding ChangeFileNameCommand}"
                             CommandParameter="{Binding KeyFile}"
@@ -72,6 +73,7 @@
                         <avalonia:MaterialIcon Kind="FileEditOutline" />
                     </Button>
                     <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsDeleteKeyToolTipText}" Padding="5"
+							Name="DeleteKeyButton"
                             Command="{Binding DeleteKeyCommand}"
                             CommandParameter="{Binding KeyFile}"
                             Background="{DynamicResource RevokedBrush}">
@@ -106,9 +108,11 @@
                             HorizontalAlignment="Stretch" VerticalAlignment="Center">
                     <TextBlock Text="{x:Static openSshGui:StringsAndTexts.FileInfoWindowCurrent}" />
                     <TextBlock
+						Name="KeyFormatsTextBlock"
                         Text="{Binding KeyFile.Format, Converter={x:Static converters:Converter.FormatToStringConverter}}" />
                 </StackPanel>
                 <SplitButton AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.FileInfoWindowConvertKey}" Padding="5"
+							 Name="ChangeKeyFormatButton"
                              HorizontalAlignment="Stretch"
                              VerticalAlignment="Center"
                              MinHeight="0"
