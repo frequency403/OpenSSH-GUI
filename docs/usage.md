@@ -91,7 +91,7 @@ All windows can be used with the keyboard, and buttons and fields have names for
 The main window lists all discovered SSH keys in a table. Each row shows:
 
 - Lock/key icon indicating whether the key is encrypted and whether the passphrase has been provided
-- Key algorithm (RSA, ECDSA, ED25519) and format (OpenSSH / PuTTY). A warning sign marks RSA keys with less than 3072 bits, the default of `ssh-keygen`. A shield appears when [other accounts can access the file](#restrict-file-permissions)
+- Key algorithm (RSA, ECDSA, ED25519) and format (OpenSSH / PuTTY). A warning sign marks RSA keys with less than 3072 bits, the default of `ssh-keygen`. A shield at the start of the row and a colored row mean that [other accounts can access the file](#restrict-file-permissions)
 - File name; the tooltip shows the complete path
 - SHA-256 fingerprint; password-protected keys show a **Provide Password** button below it
 - Comment
@@ -115,7 +115,7 @@ Existing files are never overwritten. If the name is already used, the applicati
 
 ![Warning next to a key that other accounts can access](images/restrict-permissions.png)
 
-This works from version 3.9.0. SSH ignores a private key that other accounts can access ("UNPROTECTED PRIVATE KEY FILE"). The main window then shows a shield next to the key type. Click it and confirm:
+This works from version 3.9.0. SSH ignores a private key that other accounts can access ("UNPROTECTED PRIVATE KEY FILE"). The main window then colors the row of this key and shows a shield at its start. Click it and confirm:
 
 - **Linux and macOS:** group and others lose their rights, for example `644` becomes `600`.
 - **Windows:** only your account, SYSTEM and Administrators keep access, and the file no longer inherits permissions from its folder.

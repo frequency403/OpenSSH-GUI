@@ -105,6 +105,7 @@
 
     <Color x:Key="WarningColor">#FFC07800</Color>
     <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
+    <SolidColorBrush x:Key="WarningBackgroundBrush" Color="{StaticResource WarningColor}" Opacity="0.16" />
 
     <Color x:Key="SuccessColor">#FF1E8C34</Color>
     <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />

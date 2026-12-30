@@ -34,6 +34,7 @@
         <Style Selector="DataGridRow">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="MinHeight" Value="60" />
+            <Setter Property="Tag" Value="{Binding IsAccessibleByOthers}" x:DataType="keys:SshKeyFile" />
             <Setter Property="ToolTip.ShowDelay" Value="0" />
             <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
             <Setter Property="ToolTip.Tip">
@@ -50,6 +51,9 @@
                     </StackPanel>
                 </Template>
             </Setter>
+        </Style>
+        <Style Selector="DataGridRow[Tag=True]">
+            <Setter Property="Background" Value="{DynamicResource WarningBackgroundBrush}" />
         </Style>
         <Style Selector="DataGridRow:pointerover /template/ Rectangle#BackgroundRectangle">
             <Setter Property="Fill" Value="{DynamicResource SurfaceBrush}" />
