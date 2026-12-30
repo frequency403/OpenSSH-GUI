@@ -8,10 +8,10 @@
         xmlns:converters="clr-namespace:OpenSSH_GUI.Converters"
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
         xmlns:keys="clr-namespace:OpenSSH_GUI.Core.Lib.Keys;assembly=OpenSSH_GUI.Core"
-        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="450"
+        mc:Ignorable="d" d:DesignWidth="1250" d:DesignHeight="450"
         x:Class="OpenSSH_GUI.Views.MainWindow"
         x:DataType="viewModels:MainWindowViewModel"
-        Width="1200"
+        Width="1250"
         Height="450"
         Title="{Binding WindowTitle}">
     <Window.Styles>
@@ -137,7 +137,7 @@
                 </DataGridTemplateColumn>
 
                 <!-- Fingerprint column-->
-                <DataGridTemplateColumn Width="3*"
+                <DataGridTemplateColumn Width="2.85*"
                                         CanUserSort="True"
                                         CanUserResize="True"
                                         CanUserReorder="False"
@@ -153,7 +153,7 @@
                 </DataGridTemplateColumn>
 
                 <!-- Comment column -->
-                <DataGridTemplateColumn Width="1*"
+                <DataGridTemplateColumn Width="1.15*"
                                         CanUserSort="True"
                                         CanUserResize="True"
                                         CanUserReorder="False"
@@ -169,6 +169,7 @@
                         <DataTemplate DataType="keys:SshKeyFile">
                             <TextBlock Padding="5" Text="{Binding Comment}" Margin="5"
                                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Comment}"
                                        IsEnabled="{Binding !NeedsPassword}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
