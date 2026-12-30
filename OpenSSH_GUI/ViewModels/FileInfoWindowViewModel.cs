@@ -160,6 +160,13 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
         }
     }
 
+    /// <returns>The error message, or <see langword="null" /> if the name can be used for a file.</returns>
+    internal static string? ValidateFileName(string name) => string.IsNullOrWhiteSpace(name)
+        ? StringsAndTexts.FileInfoWindowFilenameCannotBeEmpty
+        : name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
+            ? StringsAndTexts.FileInfoWindowFilenameInvalid
+            : null;
+
     [ReactiveCommand]
     private async Task ChangeFileNameAsync(SshKeyFile keyFile, CancellationToken cancellationToken = default)
     {
@@ -173,11 +180,7 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
                 Message = StringsAndTexts.FileInfoWindowChangeMessage,
                 Prompt = StringsAndTexts.FileInfoWindowEnterNewFilename,
                 Watermark = StringsAndTexts.FileInfoWindowEnterNewFilename,
-                Validator = argument => string.IsNullOrWhiteSpace(argument)
-                    ? StringsAndTexts.FileInfoWindowFilenameCannotBeEmpty
-                    : argument.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
-                        ? StringsAndTexts.FileInfoWindowFilenameInvalid
-                        : null
+                Validator = ValidateFileName
             });
         if (validatedInputResult is { IsConfirmed: true, Value: { Length: > 0 } filename })
             try

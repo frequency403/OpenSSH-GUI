@@ -103,6 +103,14 @@ Keys are recognized by their content, so names with dots such as `server.example
 
 Hosts from `~/.ssh/config` are offered for a quick connection.
 
+### Import keys
+
+This works from version 3.9.0. Drag one or more private keys from the file manager into the main window, or choose them with the green button with an arrow. `.ppk`, OpenSSH and PEM files work, and a key with a passphrase does not have to be unlocked.
+
+The keys are copied to the first directory in the lookup paths, normally `~/.ssh`. The original files stay where they are, and the copies can only be read by your user account on Linux and macOS. A `.pub` file next to an OpenSSH key is copied too. The format does not change; convert the key in the [key details](#key-details).
+
+Existing files are never overwritten. If the name is already used, the application asks for another one.
+
 ### Restrict file permissions
 
 ![Warning next to a key that other accounts can access](images/restrict-permissions.png)

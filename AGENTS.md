@@ -5,7 +5,7 @@ Instructions for AI coding agents working in this repository. Paths are relative
 ## Project overview
 
 OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH keys and SSH files. It can:
-- find, load, generate, re-encrypt, rename, convert (OpenSSH/PuTTY) and delete SSH keys;
+- find, load, import, generate, re-encrypt, rename, convert (OpenSSH/PuTTY) and delete SSH keys;
 - list, add and remove the keys of the SSH agent (`ISshAgentService`, based on SshNet.Agent);
 - edit `known_hosts` and `authorized_keys` locally, and on remote servers over SFTP;
 - upload a public key to the connected server and test the login (`ServerConnectionService.InstallPublicKeyAsync`);
@@ -100,7 +100,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
   - Overrides of `InitializeAsync` must call the base implementation (it sets `IsInitialized` and activates the `Activator`), otherwise `ResolveViewAsync` throws `InvalidOperationException` ("ViewModel not properly initialized"). `ViewModelBase<TParam>` seals the parameterless overload.
   - `CloseOnBooleanSubmit` defaults to `true`, so executing `BooleanSubmitCommand` closes the window.
 - `WindowBase<TVM>` / `WindowBase<TVM, TInit>` (`OpenSSH_GUI.Core/Resources/Wrapper/WindowBase.cs`) derive from ReactiveUI.Avalonia `ReactiveWindow<TVM>`, resolve the keyed VM, and wire `Close`. A style in `App.axaml` sets the theme-dependent icon of all windows.
-- Code-behind is mostly just a constructor calling `InitializeComponent()`; views are marked `[UsedImplicitly, ExcludeFromViewRegistration]` (ReactiveUI.Binding would otherwise generate `new XWindow()`, but windows are built from DI). Exceptions: `AddKeyWindow` binds validation in `WhenActivated` (`BindValidation`), `EditSshConfigWindow` starts and stops the syntax colors, and `MainWindow` takes `ILogger<MainWindow>` via its constructor and implements `IDialogHost` (`OpenSSH_GUI.Core/Interfaces/Hosts/IDialogHost.cs`).
+- Code-behind is mostly just a constructor calling `InitializeComponent()`; views are marked `[UsedImplicitly, ExcludeFromViewRegistration]` (ReactiveUI.Binding would otherwise generate `new XWindow()`, but windows are built from DI). Exceptions: `AddKeyWindow` binds validation in `WhenActivated` (`BindValidation`), `EditSshConfigWindow` starts and stops the syntax colors, and `MainWindow` takes `ILogger<MainWindow>` via its constructor, implements `IDialogHost` (`OpenSSH_GUI.Core/Interfaces/Hosts/IDialogHost.cs`) and handles dropped files.
 - Encrypting, decrypting and generating keys takes up to seconds. Run it in `Task.Run` and set reactive properties after the `await`, as `SshKeyFile.LoadAsync` does. Do not use `ConfigureAwait(false)` there.
 - Use source-generated reactive properties on `partial` classes and records. Dispose subscriptions with `.DisposeWith(Disposables)`. Marshal to the UI thread with `ObserveOnUiThread()` (`OpenSSH_GUI.Core/Extensions/ObservableExtensions.cs`); `ObserveOn(AvaloniaScheduler.Instance)` always posts, so the next line would read old values.
 - `[ObservableAsProperty]` goes on a `public partial T X { get; }` property. Pass the initial value to `ToProperty(this, vm => vm.X, initial)`.
@@ -179,6 +179,7 @@ Changes here need tests and careful review.
 4. **Backup and restore** (`SshKeyManager`, `KeyFileBackupService`): new or changed mutating key operations must run under the `SshKeyManager` semaphore (and abort if acquisition fails), be bracketed by `TryBeginOperationAsync()` / `EndOperation(errorsOccurred)`, back up files first and restore on failure.
    - `TryBeginOperationAsync` acquires the semaphore first, `EndOperation` releases it last. Backups and checks for existing files outside of the semaphore can destroy the key of a parallel operation.
    - Known gap: `GenerateNewKey` has no operation log or backup.
+   - `ImportKeyAsync` copies the files byte by byte and never overwrites or changes an existing file, including the source. The main window accepts dropped files only with `DragDropEffects.Copy`: after a move, the file manager deletes the original key.
    - Backups are `FileInfo.CopyTo` copies named `<file>.bak` in `~/.ssh/<AppDomain FriendlyName>/<guid>/` (directories `0700`), next to `operation_log.log`. Every operation has its own directory, because other instances can run at the same time. Do not log key material. After a success the directory of this operation is deleted best-effort; cleanup exceptions are swallowed. After an error it stays, and later operations never delete it, because it can contain the only copy of a key.
 5. **Config-provided keys:** keys from `ssh_config` `IdentityFile` (`SshKeyFileSource.FromConfig`, `ProvidedByConfig`) stay read-only in the UI (`FileChangesAllowed`, `CanChangeFileName`). The exception are their file permissions, see 2.
 6. **SFTP and remote files** (`ServerConnection`):

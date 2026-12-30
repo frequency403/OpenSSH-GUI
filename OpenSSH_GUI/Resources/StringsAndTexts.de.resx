@@ -630,6 +630,21 @@ eval "$(ssh-agent)"</value>
     <data name="MainWindowUploadKeyLoginFailedWindows" xml:space="preserve">
         <value>Die Anmeldung damit ist fehlgeschlagen. Auf Windows-Servern gehören die Schlüssel von Administratoren in C:\ProgramData\ssh\administrators_authorized_keys.</value>
     </data>
+    <data name="MainWindowImportKeyToolTip" xml:space="preserve">
+        <value>Private Schlüssel importieren (oder die Dateien in dieses Fenster ziehen)</value>
+    </data>
+    <data name="MainWindowImportKeyTitle" xml:space="preserve">
+        <value>Private Schlüssel importieren</value>
+    </data>
+    <data name="MainWindowImportKeyNotAPrivateKey" xml:space="preserve">
+        <value>{0} ist kein unterstützter privater Schlüssel.</value>
+    </data>
+    <data name="MainWindowImportKeyFailed" xml:space="preserve">
+        <value>{0} konnte nicht importiert werden: {1}</value>
+    </data>
+    <data name="MainWindowImportKeyNameNotAvailable" xml:space="preserve">
+        <value>Der Name {0} ist schon vergeben oder reserviert. Geben Sie einen anderen Namen für den Schlüssel ein.</value>
+    </data>
     <data name="MainWindowRestrictPermissions" xml:space="preserve">
         <value>Andere Konten haben Zugriff auf diese Datei, deshalb ignoriert SSH den Schlüssel in der Regel. Klicken, um ihnen den Zugriff zu entziehen.</value>
     </data>

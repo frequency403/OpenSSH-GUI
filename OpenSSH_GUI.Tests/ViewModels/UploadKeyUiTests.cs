@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
@@ -63,6 +64,7 @@ public sealed class UploadKeyUiTests : IDisposable
         services.AddSingleton(Substitute.For<IDialogHost>());
         services.AddSingleton(Substitute.For<IGitConfigService>());
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());
+        services.AddSingleton(Substitute.For<IMutableConfiguration<ApplicationConfiguration>>());
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
         services.AddSingleton(Substitute.For<IFileOwnershipService>());
         services.AddSingleton<ServerConnectionService>();

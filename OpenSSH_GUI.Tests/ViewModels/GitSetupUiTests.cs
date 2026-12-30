@@ -9,6 +9,7 @@ using Material.Icons;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
@@ -57,6 +58,7 @@ public sealed class GitSetupUiTests : IDisposable
         services.AddLogging();
         services.AddSingleton(Application.Current!);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddSshConfig(SshPath("config"), true, false).Build());
+        services.AddSingleton(Substitute.For<IMutableConfiguration<ApplicationConfiguration>>());
         services.AddSingleton(messageBoxes);
         services.AddSingleton(dialogHost);
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());

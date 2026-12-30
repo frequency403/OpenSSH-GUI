@@ -5,6 +5,7 @@ using JetBrains.Annotations;
 using Material.Icons;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
@@ -35,6 +36,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private static readonly string ProjectUrl = Assembly.GetExecutingAssembly().GetMetadata("ProjectUrl");
     private static readonly string SourceUrl = Assembly.GetExecutingAssembly().GetMetadata("SourceUrl");
 
+    private readonly IMutableConfiguration<ApplicationConfiguration> _applicationConfiguration;
     private readonly IDialogHost _dialogHost;
     private readonly IGitConfigService _gitConfigService;
     private readonly ILogger<MainWindowViewModel> _logger;
@@ -46,6 +48,8 @@ public partial class MainWindowViewModel : ViewModelBase
 
     [ObservableAsProperty]
     public partial string ItemsCountTooltip { get; }
+
+    [Reactive] private SshKeyFile? _selectedKey;
 
     [Reactive(SetModifier = AccessModifier.Private)]
     private string _version;
@@ -61,6 +65,7 @@ public partial class MainWindowViewModel : ViewModelBase
         IConfiguration configuration,
         IMessageBoxProvider messageBoxProvider,
         IDialogHost dialogHost,
+        IMutableConfiguration<ApplicationConfiguration> applicationConfiguration,
         IGitConfigService gitConfigService)
     {
         SshKeyManager = sshKeyManager;
@@ -69,6 +74,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _serviceProvider = serviceProvider;
         _messageBoxProvider = messageBoxProvider;
         _dialogHost = dialogHost;
+        _applicationConfiguration = applicationConfiguration;
         _gitConfigService = gitConfigService;
         Version = configuration[Program.VersionEnvVar] ?? "VERSION ERROR";
 
@@ -108,6 +114,69 @@ public partial class MainWindowViewModel : ViewModelBase
 
     [ReactiveCommand]
     private Task OpenCreateKeyWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<AddKeyWindow, AddKeyWindowViewModel>(cancellationToken);
+
+    [ReactiveCommand]
+    private async Task PickKeysToImportAsync(CancellationToken cancellationToken = default)
+    {
+        if (GetTopLevel() is not { StorageProvider: { } storageProvider }) return;
+        // No filter, because OpenSSH keys have no extension.
+        var files = await storageProvider.OpenFilePickerAsync(
+            new FilePickerOpenOptions
+            {
+                Title = StringsAndTexts.MainWindowImportKeyTitle,
+                AllowMultiple = true,
+                SuggestedStartLocation = await storageProvider.TryGetWellKnownFolderAsync(WellKnownFolder.Downloads)
+            });
+        await ImportKeysAsync(files, cancellationToken);
+    }
+
+    /// <summary>Copies the private keys into the first lookup path that exists. The original files stay as they are.</summary>
+    [ReactiveCommand]
+    private async Task ImportKeysAsync(IReadOnlyList<IStorageItem> items, CancellationToken cancellationToken = default)
+    {
+        var directory = _applicationConfiguration.Current.LookupPaths.FirstOrDefault(Directory.Exists) ?? SshConfigFilesExtension.GetBaseSshPath();
+        var names = items.Select(item => item.TryGetLocalPath() ?? item.Name).ToArray();
+        var errors = new List<string>();
+        // A public key is copied together with its private key.
+        foreach (var path in names.Where(name => !names.Any(other => other != name && Path.WithOpenSshPublicKeyExtension(other) == name)))
+            if (await ImportKeyAsync(path, directory, cancellationToken) is { } error)
+                errors.Add(error);
+
+        if (errors.Count > 0)
+            await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowImportKeyTitle, string.Join(Environment.NewLine, errors));
+    }
+
+    /// <summary>Imports one key and asks for another name as long as the name is not available.</summary>
+    /// <returns>The error message, or <see langword="null" /> after a success or a cancellation.</returns>
+    private async Task<string?> ImportKeyAsync(string path, string directory, CancellationToken cancellationToken)
+    {
+        var fileName = Path.GetFileName(path);
+        var result = await SshKeyManager.ImportKeyAsync(path, directory, token: cancellationToken);
+        for (var name = fileName; result.IsConflict; result = await SshKeyManager.ImportKeyAsync(path, directory, name, cancellationToken))
+        {
+            var input = await _messageBoxProvider.ShowValidatedInputAsync(
+                new ValidatedInputParams
+                {
+                    Title = StringsAndTexts.MainWindowImportKeyTitle,
+                    Buttons = MessageBoxButtons.OkCancel,
+                    Icon = MaterialIconKind.FileEditOutline,
+                    InitialValue = Path.WithoutKeyExtension(name),
+                    Prompt = string.Format(StringsAndTexts.MainWindowImportKeyNameNotAvailable, name),
+                    Watermark = StringsAndTexts.FileInfoWindowEnterNewFilename,
+                    Validator = FileInfoWindowViewModel.ValidateFileName
+                });
+            if (input is not { IsConfirmed: true, Value: { Length: > 0 } newName }) return null;
+            name = newName;
+        }
+
+        if (result.IsSuccess) SelectedKey = result.ResultValue;
+        return result.Exception switch
+        {
+            null or OperationCanceledException => null,
+            InvalidDataException => string.Format(StringsAndTexts.MainWindowImportKeyNotAPrivateKey, fileName),
+            { } exception => string.Format(StringsAndTexts.MainWindowImportKeyFailed, fileName, exception.Message)
+        };
+    }
 
     [ReactiveCommand]
     private Task OpenEditAuthorizedKeysWindowAsync(CancellationToken cancellationToken = default) =>
