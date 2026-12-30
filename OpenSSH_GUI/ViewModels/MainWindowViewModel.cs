@@ -1,5 +1,6 @@
 ﻿using System.Collections.Specialized;
 using System.Reflection;
+using System.Security.Authentication;
 using Avalonia.Platform.Storage;
 using JetBrains.Annotations;
 using Material.Icons;
@@ -278,7 +279,8 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         if (result is { IsSuccess: false, Exception: { } error and not OperationCanceledException })
-            await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowRestrictPermissionsTitle, error.Message);
+            await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowRestrictPermissionsTitle,
+                error is AuthenticationException ? StringsAndTexts.MainWindowRestrictPermissionsNotGranted : error.Message);
 
         async Task<bool> ConfirmAsync(string question) => await _messageBoxProvider.ShowMessageBoxAsync(
             StringsAndTexts.MainWindowRestrictPermissionsTitle, string.Format(question, key.FileName),

@@ -1311,6 +1311,12 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string MainWindowRestrictPermissionsNotGranted {
+            get {
+                return ResourceManager.GetString("MainWindowRestrictPermissionsNotGranted", resourceCulture);
+            }
+        }
+        
         public static string MainWindowKeyWithoutPassphrase {
             get {
                 return ResourceManager.GetString("MainWindowKeyWithoutPassphrase", resourceCulture);

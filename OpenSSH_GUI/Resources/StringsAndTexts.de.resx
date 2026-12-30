@@ -657,6 +657,9 @@ eval "$(ssh-agent)"</value>
     <data name="MainWindowRestrictPermissionsElevationQuestion" xml:space="preserve">
         <value>{0} gehört einem anderen Konto. Soll die Datei auf Ihr Konto übertragen werden? Ihr System fragt dann nach Administratorrechten.</value>
     </data>
+    <data name="MainWindowRestrictPermissionsNotGranted" xml:space="preserve">
+        <value>Die Administratorrechte wurden nicht erteilt. Die Datei wurde nicht geändert.</value>
+    </data>
     <data name="MainWindowKeyWithoutPassphrase" xml:space="preserve">
         <value>Dieser Schlüssel hat kein Passwort. Wer die Datei bekommt, kann ihn verwenden.</value>
     </data>

@@ -1,3 +1,5 @@
+using System.Security.Authentication;
+
 namespace OpenSSH_GUI.Core.Interfaces;
 
 /// <summary>Transfers files of other accounts to the current account.</summary>
@@ -10,6 +12,7 @@ public interface IFileOwnershipService
     /// <param name="path">The file. If it is a link, the final target is changed.</param>
     /// <param name="token">A cancellation token.</param>
     /// <exception cref="OperationCanceledException">The prompt was dismissed.</exception>
+    /// <exception cref="AuthenticationException">The elevated rights were not granted.</exception>
     /// <exception cref="IOException">The owner was not changed.</exception>
     Task TakeOwnershipAsync(string path, CancellationToken token = default);
 }

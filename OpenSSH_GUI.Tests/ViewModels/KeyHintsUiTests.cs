@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Authentication;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -117,7 +118,7 @@ public sealed class KeyHintsUiTests : IDisposable
         CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
         AllowOthersToRead();
         Sudo("chown", "root", KeyPath).ShouldBe(0);
-        _ownership.TakeOwnershipAsync(KeyPath, Arg.Any<CancellationToken>()).Returns(_ =>
+        _ownership.TakeOwnershipAsync(KeyPath, Arg.Any<CancellationToken>()).Returns(_ => Task.FromException(new AuthenticationException()), _ =>
         {
             Sudo("chown", Environment.UserName, KeyPath).ShouldBe(0);
             return Task.CompletedTask;
@@ -126,10 +127,16 @@ public sealed class KeyHintsUiTests : IDisposable
         var button = Find<Button>(window, "RestrictPermissionsButton");
 
         await PressAsync(window, button);
+        await WaitAsync(() => _messages.Count is 3);
+        KeyFilePermissions.IsAccessibleByOthers(KeyPath).ShouldBeTrue();
+        await PressAsync(window, button);
         await WaitAsync(() => !button.IsEffectivelyVisible);
 
         _messages.ShouldBe(
         [
+            string.Format(StringsAndTexts.MainWindowRestrictPermissionsQuestion, "id_test"),
+            string.Format(StringsAndTexts.MainWindowRestrictPermissionsElevationQuestion, "id_test"),
+            StringsAndTexts.MainWindowRestrictPermissionsNotGranted,
             string.Format(StringsAndTexts.MainWindowRestrictPermissionsQuestion, "id_test"),
             string.Format(StringsAndTexts.MainWindowRestrictPermissionsElevationQuestion, "id_test")
         ]);
