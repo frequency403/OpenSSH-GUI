@@ -109,6 +109,7 @@
 
             </FluentTheme.Palettes>
         </FluentTheme>
+        <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
         <avalonia:MaterialIconStyles />
     </Application.Styles>
 </Application>
