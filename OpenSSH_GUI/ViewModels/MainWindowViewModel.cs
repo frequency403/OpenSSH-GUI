@@ -193,6 +193,29 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    ///     Removes the access of other accounts to the key file, after a confirmation. If the file belongs to another
+    ///     account, a second question precedes the prompt of the operating system for elevated rights.
+    /// </summary>
+    [ReactiveCommand]
+    private async Task RestrictPermissionsAsync(SshKeyFile key, CancellationToken cancellationToken = default)
+    {
+        if (!await ConfirmAsync(StringsAndTexts.MainWindowRestrictPermissionsQuestion)) return;
+        var result = await SshKeyManager.RestrictPermissionsAsync(key, token: cancellationToken);
+        if (result is { IsSuccess: false, Exception: UnauthorizedAccessException })
+        {
+            if (!await ConfirmAsync(StringsAndTexts.MainWindowRestrictPermissionsElevationQuestion)) return;
+            result = await SshKeyManager.RestrictPermissionsAsync(key, true, cancellationToken);
+        }
+
+        if (result is { IsSuccess: false, Exception: { } error and not OperationCanceledException })
+            await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowRestrictPermissionsTitle, error.Message);
+
+        async Task<bool> ConfirmAsync(string question) => await _messageBoxProvider.ShowMessageBoxAsync(
+            StringsAndTexts.MainWindowRestrictPermissionsTitle, string.Format(question, key.FileName),
+            MessageBoxButtons.YesNo, MaterialIconKind.QuestionBoxOutline) is MessageBoxResult.Yes;
+    }
+
     private static string DescribeUpload(KeyInstallation result) => string.Join(
         " ",
         result.Added ? StringsAndTexts.MainWindowUploadKeyAdded : StringsAndTexts.MainWindowUploadKeyAlreadyAdded,

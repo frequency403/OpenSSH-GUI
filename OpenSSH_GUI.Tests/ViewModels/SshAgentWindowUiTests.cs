@@ -50,6 +50,7 @@ public sealed class SshAgentWindowUiTests : IDisposable
         services.AddSingleton(_messageBoxes);
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
+        services.AddSingleton(Substitute.For<IFileOwnershipService>());
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
         services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();

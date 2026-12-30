@@ -91,8 +91,8 @@ All windows can be used with the keyboard, and buttons and fields have names for
 The main window lists all discovered SSH keys in a table. Each row shows:
 
 - Lock/key icon indicating whether the key is encrypted and whether the passphrase has been provided
-- Key algorithm (RSA, ECDSA, ED25519) and format (OpenSSH / PuTTY)
-- File name; the tooltip shows the complete path
+- Key algorithm (RSA, ECDSA, ED25519) and format (OpenSSH / PuTTY). A warning sign marks RSA keys with less than 3072 bits, the default of `ssh-keygen`
+- File name; the tooltip shows the complete path. A shield appears next to it when [other accounts can access the file](#restrict-file-permissions)
 - SHA-256 fingerprint; password-protected keys show a **Provide Password** button below it
 - Comment
 - Action buttons: upload the public key to the server (only while connected), export public key, export private key, set up the key for GitHub, GitLab and Git, open FileInfo window
@@ -102,6 +102,19 @@ The fingerprint is also shown for locked keys. The exception is a locked key in 
 Keys are recognized by their content, so names with dots such as `server.example.com` work. Backup copies (`.bak`, `.old`) are left out.
 
 Hosts from `~/.ssh/config` are offered for a quick connection.
+
+### Restrict file permissions
+
+![Warning next to a key that other accounts can access](images/restrict-permissions.png)
+
+This works from version 3.9.0. SSH ignores a private key that other accounts can access ("UNPROTECTED PRIVATE KEY FILE"). The main window then shows a shield next to the file name. Click it and confirm:
+
+- **Linux and macOS:** group and others lose their rights, for example `644` becomes `600`.
+- **Windows:** only your account, SYSTEM and Administrators keep access, and the file no longer inherits permissions from its folder.
+
+This also works for locked keys and keys from `~/.ssh/config`. Nothing changes without your click. PuTTY keys are not checked, because OpenSSH does not read them.
+
+If the file belongs to another account, the application asks whether it should be transferred to your account. Your system then asks for administrator rights: UAC on Windows, the password dialog of macOS, or polkit on Linux. Linux needs `pkexec` and a desktop with a polkit agent, such as KDE Plasma or GNOME.
 
 ### Upload a key to a server
 

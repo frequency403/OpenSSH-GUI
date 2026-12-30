@@ -43,6 +43,7 @@ public sealed class EditSshConfigWindowUiTests : IDisposable
         services.AddSingleton(Application.Current!);
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
+        services.AddSingleton(Substitute.For<IFileOwnershipService>());
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
         services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();

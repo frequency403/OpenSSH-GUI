@@ -640,4 +640,22 @@ eval "$(ssh-agent)"</value>
     <data name="MainWindowUploadKeyLoginFailedWindows" xml:space="preserve">
         <value>The login with it failed. On Windows servers, the keys of administrators belong in C:\ProgramData\ssh\administrators_authorized_keys.</value>
     </data>
+    <data name="MainWindowRestrictPermissions" xml:space="preserve">
+        <value>Other accounts can access this file, so SSH usually ignores the key. Click to remove their access.</value>
+    </data>
+    <data name="MainWindowRestrictPermissionsTitle" xml:space="preserve">
+        <value>Restrict file permissions</value>
+    </data>
+    <data name="MainWindowRestrictPermissionsQuestion" xml:space="preserve">
+        <value>Are you sure? All other accounts except administrators lose their access to {0}. The key itself does not change.</value>
+    </data>
+    <data name="MainWindowRestrictPermissionsElevationQuestion" xml:space="preserve">
+        <value>{0} belongs to another account. Transfer the file to your account? Your system then asks for administrator rights.</value>
+    </data>
+    <data name="MainWindowKeyWithoutPassphrase" xml:space="preserve">
+        <value>This key has no password. Anyone who gets the file can use it.</value>
+    </data>
+    <data name="MainWindowShortRsaKey" xml:space="preserve">
+        <value>This RSA key has only {0} bits. At least 3072 bits are recommended.</value>
+    </data>
 </root>

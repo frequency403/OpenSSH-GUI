@@ -74,7 +74,7 @@ chmod 600 ~/.ssh/server.pem
 
 Keep your keys in the `.ssh` folder of your user account. On Windows, a file that you create there gets suitable permissions. A file that you move there from the same drive keeps its old ones.
 
-OpenSSH GUI creates new keys on Linux and macOS with the permissions that SSH expects. It does not change the permissions of keys that you already have.
+OpenSSH GUI creates new keys on Linux and macOS with the permissions that SSH expects. From version 3.9.0, it shows a shield next to a key that other accounts can access. Click it to correct the permissions.
 
 ## If other people could read the key
 

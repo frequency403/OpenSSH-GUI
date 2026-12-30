@@ -61,6 +61,7 @@ public sealed class GitSetupUiTests : IDisposable
         services.AddSingleton(dialogHost);
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
+        services.AddSingleton(Substitute.For<IFileOwnershipService>());
         services.AddSingleton(Substitute.For<IKnownHostKeyStore>());
         services.AddSingleton(Substitute.For<IHostKeyTrustPrompt>());
         services.AddSingleton<ServerConnectionService>();

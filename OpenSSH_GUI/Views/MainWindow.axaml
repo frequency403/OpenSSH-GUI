@@ -115,9 +115,22 @@
                     </DataGridTemplateColumn.Header>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="keys:SshKeyFile">
-                            <TextBlock Padding="5" Text="{Binding FileName}" Margin="5"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AbsoluteFilePath}" />
+                            <Grid ColumnDefinitions="Auto *" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Button Name="RestrictPermissionsButton" Grid.Column="0" Padding="5"
+                                        AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowRestrictPermissionsTitle}"
+                                        Background="{DynamicResource WarningBrush}"
+                                        IsVisible="{Binding IsAccessibleByOthers}"
+                                        Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).RestrictPermissionsCommand}"
+                                        CommandParameter="{Binding .}">
+                                    <ToolTip.Tip>
+                                        <TextBlock Text="{x:Static openSshGui:StringsAndTexts.MainWindowRestrictPermissions}" TextWrapping="Wrap" />
+                                    </ToolTip.Tip>
+                                    <materialIcons:MaterialIcon Kind="ShieldAlertOutline" />
+                                </Button>
+                                <TextBlock Grid.Column="1" Padding="5" Text="{Binding FileName}" Margin="5"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AbsoluteFilePath}" />
+                            </Grid>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

@@ -50,6 +50,7 @@ public static class DependencyInjectionExtensions
                 services.AddSingleton<IKeyFileBackupService, KeyFileBackupService>();
                 services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();
                 services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
+                services.AddSingleton<IFileOwnershipService, FileOwnershipService>();
                 services.AddSingleton<SshKeyManager>();
                 services.AddSingleton<ITextConfigFileService, TextConfigFileService>();
                 services.AddSingleton<ISshAgentService, SshAgentService>();
