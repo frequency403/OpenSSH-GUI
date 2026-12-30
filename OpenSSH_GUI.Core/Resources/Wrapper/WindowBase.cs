@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -22,6 +23,14 @@ public abstract class WindowBase<TViewModel, TViewModelInitializer> : WindowBase
 public abstract class WindowBase<TViewModel> : ReactiveWindow<TViewModel>
     where TViewModel : ViewModelBase
 {
+    /// <summary>The font size that the sizes in the XAML files are made for.</summary>
+    private const double BaseFontSize = 14;
+
+    /// <summary>Space for the title bar, which is not part of the height of a window.</summary>
+    private const double TitleBarHeight = 40;
+
+    private Size? _designSize;
+
     public required ILogger<WindowBase<TViewModel>> Logger { get; set; }
     public required IServiceProvider Services { get; set; }
 
@@ -39,8 +48,30 @@ public abstract class WindowBase<TViewModel> : ReactiveWindow<TViewModel>
             throw;
         }
 
+        ApplyStyling(); // From Avalonia. Without it, the font size of the settings is only known once the window is shown.
+        _designSize = new Size(Width, Height);
+        FitSize();
         WindowStartupLocation = startupLocation;
         ViewModel.Close += RequestClose;
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        // The user cannot enlarge these windows. The size of all others belongs to the user once they are open.
+        if (change.Property == FontSizeProperty && !CanResize) FitSize();
+    }
+
+    /// <summary>Enlarges the window with the font, up to the size of the screen. Sizes set by the content stay unset.</summary>
+    private void FitSize()
+    {
+        // A closed window has no screen, but its font size still changes when its styles are removed.
+        if (_designSize is not { } size || PlatformImpl is null) return;
+        var scale = Math.Max(1, FontSize / BaseFontSize);
+        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+        var available = screen?.WorkingArea.Size.ToSize(screen.Scaling) ?? Size.Infinity;
+        if (!double.IsNaN(size.Width)) Width = Math.Min(size.Width * scale, available.Width);
+        if (!double.IsNaN(size.Height)) Height = Math.Min(size.Height * scale, available.Height - TitleBarHeight);
     }
 
     public async ValueTask InitializeAsync(WindowStartupLocation startupLocation = WindowStartupLocation.CenterScreen,

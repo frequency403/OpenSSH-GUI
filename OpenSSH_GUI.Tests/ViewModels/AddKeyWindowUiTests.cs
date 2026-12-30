@@ -1,5 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Styling;
 using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using OpenSSH_GUI.Tests.Headless;
@@ -239,6 +241,42 @@ public sealed class AddKeyWindowUiTests : IDisposable
         var paths = window.FindControl<ComboBox>("LookupPathComboBox")!.ItemsSource!.Cast<string>();
 
         paths.ShouldBe([SshDirectory, OtherDirectory]);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(24)]
+    [InlineData(48)]
+    public async Task FontSize_Large_EnlargesTheWindowUpToTheScreenAndScrollsTheRest(double fontSize)
+    {
+        var window = await ShowAsync();
+        var before = window.ClientSize;
+
+        window.FontSize = fontSize;
+        Dispatcher.UIThread.RunJobs();
+
+        window.ClientSize.Width.ShouldBeGreaterThan(before.Width);
+        window.ClientSize.Height.ShouldBeGreaterThan(before.Height);
+        window.ClientSize.Height.ShouldBeLessThanOrEqualTo(window.Screens.Primary!.WorkingArea.Height);
+        var button = SubmitButton(window);
+        button.BringIntoView();
+        Dispatcher.UIThread.RunJobs();
+        var bottom = button.TranslatePoint(new Point(0, button.Bounds.Height), window)!.Value.Y;
+        bottom.ShouldBeLessThanOrEqualTo(window.ClientSize.Height);
+    }
+
+    [AvaloniaFact]
+    public async Task Close_FontSizeFromAStyle_DoesNotThrow()
+    {
+        var window = await ShowAsync();
+        var style = new Style(selector => selector.Is<Window>());
+        style.Setters.Add(new Setter(TemplatedControl.FontSizeProperty, 24d));
+        window.Styles.Add(style);
+        Dispatcher.UIThread.RunJobs();
+        window.FontSize.ShouldBe(24);
+
+        window.Close(); // Removes the style, which changes the font size of the closed window.
+
+        window.IsVisible.ShouldBeFalse();
     }
 
     private static ApplicationConfiguration CreateConfiguration(params string[] lookupPaths)
