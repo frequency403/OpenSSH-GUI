@@ -1,4 +1,6 @@
 using Avalonia.Data.Converters;
+using OpenSSH_GUI.Core.Lib.Git;
+using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Resources;
 using SshNet.Keygen;
 
@@ -15,6 +17,10 @@ public static class Converter
         new(format => string.Format(StringsAndTexts.FileInfoWindowChangeFormatTo, EnumToString(format)));
 
     public static FuncValueConverter<PlatformID, string?> PlatformIdToStringConverter { get; } = new(ConvertPlatformId);
+    /// <summary>Joins a <see cref="GitHost" /> and a <see cref="SshKeyFile" /> into the parameter of a command.</summary>
+    public static FuncMultiValueConverter<object?, GitHostKey?> GitHostKeyConverter { get; } =
+        new(values => values.ToArray() is [GitHost host, SshKeyFile key] ? new GitHostKey(host, key) : null);
+
     public static FuncValueConverter<object?, int> NullToColumnSpanConverter { get; } = new(o => o is null ? 2 : 1);
 
     private static string? EnumToString<TEnum>(TEnum value) where TEnum : struct, Enum => Enum.GetName(value);

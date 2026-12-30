@@ -6,6 +6,7 @@ using Material.Icons;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Extensions;
+using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
@@ -35,6 +36,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private static readonly string SourceUrl = Assembly.GetExecutingAssembly().GetMetadata("SourceUrl");
 
     private readonly IDialogHost _dialogHost;
+    private readonly IGitConfigService _gitConfigService;
     private readonly ILogger<MainWindowViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
     private readonly IServiceProvider _serviceProvider;
@@ -58,7 +60,8 @@ public partial class MainWindowViewModel : ViewModelBase
         IServiceProvider serviceProvider,
         IConfiguration configuration,
         IMessageBoxProvider messageBoxProvider,
-        IDialogHost dialogHost)
+        IDialogHost dialogHost,
+        IGitConfigService gitConfigService)
     {
         SshKeyManager = sshKeyManager;
         ServerConnectionService = serverConnectionService;
@@ -66,6 +69,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _serviceProvider = serviceProvider;
         _messageBoxProvider = messageBoxProvider;
         _dialogHost = dialogHost;
+        _gitConfigService = gitConfigService;
         Version = configuration[Program.VersionEnvVar] ?? "VERSION ERROR";
 
         _windowTitleHelper = this.WhenAnyValue(vm => vm.Version)

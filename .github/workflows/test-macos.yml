@@ -24,6 +24,7 @@ on:
       - 'OpenSSH_GUI.Core/Lib/Misc/UserHomeDirectory.cs'
       - 'OpenSSH_GUI.Core/Services/SshAgentService.cs'
       - 'OpenSSH_GUI.Core/Services/Hosted/**'
+      - 'OpenSSH_GUI.Core/Services/GitConfigService.cs'
       - 'OpenSSH_GUI.Core/Services/KeyFileBackupService.cs'
       - 'OpenSSH_GUI.Core/Services/KeyFileWriterService.cs'
       - 'OpenSSH_GUI.Core/Services/KnownHostKeyStore.cs'

@@ -95,7 +95,7 @@ The main window lists all discovered SSH keys in a table. Each row shows:
 - File name; the tooltip shows the complete path
 - SHA-256 fingerprint; password-protected keys show a **Provide Password** button below it
 - Comment
-- Action buttons: upload the public key to the server (only while connected), export public key, export private key, open FileInfo window
+- Action buttons: upload the public key to the server (only while connected), export public key, export private key, set up the key for GitHub, GitLab and Git, open FileInfo window
 
 The fingerprint is also shown for locked keys. The exception is a locked key in an older PEM format without a `.pub` file. The export buttons work after you unlocked the key.
 
@@ -112,6 +112,28 @@ This works from version 3.8.0. [Connect to the server](#connect-to-server) first
 Afterwards the application logs in with the key as a test and shows the result. The open connection stays as it is.
 
 On Windows servers, OpenSSH reads the keys of administrators from `C:\ProgramData\ssh\administrators_authorized_keys`. The application does not change this file and shows a note if the login fails.
+
+### Set up a key for GitHub or GitLab
+
+![Menu that sets a key up for GitHub, GitLab and Git](images/git-setup.png)
+
+This works from version 3.9.0. Each key has a blue button with the Git symbol. A key with a passphrase must be unlocked before. The menu has these entries for github.com and gitlab.com:
+
+- **Copy the public key and open the page:** the public key is in the clipboard, and the browser opens the page of your account where you paste it. The application does not sign in to your account and needs no access token.
+- **Add a host to the SSH config:** opens the SSH config editor with a new block for the key. Nothing is written before you save. If the config already has a host `github.com`, for example for a private account, the block gets an alias such as `github.com-id_work`. Use this alias in the address of the repository: `git clone git@github.com-id_work:company/project.git`.
+- **Test the login:** logs in like `ssh -T git@github.com` and shows the answer of the server, which names the account. On the first connection, compare the fingerprint with the ones that [GitHub](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) and [GitLab](https://docs.gitlab.com/user/gitlab_com/) publish.
+
+**Sign commits with this key** changes the global configuration of Git after a confirmation that lists every change with its previous value:
+
+```bash
+git config --global user.signingkey ~/.ssh/id_ed25519.pub
+git config --global gpg.format ssh
+git config --global commit.gpgsign true
+```
+
+This needs Git 2.34 or later. GitHub shows commits as verified after you added the public key a second time with the key type "Signing Key". On GitLab, the default usage type covers both. To stop signing, run `git config --global --unset commit.gpgsign`.
+
+Keys in the PuTTY format must be [converted](#key-details) for the SSH config and for signing.
 
 ### SSH config editor
 

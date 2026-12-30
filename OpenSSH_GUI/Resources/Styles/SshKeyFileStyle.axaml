@@ -4,6 +4,7 @@
                     xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"
                     xmlns:viewModels="clr-namespace:OpenSSH_GUI.ViewModels"
                     xmlns:converters="clr-namespace:OpenSSH_GUI.Converters"
+                    xmlns:git="clr-namespace:OpenSSH_GUI.Core.Lib.Git;assembly=OpenSSH_GUI.Core"
                     xmlns:keys="clr-namespace:OpenSSH_GUI.Core.Lib.Keys;assembly=OpenSSH_GUI.Core">
     <!-- ReSharper disable once Xaml.StaticResourceNotResolved -->
     <ControlTheme x:Key="SshKeyItemContainerTheme" BasedOn="{StaticResource {x:Type ComboBoxItem}}"
@@ -81,6 +82,118 @@
                 <StackPanel Orientation="Horizontal">
                     <avalonia:MaterialIcon Kind="Publish" />
                     <avalonia:MaterialIcon Kind="ShieldKeyOutline" />
+                </StackPanel>
+            </Button>
+            <Button Name="GitButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowGit}" Padding="5" Background="{DynamicResource InfoColor}"
+                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}">
+                <ToolTip.Tip>
+                    <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowGit}" />
+                </ToolTip.Tip>
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuItem Header="{Binding Name, Source={x:Static git:GitHost.GitHub}}">
+                            <MenuItem.Icon>
+                                <avalonia:MaterialIcon Kind="Github" />
+                            </MenuItem.Icon>
+                            <MenuItem Header="{x:Static openSshGui:StringsAndTexts.MainWindowGitOpenKeyPage}"
+                                      Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).OpenGitKeyPageCommand}">
+                                <MenuItem.CommandParameter>
+                                    <MultiBinding Converter="{x:Static converters:Converter.GitHostKeyConverter}">
+                                        <Binding Source="{x:Static git:GitHost.GitHub}" />
+                                        <Binding />
+                                    </MultiBinding>
+                                </MenuItem.CommandParameter>
+                                <MenuItem.Icon>
+                                    <avalonia:MaterialIcon Kind="OpenInNew" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="{x:Static openSshGui:StringsAndTexts.MainWindowGitAddHost}"
+                                      IsEnabled="{Binding !IsPuttyKey}" ToolTip.ShowOnDisabled="True"
+                                      ToolTip.ServiceEnabled="{Binding IsPuttyKey}"
+                                      ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowGitNeedsOpenSshFormat}"
+                                      Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).AddGitHostCommand}">
+                                <MenuItem.CommandParameter>
+                                    <MultiBinding Converter="{x:Static converters:Converter.GitHostKeyConverter}">
+                                        <Binding Source="{x:Static git:GitHost.GitHub}" />
+                                        <Binding />
+                                    </MultiBinding>
+                                </MenuItem.CommandParameter>
+                                <MenuItem.Icon>
+                                    <avalonia:MaterialIcon Kind="FileDocumentEditOutline" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="{x:Static openSshGui:StringsAndTexts.MainWindowGitTestLogin}"
+                                      Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).TestGitLoginCommand}">
+                                <MenuItem.CommandParameter>
+                                    <MultiBinding Converter="{x:Static converters:Converter.GitHostKeyConverter}">
+                                        <Binding Source="{x:Static git:GitHost.GitHub}" />
+                                        <Binding />
+                                    </MultiBinding>
+                                </MenuItem.CommandParameter>
+                                <MenuItem.Icon>
+                                    <avalonia:MaterialIcon Kind="LanCheck" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuItem>
+                        <MenuItem Header="{Binding Name, Source={x:Static git:GitHost.GitLab}}">
+                            <MenuItem.Icon>
+                                <avalonia:MaterialIcon Kind="Gitlab" />
+                            </MenuItem.Icon>
+                            <MenuItem Header="{x:Static openSshGui:StringsAndTexts.MainWindowGitOpenKeyPage}"
+                                      Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).OpenGitKeyPageCommand}">
+                                <MenuItem.CommandParameter>
+                                    <MultiBinding Converter="{x:Static converters:Converter.GitHostKeyConverter}">
+                                        <Binding Source="{x:Static git:GitHost.GitLab}" />
+                                        <Binding />
+                                    </MultiBinding>
+                                </MenuItem.CommandParameter>
+                                <MenuItem.Icon>
+                                    <avalonia:MaterialIcon Kind="OpenInNew" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="{x:Static openSshGui:StringsAndTexts.MainWindowGitAddHost}"
+                                      IsEnabled="{Binding !IsPuttyKey}" ToolTip.ShowOnDisabled="True"
+                                      ToolTip.ServiceEnabled="{Binding IsPuttyKey}"
+                                      ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowGitNeedsOpenSshFormat}"
+                                      Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).AddGitHostCommand}">
+                                <MenuItem.CommandParameter>
+                                    <MultiBinding Converter="{x:Static converters:Converter.GitHostKeyConverter}">
+                                        <Binding Source="{x:Static git:GitHost.GitLab}" />
+                                        <Binding />
+                                    </MultiBinding>
+                                </MenuItem.CommandParameter>
+                                <MenuItem.Icon>
+                                    <avalonia:MaterialIcon Kind="FileDocumentEditOutline" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Header="{x:Static openSshGui:StringsAndTexts.MainWindowGitTestLogin}"
+                                      Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).TestGitLoginCommand}">
+                                <MenuItem.CommandParameter>
+                                    <MultiBinding Converter="{x:Static converters:Converter.GitHostKeyConverter}">
+                                        <Binding Source="{x:Static git:GitHost.GitLab}" />
+                                        <Binding />
+                                    </MultiBinding>
+                                </MenuItem.CommandParameter>
+                                <MenuItem.Icon>
+                                    <avalonia:MaterialIcon Kind="LanCheck" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Header="{x:Static openSshGui:StringsAndTexts.MainWindowGitSignCommits}"
+                                  IsEnabled="{Binding !IsPuttyKey}" ToolTip.ShowOnDisabled="True"
+                                  ToolTip.ServiceEnabled="{Binding IsPuttyKey}"
+                                  ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowGitNeedsOpenSshFormat}"
+                                  Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).SignCommitsCommand}"
+                                  CommandParameter="{Binding .}">
+                            <MenuItem.Icon>
+                                <avalonia:MaterialIcon Kind="SignatureFreehand" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </MenuFlyout>
+                </Button.Flyout>
+                <StackPanel>
+                    <avalonia:MaterialIcon Kind="Git" />
                 </StackPanel>
             </Button>
             <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowOpenFileInfoWindow}" Padding="5" Background="{DynamicResource NavigationActiveBrush}"

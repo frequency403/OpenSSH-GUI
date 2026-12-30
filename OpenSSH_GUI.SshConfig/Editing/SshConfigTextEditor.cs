@@ -34,6 +34,16 @@ public static class SshConfigTextEditor
         .Any(line => ReadHeader(line) is { IsHost: true } header && header.Patterns.Contains(alias, StringComparer.Ordinal));
 
     /// <summary>
+    ///     Returns a value indicating whether the text contains the block that <see cref="AddHost" /> writes for
+    ///     <paramref name="host" />.
+    /// </summary>
+    /// <param name="text">The configuration text.</param>
+    /// <param name="host">The host to look for.</param>
+    /// <exception cref="ArgumentException">A value cannot be written as a single configuration token.</exception>
+    public static bool ContainsBlock(string text, SshHostEntry host) =>
+        $"\n{text.ReplaceLineEndings("\n")}\n".Contains($"\n{BuildBlock(host, "\n")}", StringComparison.Ordinal);
+
+    /// <summary>
     ///     Adds a <c>Host</c> block. OpenSSH uses the first value it finds, so the block is placed before the first
     ///     <c>Match</c> block or wildcard <c>Host</c> block, or at the end if there is none.
     /// </summary>
@@ -86,6 +96,7 @@ public static class SshConfigTextEditor
         Append("User", host.User is { Length: > 0 } user ? RequireToken(user, nameof(host.User)) : null);
         Append("Port", host.Port?.ToString());
         Append("IdentityFile", host.IdentityFile is { Length: > 0 } identityFile ? Quote(identityFile) : null);
+        Append("IdentitiesOnly", host.IdentitiesOnly ? "yes" : null);
         return builder.ToString();
 
         void Append(string key, string? value)

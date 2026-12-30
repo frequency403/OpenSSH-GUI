@@ -61,6 +61,7 @@ public sealed class UploadKeyUiTests : IDisposable
         services.AddSingleton(prompt);
         services.AddSingleton<IKnownHostKeyStore>(new KnownHostKeyStore(NullLogger<KnownHostKeyStore>.Instance, LocalPath(".ssh", "known_hosts")));
         services.AddSingleton(Substitute.For<IDialogHost>());
+        services.AddSingleton(Substitute.For<IGitConfigService>());
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
         services.AddSingleton<ServerConnectionService>();
