@@ -276,6 +276,17 @@
                         <TextBlock Text="{Binding KeyLength, StringFormat={x:Static openSshGui:StringsAndTexts.MainWindowShortRsaKey}}" />
                     </ToolTip.Tip>
                 </avalonia:MaterialIcon>
+                <Button Name="RestrictPermissionsButton" Padding="5" VerticalAlignment="Center"
+                        AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowRestrictPermissionsTitle}"
+                        Background="{DynamicResource WarningBrush}"
+                        IsVisible="{Binding IsAccessibleByOthers}"
+                        Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).RestrictPermissionsCommand}"
+                        CommandParameter="{Binding .}">
+                    <ToolTip.Tip>
+                        <TextBlock Text="{x:Static openSshGui:StringsAndTexts.MainWindowRestrictPermissions}" TextWrapping="Wrap" />
+                    </ToolTip.Tip>
+                    <avalonia:MaterialIcon Kind="ShieldAlertOutline" />
+                </Button>
             </StackPanel>
         </Grid>
     </DataTemplate>

@@ -85,7 +85,7 @@
             <DataGrid.Columns>
 
                 <!-- Key Type column -->
-                <DataGridTemplateColumn Width="1*"
+                <DataGridTemplateColumn Width="1.25*"
                                         CanUserSort="True"
                                         CanUserResize="False"
                                         CanUserReorder="False"
@@ -116,28 +116,15 @@
                     </DataGridTemplateColumn.Header>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="keys:SshKeyFile">
-                            <Grid ColumnDefinitions="Auto *" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                <Button Name="RestrictPermissionsButton" Grid.Column="0" Padding="5"
-                                        AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowRestrictPermissionsTitle}"
-                                        Background="{DynamicResource WarningBrush}"
-                                        IsVisible="{Binding IsAccessibleByOthers}"
-                                        Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).RestrictPermissionsCommand}"
-                                        CommandParameter="{Binding .}">
-                                    <ToolTip.Tip>
-                                        <TextBlock Text="{x:Static openSshGui:StringsAndTexts.MainWindowRestrictPermissions}" TextWrapping="Wrap" />
-                                    </ToolTip.Tip>
-                                    <materialIcons:MaterialIcon Kind="ShieldAlertOutline" />
-                                </Button>
-                                <TextBlock Grid.Column="1" Padding="5" Text="{Binding FileName}" Margin="5"
-                                           VerticalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AbsoluteFilePath}" />
-                            </Grid>
+                            <TextBlock Padding="5" Text="{Binding FileName}" Margin="5"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AbsoluteFilePath}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
 
                 <!-- Fingerprint column-->
-                <DataGridTemplateColumn Width="2.85*"
+                <DataGridTemplateColumn Width="2.75*"
                                         CanUserSort="True"
                                         CanUserResize="True"
                                         CanUserReorder="False"
@@ -153,7 +140,7 @@
                 </DataGridTemplateColumn>
 
                 <!-- Comment column -->
-                <DataGridTemplateColumn Width="1.15*"
+                <DataGridTemplateColumn Width="1.05*"
                                         CanUserSort="True"
                                         CanUserResize="True"
                                         CanUserReorder="False"
