@@ -1,0 +1,132 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:OpenSSH_GUI.Resources.Controls"
+        xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia">
+    <Style Selector="Border.card">
+        <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.row">
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        <Setter Property="BorderThickness" Value="0 1 0 0" />
+        <Setter Property="Padding" Value="12 8" />
+        <Setter Property="MinHeight" Value="48" />
+    </Style>
+    <!-- The first row has no line: it follows the border of the card. -->
+    <Style Selector="StackPanel > Border.row:nth-child(1), ItemsControl ContentPresenter:nth-child(1) > Border.row">
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Border.row avalonia|MaterialIcon">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.card ComboBox">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="MinHeight" Value="30" />
+    </Style>
+    <Style Selector="Border.card NumericUpDown">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="MinHeight" Value="30" />
+    </Style>
+    <Style Selector="Border.card TextBox">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="MinHeight" Value="30" />
+    </Style>
+    <Style Selector="TextBlock.title">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.label">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.quiet">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="8 6" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.quiet:disabled">
+        <Setter Property="Opacity" Value="0.35" />
+    </Style>
+    <Style Selector="Button.quiet:disabled /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <Style Selector="ToggleButton.quiet">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="8 6" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ToggleButton.quiet:checked /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ToggleButton.trash avalonia|MaterialIcon.undo">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ToggleButton.trash:checked avalonia|MaterialIcon.undo">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="ToggleButton.trash:checked avalonia|MaterialIcon.bin">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Border.badge">
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Padding" Value="8 2" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+    </Style>
+    <Style Selector=":is(Control).marked">
+        <Setter Property="Opacity" Value="0.4" />
+    </Style>
+    <Style Selector=":is(Control).marked TextBlock.name">
+        <Setter Property="TextDecorations" Value="Strikethrough" />
+    </Style>
+    <Style Selector="TabControl.segments">
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="TabControl.segments /template/ ItemsPresenter#PART_ItemsPresenter">
+        <Setter Property="Margin" Value="0 0 0 12" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="TabControl.segments > TabItem">
+        <Setter Property="FontSize" Value="{DynamicResource SystemFontSize}" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Padding" Value="12 6" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="TabControl.segments > TabItem /template/ Border#PART_SelectedPipe">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="TabControl.segments > TabItem:selected /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource SelectionBrush}" />
+    </Style>
+    <Style Selector="controls|SubmitButtons">
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="MinWidth" Value="200" />
+    </Style>
+    <!-- Buttons with a colored background. The theme would show a dark icon in the light theme, and gray below the pointer. -->
+    <Style Selector="Button.filled">
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.filled:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.filled:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.filled:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
+        <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <Style Selector="Button.filled:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
+        <Setter Property="Opacity" Value="0.6" />
+    </Style>
+</Styles>

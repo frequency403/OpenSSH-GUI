@@ -14,13 +14,13 @@ An SSH key consists of two files. The private key stays on your computer. The pu
 ## With OpenSSH GUI
 
 1. [Install OpenSSH GUI]({{ '/#install' | relative_url }}) and start it.
-2. Click the green button with the key and the plus sign at the bottom left.
+2. Click the green button with the key and the plus sign.
 3. Keep the file name `id_ed25519` and the type ED25519, unless a server requires RSA. The SSH client tries a key with this name automatically.
 4. Enter a passphrase twice. It protects the private key if somebody gets the file.
 5. Change the comment if you like. It helps you to recognize the key later.
 6. Click the green button.
 
-![Window for a new key with file name, type, passphrase and comment]({{ '/assets/add-key.png' | relative_url }}){: width="400" height="438"}
+![Window for a new key with file name, type, passphrase and comment]({{ '/assets/add-key.png' | relative_url }}){: width="580" height="376"}
 
 The new key appears in the list. The red button with the key in its row opens a window with the public key, where you can copy it. If the button is disabled, unlock the key first with the blue button with the lock ("Provide Password" before version 3.9.0). The orange button with the shield exports the private key, so do not use that one here.
 

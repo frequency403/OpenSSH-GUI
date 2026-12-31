@@ -78,6 +78,6 @@ Running `ssh-agent` without `eval` is not enough. It only prints the variables t
 
 OpenSSH GUI shows the same list in a window, where you add and remove keys with a click:
 
-![SSH agent window with one key and a list to add more keys]({{ '/assets/ssh-agent.png' | relative_url }}){: width="900" height="450"}
+![SSH agent window with one key and a list to add more keys]({{ '/assets/ssh-agent.png' | relative_url }}){: width="720" height="450"}
 
 It uses the Windows service or the agent in `SSH_AUTH_SOCK`, so an agent has to be running.

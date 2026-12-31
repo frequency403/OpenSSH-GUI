@@ -90,9 +90,6 @@
     <data name="MainWindowDataGridColumnHeadingKeyTypeAndStatusText" xml:space="preserve">
         <value>Keytype &amp; Status</value>
     </data>
-    <data name="MainWindowDataGridColumnHeadingKeyTypeText" xml:space="preserve">
-        <value>Keytype</value>
-    </data>
     <data name="MainWindowDataGridControlsDeleteKeyToolTipText" xml:space="preserve">
         <value>Delete key from disk</value>
     </data>
@@ -277,9 +274,6 @@
     <data name="MainWindowViewModelChangeFilename" xml:space="preserve">
         <value>Change Filename</value>
     </data>
-    <data name="MainWindowViewModelChangeFilenameDisabledTooltip" xml:space="preserve">
-        <value>Can not change filename - file is referenced in configuration files</value>
-    </data>
     <data name="ApplicationSettingsWindowTitle" xml:space="preserve">
         <value>Application Settings</value>
     </data>
@@ -326,10 +320,7 @@
         <value>Change password of this key</value>
     </data>
     <data name="FileInfoWindowKeyFormat" xml:space="preserve">
-        <value>KeyFormat</value>
-    </data>
-    <data name="FileInfoWindowCurrent" xml:space="preserve">
-        <value>Current:</value>
+        <value>Key format</value>
     </data>
     <data name="FileInfoWindowChangeFormatTo" xml:space="preserve">
         <value>Change format to the {0} format</value>
@@ -760,12 +751,6 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="EditSshdConfigWindowFile" xml:space="preserve">
         <value>File</value>
-    </data>
-    <data name="EditSshdConfigWindowSetting" xml:space="preserve">
-        <value>Setting</value>
-    </data>
-    <data name="EditSshdConfigWindowValue" xml:space="preserve">
-        <value>Value in the file</value>
     </data>
     <data name="EditSshdConfigWindowEffective" xml:space="preserve">
         <value>In use</value>

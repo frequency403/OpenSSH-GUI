@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -32,9 +33,12 @@ public partial class ErrorReportDialog : Window
         PART_Message.Text = @params.Message;
         PART_Description.Text = @params.Description;
         PART_Report.Text = @params.Report;
-        PART_CopyButton.Content = @params.CopyText;
-        PART_OpenIssueButton.Content = @params.OpenIssueText;
-        PART_CloseButton.Content = @params.CloseText;
+        ToolTip.SetTip(PART_CopyButton, @params.CopyText);
+        AutomationProperties.SetName(PART_CopyButton, @params.CopyText);
+        ToolTip.SetTip(PART_OpenIssueButton, @params.OpenIssueText);
+        AutomationProperties.SetName(PART_OpenIssueButton, @params.OpenIssueText);
+        ToolTip.SetTip(PART_CloseButton, @params.CloseText);
+        AutomationProperties.SetName(PART_CloseButton, @params.CloseText);
         ShowHint(@params.Hint);
 
         if (@params.Icon is not { } icon) return;

@@ -130,5 +130,6 @@
         </FluentTheme>
         <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
         <avalonia:MaterialIconStyles />
+        <StyleInclude Source="avares://OpenSSH_GUI/Resources/Styles/Cards.axaml" />
     </Application.Styles>
 </Application>

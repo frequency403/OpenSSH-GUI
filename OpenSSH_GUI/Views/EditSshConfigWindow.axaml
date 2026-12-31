@@ -15,43 +15,54 @@
         MinWidth="700"
         MinHeight="450"
         Title="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowTitle}">
-    <Grid RowDefinitions="Auto Auto * Auto Auto" RowSpacing="10" Margin="10">
-        <Grid Grid.Row="0" ColumnDefinitions="* Auto">
-            <TextBlock Grid.Column="0" Text="{Binding FilePath}" VerticalAlignment="Center" Foreground="{DynamicResource ForegroundPrimaryBrush}" />
-            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowSearch}" Name="SearchButton" Grid.Column="1" Command="{Binding #ConfigEditor.OpenSearch}">
-                <ToolTip.Tip>
-                    <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowSearch}" />
-                </ToolTip.Tip>
-                <avalonia:MaterialIcon Kind="Magnify" />
+    <Grid RowDefinitions="Auto Auto * Auto Auto" RowSpacing="8" Margin="20 12 20 16">
+        <Grid ColumnDefinitions="Auto * Auto Auto" ColumnSpacing="8" MinHeight="32" Margin="4 0 12 0">
+            <avalonia:MaterialIcon Kind="FileCogOutline" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="title" Text="{Binding FilePath}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <Button Name="SearchButton" Grid.Column="2" Classes="quiet" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowSearch}"
+                    AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowSearch}" Command="{Binding #ConfigEditor.OpenSearch}">
+                <avalonia:MaterialIcon Kind="Magnify" Foreground="{DynamicResource InfoBrush}" />
             </Button>
+            <ToggleButton Name="NewHostToggle" Grid.Column="3" Classes="quiet" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAddHost}"
+                          AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAddHost}">
+                <avalonia:MaterialIcon Kind="Plus" Foreground="{DynamicResource SuccessBrush}" />
+            </ToggleButton>
         </Grid>
-
-        <Grid Grid.Row="1" ColumnDefinitions="2* 2* * 130 2* Auto" ColumnSpacing="5">
-            <TextBox Name="NewHostAliasTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAlias}" Grid.Column="0" Text="{Binding NewHostAlias}"
-                     PlaceholderText="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAlias}" />
-            <TextBox Name="NewHostNameTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowHostName}" Grid.Column="1" Text="{Binding NewHostName}"
-                     PlaceholderText="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowHostName}" />
-            <TextBox Name="NewHostUserTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowUser}" Grid.Column="2" Text="{Binding NewHostUser}"
-                     PlaceholderText="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowUser}" />
-            <NumericUpDown Name="NewHostPortUpDown" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowPort}" Grid.Column="3" Value="{Binding NewHostPort}"
-                           Minimum="1" Maximum="65535" Increment="1" FormatString="0" ParsingNumberStyle="Integer"
-                           PlaceholderText="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowPort}" />
-            <ComboBox Name="NewHostIdentityFileComboBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowIdentityFile}" Grid.Column="4" HorizontalAlignment="Stretch"
-                      ItemsSource="{Binding IdentityFiles}" SelectedItem="{Binding NewHostIdentityFile}">
-                <ToolTip.Tip>
-                    <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowIdentityFile}" />
-                </ToolTip.Tip>
-            </ComboBox>
-            <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAddHost}" Name="AddHostButton" IsDefault="True" Grid.Column="5" Command="{Binding AddHostCommand}"
-                    Background="{DynamicResource VerifiedBrush}">
-                <ToolTip.Tip>
-                    <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAddHost}" />
-                </ToolTip.Tip>
-                <avalonia:MaterialIcon Kind="Plus" />
-            </Button>
-        </Grid>
-
-        <Border Grid.Row="2" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
+        <Border Grid.Row="1" Classes="card" Padding="12" IsVisible="{Binding #NewHostToggle.IsChecked}">
+            <Grid ColumnDefinitions="* * *" ColumnSpacing="12" RowDefinitions="Auto Auto" RowSpacing="12">
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="label" Text="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAlias}" TextTrimming="CharacterEllipsis" />
+                    <TextBox Name="NewHostAliasTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAlias}"
+                             Text="{Binding NewHostAlias}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="4">
+                    <TextBlock Classes="label" Text="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowHostName}" TextTrimming="CharacterEllipsis" />
+                    <TextBox Name="NewHostNameTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowHostName}"
+                             Text="{Binding NewHostName}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="4">
+                    <TextBlock Classes="label" Text="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowUser}" TextTrimming="CharacterEllipsis" />
+                    <TextBox Name="NewHostUserTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowUser}"
+                             Text="{Binding NewHostUser}" />
+                </StackPanel>
+                <StackPanel Grid.Row="1" Spacing="4">
+                    <TextBlock Classes="label" Text="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowPort}" TextTrimming="CharacterEllipsis" />
+                    <NumericUpDown Name="NewHostPortUpDown" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowPort}"
+                                   Value="{Binding NewHostPort}" Minimum="1" Maximum="65535" Increment="1" FormatString="0" ParsingNumberStyle="Integer" />
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+                    <TextBlock Classes="label" Text="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowIdentityFile}" TextTrimming="CharacterEllipsis" />
+                    <ComboBox Name="NewHostIdentityFileComboBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowIdentityFile}"
+                              HorizontalAlignment="Stretch" ItemsSource="{Binding IdentityFiles}" SelectedItem="{Binding NewHostIdentityFile}" />
+                </StackPanel>
+                <Button Name="AddHostButton" Grid.Row="1" Grid.Column="2" Classes="quiet" IsDefault="{Binding #NewHostToggle.IsChecked}" HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAddHost}"
+                        AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowAddHost}" Command="{Binding AddHostCommand}">
+                    <avalonia:MaterialIcon Kind="Check" Foreground="{DynamicResource SuccessBrush}" />
+                </Button>
+            </Grid>
+        </Border>
+        <Border Grid.Row="2" Classes="card">
             <controls:SshConfigEditor Name="ConfigEditor" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowTitle}" Document="{Binding Document}"
                                       ShowLineNumbers="True"
                                       LineNumbersForeground="{DynamicResource ForegroundSecondaryBrush}"
@@ -66,15 +77,10 @@
                 </controls:SshConfigEditor.Styles>
             </controls:SshConfigEditor>
         </Border>
-
         <TextBlock Name="ErrorTextBlock" Grid.Row="3" Text="{Binding ErrorText}" TextWrapping="Wrap"
-                   IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                   Foreground="{DynamicResource DangerBrush}" />
-
-        <controls:SubmitButtons Grid.Row="4" Height="35" HorizontalAlignment="Stretch"
-                                BooleanSubmit="{Binding BooleanSubmitCommand}"
+                   IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Foreground="{DynamicResource DangerBrush}" />
+        <controls:SubmitButtons Grid.Row="4" BooleanSubmit="{Binding BooleanSubmitCommand}"
                                 AbortButtonTooltip="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowDismissButtonToolTipText}"
-                                SubmitButtonTooltip="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowSave}"
-                                SubmitButtonIconKind="FloppyDisk" />
+                                SubmitButtonTooltip="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowSave}" SubmitButtonIconKind="FloppyDisk" />
     </Grid>
 </Window>

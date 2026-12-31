@@ -26,59 +26,6 @@
         <converter:PathDeletableConverter x:Key="PathDeletableConverter" />
     </Window.Resources>
     <Window.Styles>
-        <Style Selector="Border.card">
-            <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="8" />
-            <Setter Property="ClipToBounds" Value="True" />
-        </Style>
-        <Style Selector="Border.row">
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
-            <Setter Property="BorderThickness" Value="0 1 0 0" />
-            <Setter Property="Padding" Value="12 8" />
-            <Setter Property="MinHeight" Value="48" />
-        </Style>
-        <!-- The first row has no line: it follows the border of the card. -->
-        <Style Selector="StackPanel > Border.row:nth-child(1), ItemsControl ContentPresenter:nth-child(1) > Border.row">
-            <Setter Property="BorderThickness" Value="0" />
-        </Style>
-        <Style Selector="Border.row avalonia|MaterialIcon">
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Border.card ComboBox">
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="MinHeight" Value="30" />
-        </Style>
-        <Style Selector="Border.card NumericUpDown">
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="MinHeight" Value="30" />
-        </Style>
-        <Style Selector="Border.card TextBox">
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="MinHeight" Value="30" />
-        </Style>
-        <Style Selector="TextBlock.title">
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-        <Style Selector="TextBlock.label">
-            <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
-        </Style>
-        <Style Selector="Button.quiet">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Padding" Value="8 6" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Button.quiet:disabled">
-            <Setter Property="Opacity" Value="0.35" />
-        </Style>
-        <Style Selector="Button.quiet:disabled /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
         <Style Selector="ListBox.segments">
             <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
             <Setter Property="BorderThickness" Value="1" />
@@ -106,12 +53,14 @@
                         <Border Classes="row">
                             <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
                                 <avalonia:MaterialIcon Kind="ThemeLightDark" />
-                                <TextBlock Grid.Column="1" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsTheme}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsTheme}" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" />
                                 <ListBox Name="ThemeList" Grid.Column="2" Classes="segments" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsTheme}"
                                          ItemsSource="{Binding ThemeVariants}" SelectedItem="{Binding CurrentThemeVariant}">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate DataType="enums:ThemeVariant">
-                                            <Border Background="Transparent" Padding="10 6" ToolTip.Tip="{Binding Converter={x:Static converters:Converter.ThemeNameConverter}}">
+                                            <Border Background="Transparent" Padding="10 6"
+                                                    ToolTip.Tip="{Binding Converter={x:Static converters:Converter.ThemeNameConverter}}">
                                                 <avalonia:MaterialIcon Kind="{Binding Converter={x:Static converters:Converter.ThemeIconConverter}}" />
                                             </Border>
                                         </DataTemplate>
@@ -122,13 +71,15 @@
                         <Border Classes="row">
                             <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
                                 <avalonia:MaterialIcon Kind="FormatSize" />
-                                <TextBlock Grid.Column="1" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsFontSize}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsFontSize}" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
                                     <Button Classes="quiet" ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsResetFontSize}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsResetFontSize}"
                                             Command="{Binding OnNextFontSizeCommand}" CommandParameter="{StaticResource BaseFontSize}">
                                         <avalonia:MaterialIcon Kind="Replay" Foreground="{DynamicResource InfoBrush}" />
                                     </Button>
-                                    <NumericUpDown AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsFontSize}" MinWidth="120" Minimum="8" Maximum="48" Increment="2" Value="{Binding FontSize}" />
+                                    <NumericUpDown AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsFontSize}" MinWidth="120"
+                                                   Minimum="8" Maximum="48" Increment="2" Value="{Binding FontSize}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -238,19 +189,27 @@
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" IsVisible="{Binding HasWebAddress}" Spacing="4">
                                                 <TextBlock Classes="label" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostWebAddress}" />
-                                                <TextBox Name="GitHostWebAddressTextBox" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostWebAddress}" Text="{Binding WebAddress}" PlaceholderText="https://git.example.com" />
+                                                <TextBox Name="GitHostWebAddressTextBox"
+                                                         AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostWebAddress}"
+                                                         Text="{Binding WebAddress}" PlaceholderText="https://git.example.com" />
                                             </StackPanel>
                                             <StackPanel Grid.Row="1" Spacing="4">
                                                 <TextBlock Classes="label" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostName}" />
-                                                <TextBox Name="GitHostNameTextBox" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostName}" Text="{Binding Name}" />
+                                                <TextBox Name="GitHostNameTextBox"
+                                                         AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostName}"
+                                                         Text="{Binding Name}" />
                                             </StackPanel>
                                             <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
                                                 <TextBlock Classes="label" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostKeyPage}" />
-                                                <TextBox Name="GitHostKeyPageTextBox" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostKeyPage}" Text="{Binding KeyPage}" />
+                                                <TextBox Name="GitHostKeyPageTextBox"
+                                                         AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostKeyPage}"
+                                                         Text="{Binding KeyPage}" />
                                             </StackPanel>
                                             <StackPanel Grid.Row="2" Spacing="4">
                                                 <TextBlock Classes="label" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostHostName}" />
-                                                <TextBox Name="GitHostHostNameTextBox" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostHostName}" Text="{Binding HostName}" />
+                                                <TextBox Name="GitHostHostNameTextBox"
+                                                         AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostHostName}"
+                                                         Text="{Binding HostName}" />
                                             </StackPanel>
                                             <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="* *" ColumnSpacing="12">
                                                 <StackPanel Spacing="4">
@@ -260,14 +219,16 @@
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1" Spacing="4">
                                                     <TextBlock Classes="label" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostUser}" />
-                                                    <TextBox Name="GitHostUserTextBox" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostUser}" Text="{Binding User}" />
+                                                    <TextBox Name="GitHostUserTextBox"
+                                                             AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostUser}"
+                                                             Text="{Binding User}" />
                                                 </StackPanel>
                                             </Grid>
                                         </Grid>
                                         <TextBlock Name="GitHostErrorTextBlock" Text="{Binding ErrorText}" TextWrapping="Wrap"
                                                    IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                                    Foreground="{DynamicResource DangerBrush}" />
-                                        <controls:SubmitButtons Name="GitHostSubmitButtons" MinHeight="32" MinWidth="200" HorizontalAlignment="Right" UseDefaultKeys="True"
+                                        <controls:SubmitButtons Name="GitHostSubmitButtons" UseDefaultKeys="True"
                                                                 BooleanSubmit="{Binding $parent[Window].((viewModels:ApplicationSettingsViewModel)DataContext).SubmitGitHostCommand}"
                                                                 AbortButtonTooltip="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostCancel}"
                                                                 SubmitButtonTooltip="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostSave}" />
@@ -288,7 +249,8 @@
                         <Border Classes="row">
                             <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
                                 <avalonia:MaterialIcon Kind="TextBoxOutline" />
-                                <TextBlock Grid.Column="1" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsLogLevel}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsLogLevel}" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" />
                                 <ComboBox Grid.Column="2" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsLogLevel}" MinWidth="150"
                                           ItemsSource="{Binding AvailableLogLevels}" SelectedItem="{Binding CurrentLogLevel}" />
                             </Grid>
@@ -296,7 +258,8 @@
                         <Border Classes="row">
                             <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
                                 <avalonia:MaterialIcon Kind="CalendarClock" />
-                                <TextBlock Grid.Column="1" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsWindowCleanupLogsOlderThan}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsWindowCleanupLogsOlderThan}"
+                                           TextWrapping="Wrap" VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
                                     <ComboBox AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsWindowCleanupLogsOlderThan}"
                                               ItemsSource="{Binding DaysToDelete}" SelectedItem="{Binding DaysToDeleteSelected}" />
@@ -314,13 +277,15 @@
                         <Border Classes="row">
                             <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
                                 <avalonia:MaterialIcon Kind="FolderCogOutline" />
-                                <TextBlock Grid.Column="1" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsCacheFolder}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsCacheFolder}" TextWrapping="Wrap"
+                                           VerticalAlignment="Center" />
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
                                     <Button Classes="quiet" ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsOpenCacheFolder}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsOpenCacheFolder}"
                                             Command="{Binding OpenCacheFolderCommand}">
                                         <avalonia:MaterialIcon Kind="FolderOpenOutline" Foreground="{DynamicResource NavigationActiveBrush}" />
                                     </Button>
-                                    <Button Classes="quiet" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsClearWholeCache}" Command="{Binding ClearWholeCacheCommand}">
+                                    <Button Classes="quiet" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsClearWholeCache}"
+                                            Command="{Binding ClearWholeCacheCommand}">
                                         <ToolTip.Tip>
                                             <StackPanel>
                                                 <TextBlock Text="{x:Static resources:StringsAndTexts.ApplicationSettingsClearWholeCache}" />

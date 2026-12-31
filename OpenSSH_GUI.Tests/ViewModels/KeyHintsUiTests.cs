@@ -488,7 +488,7 @@ public sealed class KeyHintsUiTests : IDisposable
     [AvaloniaTheory]
     [InlineData(14)]
     [InlineData(24)]
-    public async Task BottomButtons_MinimumWidth_AreCompletelyVisible(double fontSize)
+    public async Task Toolbar_MinimumWidth_AreCompletelyVisible(double fontSize)
     {
         CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
         var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));

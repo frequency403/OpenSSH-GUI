@@ -31,9 +31,9 @@ Compare it with the fingerprint in the warning.
 
 Use a version after 3.4.2. Older versions do not save this change.
 
-1. Click the blue button at the bottom of the main window to open `known_hosts`.
+1. Click the blue button with the file in the main window to open `known_hosts`.
 2. Find the server in the list. Expand it if you want to remove only one of its keys.
-3. Click the green check mark of the host or key to mark it for deletion.
+3. Click the trash can (a green check mark before version 4.0.0) of the host or key to mark it for deletion.
 4. Click the green save button.
 
 ![Editor for known_hosts with a list of servers]({{ '/assets/known-hosts-editor.png' | relative_url }}){: width="800" height="600"}

@@ -13,7 +13,7 @@ GitHub and GitLab recognize your account by the SSH key, and a key can belong to
 
 ## 1. Create a key for each account
 
-In OpenSSH GUI, click the green button at the bottom left of the main window. Choose ED25519 and a name such as `id_work`.
+In OpenSSH GUI, click the green button with the key and the plus sign in the main window. Choose ED25519 and a name such as `id_work`.
 
 Or use the command line:
 
@@ -21,7 +21,7 @@ Or use the command line:
 ssh-keygen -t ed25519 -f ~/.ssh/id_work -C "work"
 ```
 
-Add the content of `id_work.pub` to your work account. On GitHub this is under "Settings", "SSH and GPG keys". On GitLab it is under "SSH Keys" in your user settings. In OpenSSH GUI, "Copy the public key and open the page" in the menu of the blue Git button does both steps. From version 3.11.0, the menu also shows [your own Git servers](https://github.com/frequency403/OpenSSH-GUI/blob/main/docs/usage.md#git-hosts), for example the GitLab of your company.
+Add the content of `id_work.pub` to your work account. On GitHub this is under "Settings", "SSH and GPG keys". On GitLab it is under "SSH Keys" in your user settings. In OpenSSH GUI, "Copy the public key and open the page" in the menu of the blue Git button does both steps. From version 4.0.0, the menu also shows [your own Git servers](https://github.com/frequency403/OpenSSH-GUI/blob/main/docs/usage.md#git-hosts), for example the GitLab of your company.
 
 ## 2. Add an alias to the SSH config
 

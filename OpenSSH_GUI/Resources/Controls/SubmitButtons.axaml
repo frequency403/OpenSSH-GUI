@@ -1,4 +1,4 @@
-﻿<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -8,9 +8,9 @@
              x:Class="OpenSSH_GUI.Resources.Controls.SubmitButtons"
              x:Name="Self">
     <Grid ColumnDefinitions="* *">
-        <Button Name="AbortButton" Grid.Column="0" IsCancel="{Binding UseDefaultKeys, ElementName=Self}"
+        <Button Name="AbortButton" Classes="filled" Grid.Column="0" IsCancel="{Binding UseDefaultKeys, ElementName=Self}"
                 AutomationProperties.Name="{Binding AbortButtonTooltip, ElementName=Self}"
-                Margin="0 0 5 0" Background="{DynamicResource RevokedColor}"
+                Margin="0 0 5 0" Background="{DynamicResource RevokedBrush}"
                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                 IsEnabled="{Binding AbortButtonEnabled, ElementName=Self}"
                 Command="{Binding BooleanSubmit, ElementName=Self}">
@@ -29,9 +29,9 @@
             </Panel>
         </Button>
 
-        <Button Name="SubmitButton" Grid.Column="1" IsDefault="{Binding UseDefaultKeys, ElementName=Self}"
+        <Button Name="SubmitButton" Classes="filled" Grid.Column="1" IsDefault="{Binding UseDefaultKeys, ElementName=Self}"
                 AutomationProperties.Name="{Binding SubmitButtonTooltip, ElementName=Self}"
-                Margin="5 0 0 0" Background="{DynamicResource VerifiedColor}"
+                Margin="5 0 0 0" Background="{DynamicResource VerifiedBrush}"
                 HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                 Command="{Binding BooleanSubmit, ElementName=Self}"
                 IsEnabled="{Binding SubmitButtonEnabled, ElementName=Self}">

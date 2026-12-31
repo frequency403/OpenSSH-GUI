@@ -18,7 +18,7 @@
 
             <!-- Prompt label and icon -->
             <StackPanel Orientation="Horizontal" Spacing="12">
-                <avalonia:MaterialIcon x:Name="PART_MaterialIcon"
+                <avalonia:MaterialIcon x:Name="PART_MaterialIcon" Foreground="{DynamicResource InfoBrush}"
                                        Width="32"
                                        Height="32"
                                        VerticalAlignment="Center"
@@ -48,16 +48,19 @@
                         Spacing="8"
                         Margin="0 4 0 0">
 
-                <Button x:Name="PART_OkButton"
-                        Content="{x:Static resources:DialogTexts.Ok}"
-                        MinWidth="88"
-                        IsDefault="True"
-                        Click="OnOkClick" />
-
-                <Button Content="{x:Static resources:DialogTexts.Cancel}"
+                <Button Classes="filled" ToolTip.Tip="{x:Static resources:DialogTexts.Cancel}" AutomationProperties.Name="{x:Static resources:DialogTexts.Cancel}" Background="{DynamicResource RevokedBrush}" MinHeight="32" HorizontalContentAlignment="Center"
                         MinWidth="88"
                         IsCancel="True"
-                        Click="OnCancelClick" />
+                        Click="OnCancelClick">
+                    <avalonia:MaterialIcon Kind="Close" />
+                </Button>
+                <Button Classes="filled" x:Name="PART_OkButton"
+                        ToolTip.Tip="{x:Static resources:DialogTexts.Ok}" AutomationProperties.Name="{x:Static resources:DialogTexts.Ok}" Background="{DynamicResource VerifiedBrush}" MinHeight="32" HorizontalContentAlignment="Center"
+                        MinWidth="88"
+                        IsDefault="True"
+                        Click="OnOkClick">
+                    <avalonia:MaterialIcon Kind="Check" />
+                </Button>
             </StackPanel>
         </StackPanel>
     </Border>
