@@ -243,7 +243,7 @@ Changes here need tests and careful review.
 - **Real keys:** generate with SshNet.Keygen (`SshKey.Generate`); see `BasicSshKeyFileInformationTests`, `SshKeyManagerPasswordTests`.
 - **Cross-platform:** CI runs tests on Ubuntu, Windows and macOS; tests must pass on all three.
 - **Real programs:** `GitSetupUiTests` run `git` with a configuration of their own (`GIT_CONFIG_GLOBAL`). `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests`, `SshdConfigServiceTests` and `UploadKeyUiTests` start `sshd` (`SshTestServer`) as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
-- **Coverage gaps:** only the names of controls, the options menu, the row of a locked key, the hints and their tooltips in the key list and the space for the buttons below it are tested in the main and settings windows. Add tests when you change these areas.
+- **Coverage gaps:** only the names of controls, the options menu, the row of a locked key, the hints and their tooltips in the key list, the texts of the key list after a reload and the space for the buttons below it are tested in the main and settings windows. Add tests when you change these areas.
 
 ## Branches, versioning, commits and PRs
 

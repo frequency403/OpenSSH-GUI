@@ -297,10 +297,14 @@ public sealed class KeyHintsUiTests : IDisposable
         window.Close();
     }
 
-    private void CreateKey(SshKeyGenerateInfo info)
+    private void CreateKey(SshKeyGenerateInfo info) => CreateKey(Path.GetFileName(KeyPath), info);
+
+    private SshKeyFileSource CreateKey(string name, SshKeyGenerateInfo info)
     {
-        SshKey.Generate(KeyPath, FileMode.CreateNew, info);
-        KeyFilePermissions.RestrictToOwner(KeyPath);
+        var path = Path.Combine(_directory.FullName, name);
+        SshKey.Generate(path, FileMode.CreateNew, info);
+        KeyFilePermissions.RestrictToOwner(path);
+        return SshKeyFileSource.FromDisk(path);
     }
 
     private void AllowOthersToRead()
@@ -384,6 +388,55 @@ public sealed class KeyHintsUiTests : IDisposable
 
         Widths().ShouldBe(expected);
         window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(1250)]
+    [InlineData(720)]
+    public async Task KeyList_ReloadAfterKeysWereDeleted_LooksLikeANewWindow(double width)
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
+        AllowOthersToRead();
+        var sources = new List<SshKeyFileSource>
+        {
+            CreateKey("id_ecdsa", new SshKeyGenerateInfo(SshKeyType.ECDSA)),
+            CreateKey("id_ed25519", new SshKeyGenerateInfo(SshKeyType.ED25519)),
+            CreateKey("id_locked", new SshKeyGenerateInfo(SshKeyType.ED25519) { Encryption = new SshKeyEncryptionAes256("secret") }),
+            SshKeyFileSource.FromDisk(KeyPath),
+            CreateKey("id_short", new SshKeyGenerateInfo(SshKeyType.RSA) { KeyLength = 2048 }),
+            CreateKey("id_other", new SshKeyGenerateInfo(SshKeyType.ECDSA))
+        };
+        var window = await ShowWindowAsync([..sources]);
+        window.Width = width;
+        Dispatcher.UIThread.RunJobs();
+
+        while (sources.Count > 1)
+        {
+            sources.RemoveAt(0);
+            // Loads the keys again, which the list of the first window shows in its existing rows.
+            var newWindow = await ShowWindowAsync([..sources]);
+            newWindow.Width = width;
+            Dispatcher.UIThread.RunJobs();
+
+            GetTexts(window).ShouldBe(GetTexts(newWindow));
+            newWindow.Close();
+        }
+
+        window.Close();
+    }
+
+    /// <summary>The visible texts of the key list with their area.</summary>
+    private static string[] GetTexts(MainWindow window)
+    {
+        var list = Find<DataGrid>(window, "KeyList");
+        return
+        [
+            ..list.GetVisualDescendants().OfType<TextBlock>()
+                .Where(text => text.IsEffectivelyVisible && !string.IsNullOrEmpty(text.Text))
+                .Select(text => (text.Text, Area: new Rect(text.Bounds.Size).TransformToAABB(text.TransformToVisual(list)!.Value)))
+                .OrderBy(text => text.Area.Y).ThenBy(text => text.Area.X)
+                .Select(text => $"{text.Text}: {text.Area}")
+        ];
     }
 
     [AvaloniaTheory]

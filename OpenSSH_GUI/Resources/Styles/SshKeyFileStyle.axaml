@@ -240,6 +240,7 @@
                 <ColumnDefinition Width="Auto" SharedSizeGroup="Shield" />
                 <ColumnDefinition Width="Auto" MinWidth="34" SharedSizeGroup="Lock" />
                 <ColumnDefinition Width="Auto" SharedSizeGroup="Warning" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Button Name="RestrictPermissionsButton" Grid.Column="0" Padding="5" HorizontalAlignment="Left" VerticalAlignment="Center"
@@ -299,16 +300,17 @@
                                        Foreground="{DynamicResource WarningBrush}" />
             </Border>
 
-            <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Left">
-                <Border Padding="2 5" BorderBrush="Transparent" VerticalAlignment="Center" IsVisible="{Binding IsPuttyKey}">
+            <Panel Grid.Column="3" VerticalAlignment="Center">
+                <Border Padding="2 5" BorderBrush="Transparent" IsVisible="{Binding IsPuttyKey}">
                     <avalonia:MaterialIcon Kind="KeyChain" Foreground="{DynamicResource AccentHoverBrush}" />
                 </Border>
-                <Border Padding="2 5" BorderBrush="Transparent" VerticalAlignment="Center" IsVisible="{Binding !IsPuttyKey}">
+                <Border Padding="2 5" BorderBrush="Transparent" IsVisible="{Binding !IsPuttyKey}">
                     <avalonia:MaterialIcon Kind="FileKeyOutline"
                                            Foreground="{DynamicResource VerifiedBrush}" />
                 </Border>
-                <TextBlock Padding="5" Text="{Binding KeyType}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </StackPanel>
+            </Panel>
+            <!-- The text fills its column. With its own width, it would keep the width of the previous key type when the list uses the row for another key. -->
+            <TextBlock Grid.Column="4" Padding="5" Text="{Binding KeyType}" VerticalAlignment="Center" />
         </Grid>
     </DataTemplate>
 </ResourceDictionary>
