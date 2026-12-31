@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-    <id>${APP_ID}</id>
+    <id>io.github.frequency403.OpenSSH-GUI</id>
     <replaces>
         <id>io.github.frequency403.openssh_gui</id>
+        <id>io.github.frequency403.OpenSSHGUI</id>
     </replaces>
 
     <name>OpenSSH GUI</name>
-    <summary>A graphical user interface for OpenSSH key management</summary>
+    <summary>Manage SSH keys and SSH files</summary>
 
     <metadata_license>MIT</metadata_license>
     <project_license>MIT</project_license>
@@ -38,25 +39,34 @@
     </developer>
     <content_rating type="oars-1.1"/>
 
-    <launchable type="desktop-id">${APP_ID}.desktop</launchable>
+    <branding>
+        <color type="primary" scheme_preference="light">#8fe3d3</color>
+        <color type="primary" scheme_preference="dark">#1f5a50</color>
+    </branding>
+
+    <launchable type="desktop-id">io.github.frequency403.OpenSSH-GUI.desktop</launchable>
     <screenshots>
         <screenshot type="default">
             <caption>All SSH keys in one window</caption>
-            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/main/docs/images/main-window.png</image>
+            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/v3.9.0/docs/images/main-window.png</image> <!-- x-release-please-version -->
         </screenshot>
         <screenshot>
             <caption>Editor for the SSH config</caption>
-            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/main/docs/images/ssh-config-editor.png</image>
+            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/v3.9.0/docs/images/ssh-config-editor.png</image> <!-- x-release-please-version -->
         </screenshot>
         <screenshot>
             <caption>Keys of the SSH agent</caption>
-            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/main/docs/images/ssh-agent.png</image>
+            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/v3.9.0/docs/images/ssh-agent.png</image> <!-- x-release-please-version -->
         </screenshot>
     </screenshots>
 
-    <icon type="stock">${APP_ID}</icon>
+    <icon type="stock">io.github.frequency403.OpenSSH-GUI</icon>
     <releases>
-        <release version="${APP_VERSION}" date="${BUILD_DATE}"/>
+        <!-- x-release-please-start-version-date -->
+        <release version="3.9.0" date="2026-12-30">
+            <url type="details">https://github.com/frequency403/OpenSSH-GUI/releases/tag/v3.9.0</url>
+        </release>
+        <!-- x-release-please-end -->
     </releases>
 
     <categories>
