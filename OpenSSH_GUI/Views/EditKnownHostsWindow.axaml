@@ -110,7 +110,7 @@
                     <ScrollViewer>
                         <ItemsControl Name="KnownHostsLocalControl" ItemsSource="{Binding KnownHostsLocal}" Classes="hosts" />
                     </ScrollViewer>
-                    <TextBlock Classes="empty" IsVisible="{Binding !KnownHostsLocal.Count}" Text="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowEmpty}" />
+                    <TextBlock Classes="empty" IsVisible="{Binding !KnownHostsLocal.Count}" Text="{Binding EmptyText}" />
                 </Panel>
             </TabItem>
             <TabItem IsEnabled="{Binding ServerConnectionService.IsConnected}">
@@ -124,10 +124,17 @@
                     <ScrollViewer>
                         <ItemsControl ItemsSource="{Binding KnownHostsRemote}" Classes="hosts" />
                     </ScrollViewer>
-                    <TextBlock Classes="empty" IsVisible="{Binding !KnownHostsRemote.Count}" Text="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowEmpty}" />
+                    <TextBlock Classes="empty" IsVisible="{Binding !KnownHostsRemote.Count}" Text="{Binding EmptyText}" />
                 </Panel>
             </TabItem>
         </TabControl>
+        <TextBox Name="SearchTextBox" Classes="search" Width="240" HorizontalAlignment="Right" VerticalAlignment="Top"
+                 Text="{Binding SearchText}" PlaceholderText="{x:Static openSshGui:StringsAndTexts.Search}"
+                 AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.Search}">
+            <TextBox.InnerLeftContent>
+                <avalonia:MaterialIcon Kind="Magnify" />
+            </TextBox.InnerLeftContent>
+        </TextBox>
         <controls:SubmitButtons Grid.Row="1" BooleanSubmit="{Binding BooleanSubmitCommand}"
                                 AbortButtonTooltip="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowDismissButtonToolTipText}"
                                 SubmitButtonTooltip="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowConfirmButtonToolTipText}"

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Automation;
@@ -78,6 +79,56 @@ public sealed class KeyFileEditorsUiTests : IDisposable
 
         window.IsVisible.ShouldBeFalse();
         (await File.ReadAllTextAsync(path, Token)).ShouldBe(expected);
+    }
+
+    [AvaloniaFact]
+    public async Task KnownHosts_Search_FindsAlsoHashedHostsAndKeepsMarkedOnes()
+    {
+        var salt = new byte[20];
+        var hash = HMACSHA1.HashData(salt, "hidden.example.com"u8);
+        var hashed = $"|1|{Convert.ToBase64String(salt)}|{Convert.ToBase64String(hash)}";
+        var path = await WriteAsync("known_hosts", $"web.example.com ssh-ed25519 {KeyBlob}\n{hashed} ssh-ed25519 {KeyBlob}\n");
+        var window = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
+        var viewModel = window.ViewModel!;
+        var search = window.GetControl<TextBox>("SearchTextBox");
+        viewModel.KnownHostsLocal.Single(host => host.Host == "web.example.com").KeysDeletionSwitch();
+
+        search.Text = "WEB";
+        viewModel.KnownHostsLocal.ShouldHaveSingleItem().Host.ShouldBe("web.example.com");
+        search.Text = "hidden.example.com";
+        viewModel.KnownHostsLocal.ShouldHaveSingleItem().Host.ShouldBe(hashed);
+        search.Text = "other";
+        viewModel.KnownHostsLocal.ShouldBeEmpty();
+        await SubmitAsync(window, true);
+
+        (await File.ReadAllTextAsync(path, Token)).ShouldBe($"{hashed} ssh-ed25519 {KeyBlob}\n");
+    }
+
+    [AvaloniaFact]
+    public async Task WindowSize_ChangedByTheUser_IsUsedForTheNextWindow()
+    {
+        var settings = new ApplicationConfiguration
+        {
+            LookupPaths = [], PreferredTheme = ApplicationConfiguration.Default.PreferredTheme, LogLevel = ApplicationConfiguration.Default.LogLevel,
+            FontSize = 14, LoggerConfiguration = ApplicationConfiguration.Default.LoggerConfiguration, GitHosts = []
+        };
+        _configuration.Current.Returns(settings);
+        _configuration.ExecuteConfigurationUpdateAsync(Arg.Do<Action<ApplicationConfiguration>>(update => update(settings)), Arg.Any<CancellationToken>())
+            .Returns(Task.CompletedTask);
+        var window = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
+        window.Close();
+        settings.WindowSizes.ShouldBeEmpty();
+
+        window = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
+        window.Width = 900;
+        window.Height = 500;
+        Dispatcher.UIThread.RunJobs();
+        window.Close();
+
+        window = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
+        window.ClientSize.ShouldBe(new Size(900, 500));
+        window.Close();
+        settings.WindowSizes.ShouldHaveSingleItem().Value.ShouldBe(new WindowSize(900, 500));
     }
 
     [AvaloniaFact]
@@ -276,13 +327,13 @@ public sealed class KeyFileEditorsUiTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task Connect_EnterTestsTheConnection_EscapeCloses()
+    public async Task Connect_WithoutPassword_StaysOpenAndShowsTheReason_EscapeCloses()
     {
         var window = await ShowAsync<ConnectToServerWindow, ConnectToServerViewModel>();
         window.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "HostNameTextBox").Focus();
 
         window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-        await WaitAsync(() => window.ViewModel!.StatusButtonToolTip == StringsAndTexts.ConnectToServerValidationError);
+        await WaitAsync(() => window.ViewModel!.ErrorMessage == StringsAndTexts.ConnectToServerValidationError);
         window.IsVisible.ShouldBeTrue();
 
         window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);

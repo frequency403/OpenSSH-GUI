@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using OpenSSH_GUI.Core.Services;
 using ReactiveUI;
 using ReactiveUI.SourceGenerators;
 
@@ -29,6 +30,15 @@ public partial record KnownHost : ReactiveRecord
 
     /// <summary>Whether at least one key is marked for deletion.</summary>
     public bool ChangesMade => Keys.Any(key => key.MarkedForDeletion);
+
+    /// <summary>
+    ///     Whether the host or one of its keys contains the text. A hashed host can only be found by its complete name, because the
+    ///     file does not contain the name.
+    /// </summary>
+    public bool Matches(string text) =>
+        Host.Contains(text, StringComparison.OrdinalIgnoreCase)
+        || Keys.Any(key => $"{key.KeyType} {key.Fingerprint}".Contains(text, StringComparison.OrdinalIgnoreCase))
+        || Host.Split(',').Any(host => KnownHostKeyStore.HashedHostMatches(text, host));
 
     /// <summary>Marks all keys for deletion, or removes the marks again.</summary>
     public void KeysDeletionSwitch()

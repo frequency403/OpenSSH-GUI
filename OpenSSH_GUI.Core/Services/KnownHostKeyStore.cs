@@ -167,7 +167,7 @@ public sealed class KnownHostKeyStore : IKnownHostKeyStore
         return SshWildcardMatcher.Matches(hostName, patterns.Split(','));
     }
 
-    private static bool HashedHostMatches(string hostName, string hashedEntry)
+    public static bool HashedHostMatches(string hostName, string hashedEntry)
     {
         // |1|<base64 salt>|<base64 HMAC-SHA1(salt, host)>
         var parts = hashedEntry.Split('|');
