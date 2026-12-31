@@ -17,6 +17,11 @@ on:
       - '.config/dotnet-tools.json'
       - '.github/workflows/package.yml'
 
+# A new commit makes the packages of the previous one obsolete. A release is never canceled.
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -30,7 +35,6 @@ jobs:
         # release.yml publishes every artifact named package-*. The Windows executable is only released as installer.
         include:
           - { rid: win-x64, artifact: unpackaged-win-x64 }
-          - { rid: linux-x64, artifact: package-linux-x64 }
           - { rid: osx-x64, artifact: package-osx-x64 }
           - { rid: osx-arm64, artifact: package-osx-arm64 }
     steps:
@@ -52,8 +56,9 @@ jobs:
           path: artifacts/OpenSSH-GUI-*
           if-no-files-found: error
 
-  appimage:
-    name: AppImage
+  # All files contain the same application. In one job, the build reuses the trimmed and compiled assemblies.
+  linux:
+    name: linux-x64
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -78,11 +83,30 @@ jobs:
       - name: Allow execution
         run: chmod +x appimagetool-x86_64.AppImage
 
+      - name: Install rpmbuild
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends rpm
+
       - name: Restore PupNet
         run: dotnet tool restore
 
-      - name: Package
+      # Without DebugType=None, which PupNet also sets, everything would be compiled again for the packages.
+      - name: Package the executable
+        run: dotnet build OpenSSH_GUI --configuration Release --runtime linux-x64 -p:DebugType=None -t:Package
+
+      - name: Package the AppImage
         run: dotnet pupnet packaging/openssh-gui.pupnet.conf --runtime linux-x64 --kind appimage --output OpenSSH-GUI-x86_64.AppImage --skip-yes
+
+      - name: Package the .deb package
+        run: dotnet pupnet packaging/openssh-gui.pupnet.conf --runtime linux-x64 --kind deb --output OpenSSH-GUI-x86_64.deb --skip-yes
+
+      - name: Package the .rpm package
+        run: dotnet pupnet packaging/openssh-gui.pupnet.conf --runtime linux-x64 --kind rpm --output OpenSSH-GUI-x86_64.rpm --skip-yes
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: package-linux-x64
+          path: artifacts/OpenSSH-GUI-linux-x64
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v7.0.2
         with:
@@ -96,36 +120,16 @@ jobs:
           path: OpenSSH-GUI-x86_64.AppImage.zsync
           if-no-files-found: error
 
-  linux-packages:
-    name: .${{ matrix.kind }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      matrix:
-        kind: [ deb, rpm ]
-    steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/upload-artifact@v7.0.2
         with:
-          persist-credentials: false
-
-      - uses: actions/setup-dotnet@v6.1.0
-        with:
-          global-json-file: global.json
-
-      - name: Install rpmbuild
-        if: matrix.kind == 'rpm'
-        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends rpm
-
-      - name: Restore PupNet
-        run: dotnet tool restore
-
-      - name: Package
-        run: dotnet pupnet packaging/openssh-gui.pupnet.conf --runtime linux-x64 --kind ${{ matrix.kind }} --output OpenSSH-GUI-x86_64.${{ matrix.kind }} --skip-yes
+          name: package-deb
+          path: artifacts/OpenSSH-GUI-x86_64.deb
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v7.0.2
         with:
-          name: package-${{ matrix.kind }}
-          path: artifacts/OpenSSH-GUI-x86_64.${{ matrix.kind }}
+          name: package-rpm
+          path: artifacts/OpenSSH-GUI-x86_64.rpm
           if-no-files-found: error
 
   installer:
@@ -177,6 +181,14 @@ jobs:
       - name: Publish the tests
         run: dotnet publish OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --output artifacts/tests
 
+      # The jobs that start or install the application use them, so they do not have to build anything.
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: tests-${{ runner.os }}
+          path: artifacts/tests
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Start the Windows SSH agent
         if: runner.os == 'Windows'
         run: Set-Service ssh-agent -StartupType Automatic -Status Running
@@ -188,7 +200,7 @@ jobs:
 
   start-linux:
     name: Start ${{ matrix.file }}
-    needs: [ binaries, appimage ]
+    needs: [ linux, test-trimmed ]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -203,13 +215,10 @@ jobs:
       APPIMAGE_EXTRACT_AND_RUN: 1
       OPENSSH_GUI_BINARY: ${{ github.workspace }}/artifacts/${{ matrix.file }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
         with:
-          persist-credentials: false
-
-      - uses: actions/setup-dotnet@v6.1.0
-        with:
-          global-json-file: global.json
+          name: tests-Linux
+          path: tests
 
       - uses: actions/download-artifact@v8.0.2
         with:
@@ -217,13 +226,15 @@ jobs:
           path: artifacts
 
       - name: Start the application
-        run: xvfb-run --auto-servernum dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter-trait "Category=Package"
+        run: |
+          chmod +x tests/OpenSSH_GUI.Tests # artifacts do not keep permissions
+          xvfb-run --auto-servernum ./tests/OpenSSH_GUI.Tests -trait "Category=Package"
 
   # Every distribution has other library versions, and normal users cannot read /etc/ssh/sshd_config on Fedora.
   # The packages have to name everything the application needs, so nothing else is installed for it.
   install-linux:
     name: Install ${{ matrix.kind }} on ${{ matrix.image }}
-    needs: linux-packages
+    needs: linux
     runs-on: ubuntu-latest
     container: ${{ matrix.image }} # zizmor: ignore[unpinned-images]
     timeout-minutes: 10
@@ -266,11 +277,40 @@ jobs:
 
   start-windows:
     name: Start OpenSSH-GUI-win-x64.exe
-    needs: binaries
+    needs: [ binaries, test-trimmed ]
     runs-on: windows-latest
     timeout-minutes: 10
     env:
       OPENSSH_GUI_BINARY: ${{ github.workspace }}/artifacts/OpenSSH-GUI-win-x64.exe
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: tests-Windows
+          path: tests
+
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: unpackaged-win-x64
+          path: artifacts
+
+      - name: Start the application
+        run: ./tests/OpenSSH_GUI.Tests -trait "Category=Package"
+
+  # GitHub has few macOS runners and cancels a job that gets none. That must not stop a release.
+  start-macos:
+    name: Start ${{ matrix.rid }}
+    needs: binaries
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macOS-latest, rid: osx-arm64 }
+          - { os: macos-15-intel, rid: osx-x64 }
+    env:
+      OPENSSH_GUI_BINARY: ${{ github.workspace }}/artifacts/OpenSSH GUI.app/Contents/MacOS/OpenSSH_GUI
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -282,28 +322,28 @@ jobs:
 
       - uses: actions/download-artifact@v8.0.2
         with:
-          name: unpackaged-win-x64
+          name: package-${{ matrix.rid }}
           path: artifacts
+
+      - name: Extract the app bundle
+        run: ditto -x -k artifacts/OpenSSH-GUI-${{ matrix.rid }}.app.zip artifacts
 
       - name: Start the application
         run: dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter-trait "Category=Package"
 
   install-windows:
     name: Install OpenSSH-GUI-Setup.exe
-    needs: installer
+    needs: [ installer, test-trimmed ]
     runs-on: windows-latest
     timeout-minutes: 15
     env:
       OPENSSH_GUI_SETUP: ${{ github.workspace }}/artifacts/OpenSSH-GUI-Setup.exe
       OPENSSH_GUI_OLD_SETUP: ${{ github.workspace }}/artifacts/old-setup.exe
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
         with:
-          persist-credentials: false
-
-      - uses: actions/setup-dotnet@v6.1.0
-        with:
-          global-json-file: global.json
+          name: tests-Windows
+          path: tests
 
       - uses: actions/download-artifact@v8.0.2
         with:
@@ -314,10 +354,11 @@ jobs:
       - name: Download an old release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: gh release download v3.3.1 --pattern "*-Setup.exe" --output artifacts/old-setup.exe
 
       - name: Install, upgrade and uninstall
-        run: dotnet test OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --filter-trait "Category=Package"
+        run: ./tests/OpenSSH_GUI.Tests -trait "Category=Package"
 
   # Not part of the GitHub release, chocolatey.yml builds it again from the published setup.
   chocolatey:
