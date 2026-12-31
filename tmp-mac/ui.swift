@@ -51,5 +51,19 @@ case "type":
 case "key":
   var fl: CGEventFlags = []; if a.count > 2 { if a[2].contains("c") { fl.insert(.maskCommand) }; if a[2].contains("s") { fl.insert(.maskShift) } }
   for d in [true, false] { let e = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(Int(a[1])!), keyDown: d); e?.flags = fl; post(e) }
+case "close":
+  for _ in 0..<4 {
+    guard let w = tree().first(where: { $0.role == "AXWindow" && !$0.t[0].isEmpty && !$0.t[0].hasPrefix("OpenSSH GUI v") }) else { break }
+    if let b = attr(w.e, "AXCloseButton") { AXUIElementPerformAction(b as! AXUIElement, "AXPress" as CFString) } else { post(CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: true)); post(CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: false)) }
+    usleep(900000)
+  }
+case "value": print(find(a[1], "").first.map { $0.t[2] } ?? "")
+case "texts": print(tree().filter { $0.role == "AXStaticText" && !$0.t[2].isEmpty }.map { $0.t[2].replacingOccurrences(of: "\n", with: "/") }.joined(separator: " ; "))
+case "prompt":
+  let l = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]
+  for w in l where ["UserNotificationCenter", "SecurityAgent"].contains(w["kCGWindowOwnerName"] as? String ?? "") {
+    let r = CGRect(dictionaryRepresentation: w["kCGWindowBounds"] as! CFDictionary)!; print("system prompt", w["kCGWindowOwnerName"]!, r)
+    click(CGPoint(x: r.minX + r.width * 0.25, y: r.minY + r.height * 0.88)); usleep(800000)
+  }
 default: exit(2)
 }
