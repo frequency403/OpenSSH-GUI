@@ -16,10 +16,7 @@ namespace OpenSSH_GUI.Core.Services;
 public sealed class SshdConfigService : ISshdConfigService
 {
     private const string UnixPath = "/etc/ssh/sshd_config";
-    private const int WindowsPromptDismissed = 1223; // ERROR_CANCELLED
-    private const int PkexecPromptDismissed = 126;
     private const int PkexecNotPermitted = 127;
-    private const string MacPromptDismissed = "(-128)"; // userCanceledErr
 
     private readonly ServerConnectionService _connections;
     private readonly string _localPath;
@@ -176,20 +173,15 @@ public sealed class SshdConfigService : ISshdConfigService
         CommandOutput output;
         try
         {
-            // Without a polkit agent, pkexec would ask in a terminal that the user may not see.
-            output = await RunAsync(new ProcessStartInfo("pkexec", ["--disable-internal-agent", "/bin/sh", "-c", SshdConfigScript.Text]), input, token);
+            output = await RunAsync(Elevation.CreateForLinux("/bin/sh", "-c", SshdConfigScript.Text), input, token);
         }
         catch (Win32Exception e)
         {
             throw new SshdConfigException(SshdConfigError.NotPermitted, e.Message);
         }
 
-        return output.ExitCode switch
-        {
-            PkexecPromptDismissed => throw new OperationCanceledException("The prompt for elevated rights was dismissed."),
-            PkexecNotPermitted => throw new SshdConfigException(SshdConfigError.NotPermitted, output.Error.Trim()),
-            _ => output
-        };
+        Elevation.ThrowIfDismissed(output.ExitCode, output.Error);
+        return output.ExitCode is PkexecNotPermitted ? throw new SshdConfigException(SshdConfigError.NotPermitted, output.Error.Trim()) : output;
     }
 
     /// <remarks>
@@ -203,18 +195,11 @@ public sealed class SshdConfigService : ISshdConfigService
         {
             await File.WriteAllBytesAsync(file, input, token);
             var output = await RunAsync(
-                new ProcessStartInfo(
-                    "/usr/bin/osascript",
-                    [
-                        "-e", "on run argv",
-                        "-e", "do shell script \"/bin/sh -c \" & quoted form of item 1 of argv & \" < \" & quoted form of item 2 of argv & \" 2>&1; echo exit $?\" with administrator privileges without altering line endings",
-                        "-e", "end run",
-                        SshdConfigScript.Text, file
-                    ]), [], token);
-            if (output.ExitCode is not 0)
-                throw output.Error.Contains(MacPromptDismissed, StringComparison.Ordinal)
-                    ? new OperationCanceledException("The prompt for elevated rights was dismissed.")
-                    : new SshdConfigException(SshdConfigError.NotPermitted, output.Error.Trim());
+                Elevation.CreateForMac(
+                    "\"/bin/sh -c \" & quoted form of item 1 of argv & \" < \" & quoted form of item 2 of argv & \" 2>&1; echo exit $?\"",
+                    "without altering line endings", SshdConfigScript.Text, file), [], token);
+            Elevation.ThrowIfDismissed(output.ExitCode, output.Error);
+            if (output.ExitCode is not 0) throw new SshdConfigException(SshdConfigError.NotPermitted, output.Error.Trim());
             // do shell script does not return the output of a command that fails.
             var text = output.Output.TrimEnd();
             var end = text.LastIndexOf("exit ", StringComparison.Ordinal);
@@ -301,23 +286,14 @@ public sealed class SshdConfigService : ISshdConfigService
                 ..changes.Select(file => $"{Convert.ToBase64String(Encoding.UTF8.GetBytes(file.Path))} :{Convert.ToBase64String(file.Old)} :{Convert.ToBase64String(file.New)}")
             ]);
         var script = SshdConfigScript.WindowsText.Insert(0, CreateWindowsPayload(payload));
-        var startInfo = new ProcessStartInfo(
+        var startInfo = Elevation.CreateForWindows(
             Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
-            ["-NoProfile", "-NonInteractive", "-EncodedCommand", Convert.ToBase64String(Encoding.Unicode.GetBytes(script))])
-        {
-            UseShellExecute = true,
-            Verb = "runas",
-            WindowStyle = ProcessWindowStyle.Hidden
-        };
+            "-NoProfile", "-NonInteractive", "-EncodedCommand", Convert.ToBase64String(Encoding.Unicode.GetBytes(script)));
         try
         {
-            using var process = Process.Start(startInfo)!;
+            using var process = Elevation.Start(startInfo);
             await process.WaitForExitAsync(CancellationToken.None);
             ThrowOnError(new CommandOutput(process.ExitCode, string.Empty, string.Empty));
-        }
-        catch (Win32Exception e) when (e.NativeErrorCode is WindowsPromptDismissed)
-        {
-            throw new OperationCanceledException("The prompt for elevated rights was dismissed.", e);
         }
         catch (Win32Exception e)
         {
