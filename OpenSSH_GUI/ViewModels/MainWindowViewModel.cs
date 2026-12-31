@@ -10,6 +10,7 @@ using Material.Icons;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Configuration;
+using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
@@ -203,10 +204,10 @@ public partial class MainWindowViewModel : ViewModelBase
 
     /// <summary>Imports one key and asks for another name as long as the name is not available.</summary>
     /// <returns>The error message, or <see langword="null" /> after a success or a cancellation.</returns>
-    private async Task<string?> ImportKeyAsync(string fileName, Func<string?, ValueTask<KeyManagerOperationResult<SshKeyFile>>> importAsync)
+    private async Task<string?> ImportKeyAsync(string fileName, Func<string?, ValueTask<KeyManagerOperationResult>> importAsync)
     {
         var result = await importAsync(null);
-        for (var name = fileName; result.IsConflict; result = await importAsync(name))
+        for (var name = fileName; result is KeyManagerOperationResult.Conflict; result = await importAsync(name))
         {
             var input = await _messageBoxProvider.ShowValidatedInputAsync(
                 new ValidatedInputParams
@@ -223,18 +224,19 @@ public partial class MainWindowViewModel : ViewModelBase
             name = newName;
         }
 
-        if (result.IsSuccess)
+        switch (result)
         {
-            SearchText = null;
-            SelectedKey = result.ResultValue;
+            case KeyManagerOperationResult.KeyAdded added:
+                SearchText = null;
+                SelectedKey = added.Key;
+                return null;
+            case KeyManagerOperationResult.Failure { Error: KeyOperationException { Error: KeyOperationError.NotAPrivateKey } }:
+                return string.Format(StringsAndTexts.MainWindowImportKeyNotAPrivateKey, fileName);
+            case KeyManagerOperationResult.Failure failure:
+                return string.Format(StringsAndTexts.MainWindowImportKeyFailed, fileName, failure.Error.KeyErrorText);
+            default:
+                return null;
         }
-
-        return result.Exception switch
-        {
-            null or OperationCanceledException => null,
-            InvalidDataException => string.Format(StringsAndTexts.MainWindowImportKeyNotAPrivateKey, fileName),
-            { } exception => string.Format(StringsAndTexts.MainWindowImportKeyFailed, fileName, exception.Message)
-        };
     }
 
     [ReactiveCommand]
@@ -272,15 +274,10 @@ public partial class MainWindowViewModel : ViewModelBase
     [ReactiveCommand]
     private async Task ReloadKeysAsync(CancellationToken cancellationToken = default)
     {
-        switch (await SshKeyManager.RerunSearchAsync(cancellationToken))
-        {
-            case { IsSuccess: false } x:
-                await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.Error, x.Exception.Message);
-                break;
-            default:
-                _logger.LogInformation("Keys reloaded");
-                break;
-        }
+        if (await SshKeyManager.RerunSearchAsync(cancellationToken) is KeyManagerOperationResult.Failure failure)
+            await _messageBoxProvider.ShowKeyErrorAsync(StringsAndTexts.Error, failure.Error);
+        else
+            _logger.LogInformation("Keys reloaded");
     }
 
     [ReactiveCommand]
@@ -352,7 +349,7 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         if (!await ConfirmAsync(StringsAndTexts.MainWindowRestrictPermissionsQuestion)) return;
         var result = await SshKeyManager.RestrictPermissionsAsync(key, token: cancellationToken);
-        if (result is { IsSuccess: false, Exception: UnauthorizedAccessException })
+        if (result is KeyManagerOperationResult.Failure { Error: UnauthorizedAccessException })
         {
             if (!_ownershipService.IsAvailable)
             {
@@ -365,9 +362,9 @@ public partial class MainWindowViewModel : ViewModelBase
             result = await SshKeyManager.RestrictPermissionsAsync(key, true, cancellationToken);
         }
 
-        if (result is { IsSuccess: false, Exception: { } error and not OperationCanceledException })
+        if (result is KeyManagerOperationResult.Failure { Error: var error })
             await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowRestrictPermissionsTitle,
-                error is AuthenticationException ? StringsAndTexts.MainWindowRestrictPermissionsNotGranted : error.Message);
+                error is AuthenticationException ? StringsAndTexts.MainWindowRestrictPermissionsNotGranted : error.KeyErrorText);
 
         async Task<bool> ConfirmAsync(string question) => await _messageBoxProvider.ShowMessageBoxAsync(
             StringsAndTexts.MainWindowRestrictPermissionsTitle, string.Format(question, key.FileName),
@@ -452,11 +449,8 @@ public partial class MainWindowViewModel : ViewModelBase
         if (await _messageBoxProvider.ConfirmRemovalAsync(
                 string.Format(StringsAndTexts.MainWindowViewModelDeleteKeyTitleText, sshKeyFile.FileName),
                 string.Format(StringsAndTexts.MainWindowViewModelDeleteKeyQuestionTextPair, sshKeyFile.FileName)))
-            if (await SshKeyManager.TryDeleteKeyAsync(sshKeyFile, cancellationToken) is
-                { IsSuccess: false, Exception: { } error })
-                await _messageBoxProvider.ShowMessageBoxAsync(
-                    string.Format(StringsAndTexts.MainWindowViewModelDeleteKeyTitleText, sshKeyFile.FileName)
-                    , error.Message);
+            if (await SshKeyManager.TryDeleteKeyAsync(sshKeyFile, cancellationToken) is KeyManagerOperationResult.Failure failure)
+                await _messageBoxProvider.ShowKeyErrorAsync(string.Format(StringsAndTexts.MainWindowViewModelDeleteKeyTitleText, sshKeyFile.FileName), failure.Error);
     }
 
     [ReactiveCommand]

@@ -919,4 +919,13 @@ eval "$(ssh-agent)"</value>
     <data name="MainWindowCopyPublicKey" xml:space="preserve">
         <value>Copy public key</value>
     </data>
+    <data name="KeyErrorBusy" xml:space="preserve">
+        <value>Another operation with keys is still running. Try again when it has finished.</value>
+    </data>
+    <data name="KeyErrorFileExists" xml:space="preserve">
+        <value>A file named {0} already exists. Rename or move it first.</value>
+    </data>
+    <data name="KeyErrorNotLoaded" xml:space="preserve">
+        <value>The key is locked or its file could not be read.</value>
+    </data>
 </root>

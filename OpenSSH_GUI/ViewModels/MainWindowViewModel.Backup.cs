@@ -103,12 +103,12 @@ public partial class MainWindowViewModel
             await _dialogHost.ShowDialog(window);
 
             foreach (var item in viewModel.ConfirmedItems)
-                if (item is { Key: { } key })
+                if (item.Content is SshBackupKey key)
                 {
                     if (await ImportKeyAsync(key.FileName, name => SshKeyManager.ImportKeyAsync(key, directory, name, cancellationToken)) is { } error)
                         errors.Add(error);
                 }
-                else if (item is { File: { } file })
+                else if (item.Content is SshBackupFile file)
                 {
                     try
                     {

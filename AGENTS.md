@@ -130,7 +130,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 - `Program.cs` registers the only `LoggingLevelSwitch`, so the settings window controls the Serilog level.
 
 ### Errors
-- `SshKeyManager` operations return `KeyManagerOperationResult` (Success, Failure, Conflict, Cancelled) instead of throwing.
+- `SshKeyManager` operations return `KeyManagerOperationResult` instead of throwing. It is a `closed` record: match its cases (`Success`, `KeyAdded`, `Conflict`, `Cancelled`, `Failure`). Reasons that the application knows are a `KeyOperationException`; `ShowKeyErrorAsync` shows its translated text, so do not show `Exception.Message` of a key operation.
 - Services log, then rethrow.
 - `ExceptionHandler` receives errors that nothing else handled, from ReactiveUI and from the dispatcher. It logs them and shows `ErrorReportDialog` through `IErrorReportPrompt`, it does not end the application. All other messages use the normal message box.
 - `ErrorReport` (`OpenSSH_GUI.Core/Lib/ErrorReporting`) is text that users publish. It must **never** contain paths, host names, user names, fingerprints, key comments, logs, `Exception.Message`, `Exception.StackTrace`, `Exception.Data` or `ToString()` of an exception, also not from inner exceptions. Nothing is sent without a click. A new field needs a test in `ErrorReportTests` and an update of `website/privacy.md`.
@@ -143,6 +143,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 
 ## Coding conventions
 
+- **Closed set of cases:** use a `closed` record when the UI binds to it or the cases share members, a `union` for unrelated types that a method returns or an object contains, and an enum when the cases have no data. Never leave a union at `default`: it has no case, and an exhaustive `switch` then throws. Avalonia finds no `DataTemplate` for the case of a union.
 - **Nullable** is enabled solution-wide (`Directory.Build.props`). Use `?` annotations, never `[CanBeNull]`-style attributes.
 - **Primary constructors** for injected dependencies in new code (examples: `KeyFileWriterService`, `SshKeyGenerator`, `HostKeyTrustPrompt`, `EditKnownHostsWindowViewModel`). Many existing classes use classic constructors (`SshKeyManager`, `ServerConnectionService`, `KnownHostKeyStore` (which also has a `(logger, path)` overload for tests), `KeyFileBackupService`, and 6 of 8 ViewModels). Convert only when already touching them. Constructors take only injected dependencies.
 - **Register services in DI.** Do not `new` up services inside classes; value and resource objects are fine.
@@ -202,9 +203,9 @@ Changes here need tests and careful review.
    - Clear temporary buffers: `ArrayPool.Return(buf, clearArray: true)`, and `.Clear()` on `stackalloc` spans.
    - Dispose `SecureInputResult` (`using var`); its `Dispose` zeroes the memory.
    - Do not log passphrases or key material.
-4. **Backup and restore** (`SshKeyManager`, `KeyFileBackupService`): new or changed mutating key operations must run under the `SshKeyManager` semaphore (and abort if acquisition fails), be bracketed by `TryBeginOperationAsync()` / `EndOperation(errorsOccurred)`, back up files first and restore on failure.
-   - `TryBeginOperationAsync` acquires the semaphore first, `EndOperation` releases it last. Backups and checks for existing files outside of the semaphore can destroy the key of a parallel operation.
-   - Known gap: `GenerateNewKey` has no operation log or backup.
+4. **Backup and restore** (`SshKeyManager`, `KeyFileBackupService`): new or changed mutating key operations must run in `SshKeyManager.RunAsync`. It takes the semaphore, and reverts the registered changes after an error.
+   - Call `FileChanges.BackUp` before a file is changed, and `FileChanges.Created` for every new file. Backups and checks for existing files outside of the semaphore can destroy the key of a parallel operation.
+   - `GenerateNewKey` never overwrites a file. It does not register its files, because another program could have created them during the generation.
    - `ImportKeyAsync` copies the files byte by byte and never overwrites or changes an existing file, including the source. The main window accepts dropped files only with `DragDropEffects.Copy`: after a move, the file manager deletes the original key.
    - Backups are `FileInfo.CopyTo` copies named `<file>.bak` in `~/.ssh/<AppDomain FriendlyName>/<guid>/` (directories `0700`), next to `operation_log.log`. Every operation has its own directory, because other instances can run at the same time. Do not log key material. After a success the directory of this operation is deleted best-effort; cleanup exceptions are swallowed. After an error it stays, and later operations never delete it, because it can contain the only copy of a key.
    - `SshBackupService` creates the backup files of the user, which is something else. Keep these rules: the application generates the password, because ZIP encryption derives keys with only 1000 PBKDF2 iterations; the decrypted content stays in memory and is only used after every entry was authenticated; directories of keys in entry names are ignored; only files below `~/.ssh` that `config` includes are saved (`SshConfigIncludes`) and keep their path (`include/…` in the archive), and `GetIncludePath` rejects every path outside of `~/.ssh` and names that `sshd` uses, such as `rc`; `Include` lines without a saved file are shown to the user; keys go through `SshKeyManager.ImportKeyAsync`, and `config`, its included files, `known_hosts` and `authorized_keys` replace only a missing or empty file. Private keys are never sent to a server (decision of the maintainer).

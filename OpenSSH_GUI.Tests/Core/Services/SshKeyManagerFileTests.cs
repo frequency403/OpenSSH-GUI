@@ -112,7 +112,7 @@ public sealed class SshKeyManagerFileTests : IDisposable
     {
         var key = await CreateAsync("id_old");
 
-        (await _manager.RenameKeyAsync(key, newName, token: Token)).IsFailure.ShouldBeTrue();
+        (await _manager.RenameKeyAsync(key, newName, token: Token)).ShouldBeOfType<KeyManagerOperationResult.Failure>();
 
         Files().ShouldBe(["id_old", "id_old.pub"]);
     }
@@ -125,7 +125,7 @@ public sealed class SshKeyManagerFileTests : IDisposable
         File.Delete(FilePath("id_old.pub"));
         var content = await File.ReadAllTextAsync(FilePath("id_old"), Token);
 
-        (await _manager.RenameKeyAsync(key, "id_target", token: Token)).IsConflict.ShouldBeTrue();
+        (await _manager.RenameKeyAsync(key, "id_target", token: Token)).ShouldBeOfType<KeyManagerOperationResult.Conflict>();
         Files().ShouldBe(["id_old", "id_target", "id_target.pub"]);
 
         (await _manager.RenameKeyAsync(key, "id_target", true, Token)).ThrowIfFailure();
@@ -394,7 +394,7 @@ public sealed class SshKeyManagerFileTests : IDisposable
         Files().ShouldBe(expected);
         (await File.ReadAllBytesAsync(FilePath(expected[0]), Token)).ShouldBe(content);
         (await File.ReadAllBytesAsync(source, Token)).ShouldBe(content);
-        _manager.SshKeys.ShouldHaveSingleItem().ShouldBeSameAs(result.ResultValue);
+        _manager.SshKeys.ShouldHaveSingleItem().ShouldBeSameAs(result.ShouldBeOfType<KeyManagerOperationResult.KeyAdded>().Key);
         (await _manager.SshKeys[0].SetPasswordAsync(Encoding.UTF8.GetBytes("secret"))).ShouldBeTrue();
         Directory.GetDirectories(SshDirectory).ShouldBeEmpty();
         if (!OperatingSystem.IsWindows()) File.GetUnixFileMode(FilePath(expected[0])).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
@@ -413,7 +413,7 @@ public sealed class SshKeyManagerFileTests : IDisposable
         var content = await File.ReadAllBytesAsync(FilePath("id_test"), Token);
         var source = await CreateSourceAsync(name);
 
-        (await _manager.ImportKeyAsync(source, SshDirectory, token: Token)).IsConflict.ShouldBeTrue();
+        (await _manager.ImportKeyAsync(source, SshDirectory, token: Token)).ShouldBeOfType<KeyManagerOperationResult.Conflict>();
         Files().ShouldBe(["id_test", "id_test.pub"]);
 
         (await _manager.ImportKeyAsync(source, SshDirectory, "id_other", Token)).ThrowIfFailure();
@@ -427,7 +427,7 @@ public sealed class SshKeyManagerFileTests : IDisposable
         await File.WriteAllTextAsync(FilePath("id_test.pub"), "foreign", Token);
         var source = await CreateSourceAsync("id_test");
 
-        (await _manager.ImportKeyAsync(source, SshDirectory, token: Token)).IsConflict.ShouldBeTrue();
+        (await _manager.ImportKeyAsync(source, SshDirectory, token: Token)).ShouldBeOfType<KeyManagerOperationResult.Conflict>();
 
         Files().ShouldBe(["id_test.pub"]);
         (await File.ReadAllTextAsync(FilePath("id_test.pub"), Token)).ShouldBe("foreign");
@@ -442,8 +442,9 @@ public sealed class SshKeyManagerFileTests : IDisposable
         var copy = await _manager.ImportKeyAsync(source, SshDirectory, token: Token);
         var listed = await _manager.ImportKeyAsync(FilePath("id_test"), SshDirectory, token: Token);
 
-        copy.ResultValue.ShouldBeSameAs(first.ResultValue.ShouldNotBeNull());
-        listed.ResultValue.ShouldBeSameAs(first.ResultValue);
+        var key = first.ShouldBeOfType<KeyManagerOperationResult.KeyAdded>().Key;
+        copy.ShouldBeOfType<KeyManagerOperationResult.KeyAdded>().Key.ShouldBeSameAs(key);
+        listed.ShouldBeOfType<KeyManagerOperationResult.KeyAdded>().Key.ShouldBeSameAs(key);
         _manager.SshKeys.ShouldHaveSingleItem();
         Files().ShouldBe(["id_test", "id_test.pub"]);
     }
@@ -457,7 +458,7 @@ public sealed class SshKeyManagerFileTests : IDisposable
         await File.WriteAllTextAsync(source, content, Token);
         await File.WriteAllTextAsync($"{source}.pub", "ssh-ed25519 AAAA", Token);
 
-        (await _manager.ImportKeyAsync(source, SshDirectory, token: Token)).IsFailure.ShouldBeTrue();
+        (await _manager.ImportKeyAsync(source, SshDirectory, token: Token)).ShouldBeOfType<KeyManagerOperationResult.Failure>();
 
         Files().ShouldBeEmpty();
         Directory.GetDirectories(SshDirectory).ShouldBeEmpty();

@@ -17,10 +17,10 @@ public interface IKeyFileBackupService
     /// </summary>
     /// <param name="files">The files to back up.</param>
     /// <returns>
-    ///     A sequence of <see cref="BackedUpFile" /> instances representing the
+    ///     The <see cref="BackedUpFile" /> instances representing the
     ///     original file and its corresponding backup location.
     /// </returns>
-    IEnumerable<BackedUpFile> BackupFiles(params FileInfo[] files);
+    IReadOnlyList<BackedUpFile> BackupFiles(params FileInfo[] files);
 
     /// <summary>
     ///     Restores the specified backed-up files to their original locations,

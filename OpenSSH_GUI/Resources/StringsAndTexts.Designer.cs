@@ -1281,6 +1281,24 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string KeyErrorBusy {
+            get {
+                return ResourceManager.GetString("KeyErrorBusy", resourceCulture);
+            }
+        }
+        
+        public static string KeyErrorFileExists {
+            get {
+                return ResourceManager.GetString("KeyErrorFileExists", resourceCulture);
+            }
+        }
+        
+        public static string KeyErrorNotLoaded {
+            get {
+                return ResourceManager.GetString("KeyErrorNotLoaded", resourceCulture);
+            }
+        }
+        
         public static string MainWindowImportKeyFailed {
             get {
                 return ResourceManager.GetString("MainWindowImportKeyFailed", resourceCulture);

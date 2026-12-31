@@ -1,4 +1,5 @@
 using Avalonia;
+using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using OpenSSH_GUI.Core.Interfaces;
@@ -7,6 +8,7 @@ using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
+using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.Tests.Headless;
 using OpenSSH_GUI.ViewModels;
 using ReactiveUI.Primitives;
@@ -66,7 +68,7 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
         await viewModel.ChangeFileNameCommand.Execute(manager.SshKeys.ShouldHaveSingleItem()).FirstAsync();
 
         await _messageBoxes.Received(1).ShowMessageBoxAsync(Arg.Any<MessageBoxParams>());
-        await _messageBoxes.DidNotReceive().ShowErrorMessageBoxAsync(Arg.Any<Exception?>(), Arg.Any<string?>());
+        await _messageBoxes.DidNotReceive().ShowMessageBoxAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<MessageBoxButtons>(), Arg.Any<MaterialIconKind>());
         File.Exists(path).ShouldBeTrue();
         (await File.ReadAllTextAsync(otherPath, TestContext.Current.CancellationToken)).ShouldBe("other");
     }

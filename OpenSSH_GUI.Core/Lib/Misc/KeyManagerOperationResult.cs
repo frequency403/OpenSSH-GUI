@@ -1,82 +1,44 @@
-using System.Diagnostics.CodeAnalysis;
+using System.Runtime.ExceptionServices;
 using OpenSSH_GUI.Core.Enums;
+using OpenSSH_GUI.Core.Lib.Keys;
 
 namespace OpenSSH_GUI.Core.Lib.Misc;
 
-public record KeyManagerOperationResult
+/// <summary>How an operation of the key manager ended.</summary>
+public closed record KeyManagerOperationResult
 {
-    [MemberNotNullWhen(false, nameof(Exception))]
-    public virtual bool IsSuccess => Result == OperationResult.Success;
+    public bool IsSuccess => this is Success or KeyAdded;
 
-    [MemberNotNullWhen(true, nameof(Exception))]
-    public bool IsConflict => Result == OperationResult.Conflict;
+    public static KeyManagerOperationResult FromException(Exception exception) =>
+        exception is OperationCanceledException canceled ? new Cancelled(canceled) : new Failure(exception);
 
-    [MemberNotNullWhen(true, nameof(Exception))]
-    public bool IsCancelled => Result == OperationResult.Cancelled;
-
-    [MemberNotNullWhen(true, nameof(Exception))]
-    public bool IsFailure => Result == OperationResult.Failure;
-
-    public OperationResult Result { get; protected init; }
-    public Exception? Exception { get; protected init; }
-
-    public static KeyManagerOperationResult Success() => new()
+    /// <summary>Throws the exception that describes the result, unless the operation was successful.</summary>
+    public void ThrowIfFailure()
     {
-        Result = OperationResult.Success
-    };
-
-    public static KeyManagerOperationResult<T> Success<T>(T value) => KeyManagerOperationResult<T>.Success(value);
-
-    public static KeyManagerOperationResult FromException(Exception exception) => exception is OperationCanceledException ? Cancelled(exception) : Failure(exception);
-
-    public static KeyManagerOperationResult Failure(Exception exception) => new()
-    {
-        Result = OperationResult.Failure,
-        Exception = exception
-    };
-
-    public static KeyManagerOperationResult Conflict(Exception exception) => new()
-    {
-        Result = OperationResult.Conflict,
-        Exception = exception
-    };
-
-    internal static KeyManagerOperationResult Cancelled(Exception exception) => new()
-    {
-        Result = OperationResult.Cancelled,
-        Exception = exception
-    };
-
-    /// <summary>Throws the associated exception if the result represents a failure.</summary>
-    /// <param name="throwOnCancelled">Whether to also throw if the result was cancelled.</param>
-    public void ThrowIfFailure(bool throwOnCancelled = true)
-    {
-        if (IsFailure || throwOnCancelled && IsCancelled)
-            throw Exception;
+        switch (this)
+        {
+            case Success or KeyAdded:
+                break;
+            case Conflict conflict:
+                throw new KeyOperationException(KeyOperationError.FileExists, conflict.FilePath);
+            case Cancelled cancelled:
+                ExceptionDispatchInfo.Throw(cancelled.Error);
+                break;
+            case Failure failure:
+                ExceptionDispatchInfo.Throw(failure.Error);
+                break;
+        }
     }
 
-    public KeyManagerOperationResult<T> WithValue<T>(T value) => KeyManagerOperationResult<T>.SetValue(value, this);
-}
+    public sealed record Success : KeyManagerOperationResult;
 
-public sealed record KeyManagerOperationResult<T> : KeyManagerOperationResult
-{
-#pragma warning disable CS8776
-    [MemberNotNullWhen(true, nameof(ResultValue)), MemberNotNullWhen(false, nameof(Exception))]
-    public override bool IsSuccess => Result == OperationResult.Success && ResultValue is not null;
-#pragma warning restore CS8776
+    /// <param name="Key">The key in the collection. It can have been there before.</param>
+    public sealed record KeyAdded(SshKeyFile Key) : KeyManagerOperationResult;
 
-    public T? ResultValue { get; private init; }
+    /// <summary>Nothing was changed, because the name is not available. The caller can ask for another one.</summary>
+    public sealed record Conflict(string FilePath) : KeyManagerOperationResult;
 
-    internal static KeyManagerOperationResult<T> SetValue(T value, KeyManagerOperationResult operationResult) => new()
-    {
-        Exception = operationResult.Exception,
-        Result = operationResult.Result,
-        ResultValue = value
-    };
+    public sealed record Cancelled(OperationCanceledException Error) : KeyManagerOperationResult;
 
-    public static KeyManagerOperationResult<T> Success(T value) => new()
-    {
-        Result = OperationResult.Success,
-        ResultValue = value
-    };
+    public sealed record Failure(Exception Error) : KeyManagerOperationResult;
 }

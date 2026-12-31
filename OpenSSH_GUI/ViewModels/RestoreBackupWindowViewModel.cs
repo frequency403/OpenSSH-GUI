@@ -10,6 +10,9 @@ using ReactiveUI.SourceGenerators;
 
 namespace OpenSSH_GUI.ViewModels;
 
+/// <summary>What a backup contains: keys and configuration files.</summary>
+public union SshBackupContent(SshBackupKey, SshBackupFile);
+
 /// <summary>One key or configuration file of a backup.</summary>
 public sealed partial class RestoreBackupItem : ReactiveObject
 {
@@ -22,8 +25,7 @@ public sealed partial class RestoreBackupItem : ReactiveObject
     public string? Note { get; init; }
 
     public required bool CanRestore { get; init; }
-    public SshBackupKey? Key { get; init; }
-    public SshBackupFile? File { get; init; }
+    public required SshBackupContent Content { get; init; }
 }
 
 /// <summary>Lets the user choose which files of a backup are restored. The window itself writes nothing.</summary>
@@ -60,7 +62,7 @@ public partial class RestoreBackupWindowViewModel(ISshBackupService backupServic
     {
         FileName = key.FileName,
         Icon = MaterialIconKind.KeyVariant,
-        Key = key,
+        Content = key,
         CanRestore = !isListed,
         IsSelected = !isListed,
         Note = isListed ? StringsAndTexts.RestoreBackupWindowKeyExists : null
@@ -75,7 +77,7 @@ public partial class RestoreBackupWindowViewModel(ISshBackupService backupServic
         {
             FileName = file.FileName,
             Icon = MaterialIconKind.FileCogOutline,
-            File = file,
+            Content = file,
             CanRestore = canRestore,
             IsSelected = canRestore && !grantsAccess,
             Note = !canRestore ? StringsAndTexts.RestoreBackupWindowFileHasContent

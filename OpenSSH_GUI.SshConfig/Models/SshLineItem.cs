@@ -6,7 +6,7 @@ namespace OpenSSH_GUI.SshConfig.Models;
 ///     Base record for any source-level item that can appear in an SSH configuration —
 ///     either at global scope or within a <see cref="SshHostBlock" /> or <see cref="SshMatchBlock" />.
 /// </summary>
-public abstract record SshLineItem
+public closed record SshLineItem
 {
     private protected SshLineItem(int lineNumber) => LineNumber = lineNumber;
 

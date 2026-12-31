@@ -57,7 +57,7 @@ public sealed class SshKeyManagerPasswordTests : IDisposable
         crawler.IsSearching.Returns(true);
         using var manager = CreateManager(crawler);
 
-        (await manager.RerunSearchAsync(TestContext.Current.CancellationToken)).IsFailure.ShouldBeTrue();
+        (await manager.RerunSearchAsync(TestContext.Current.CancellationToken)).ShouldBeOfType<KeyManagerOperationResult.Failure>();
 
         crawler.DidNotReceive().GetPossibleKeyFilesOnDiskAsyncEnumerable(Arg.Any<CancellationToken>());
     }

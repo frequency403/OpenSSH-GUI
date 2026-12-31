@@ -222,9 +222,9 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         try
         {
             var credentials = new KeyConnectionCredentials($"[{server.Hostname}]:{server.Port}", server.Username, key);
-            using var connection = (await TryConnectAsync(
-                credentials, (connection, timeout) => connection.ConnectToServerAsync(timeout), jumpHost, token)).Connection;
-            return connection is not null;
+            if (await TryConnectAsync(credentials, (connection, timeout) => connection.ConnectToServerAsync(timeout), jumpHost, token) is not Connected<bool> attempt) return false;
+            attempt.Connection.Dispose();
+            return true;
         }
         catch (Exception e) when (!token.IsCancellationRequested)
         {
@@ -285,21 +285,22 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         ConnectionCredentials credentials, Func<ServerConnection, CancellationToken, ValueTask<T>> connect, ServerConnection? jumpHost,
         CancellationToken token)
     {
-        var (connection, result, rejectedKey) = await TryConnectAsync(credentials, connect, jumpHost, token);
-        if (connection is not null) return (connection, result!);
-
-        if (rejectedKey!.Status is not HostKeyVerificationStatus.Unknown)
-            throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
-
+        var attempt = await TryConnectAsync(credentials, connect, jumpHost, token);
         // Trust on first use: the user has to confirm the fingerprint before the key is stored.
-        if (!await _hostKeyTrustPrompt.ConfirmUnknownHostKeyAsync(rejectedKey.HostKey, GetKnownKeyTypes(credentials)))
-            throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
+        if (attempt is RejectedHostKey { Status: HostKeyVerificationStatus.Unknown } unknown &&
+            await _hostKeyTrustPrompt.ConfirmUnknownHostKeyAsync(unknown.HostKey, GetKnownKeyTypes(credentials)))
+        {
+            _knownHostKeyStore.Add(unknown.HostKey);
+            attempt = await TryConnectAsync(credentials, connect, jumpHost, token);
+        }
 
-        _knownHostKeyStore.Add(rejectedKey.HostKey);
-        (connection, result, rejectedKey) = await TryConnectAsync(credentials, connect, jumpHost, token);
-        return connection is not null
-            ? (connection, result!)
-            : throw new HostKeyVerificationException(rejectedKey!.HostKey, rejectedKey.Status);
+        return GetResult(attempt);
+
+        static (ServerConnection, T) GetResult(ConnectionAttempt<T> attempt) => attempt switch
+        {
+            Connected<T> connected => (connected.Connection, connected.Result),
+            RejectedHostKey rejected => throw new HostKeyVerificationException(rejected.HostKey, rejected.Status)
+        };
     }
 
     /// <summary>
@@ -309,7 +310,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     ///     The open connection and the result of <paramref name="connect" />, or the rejected host key if the connection was
     ///     aborted because the host key could not be verified.
     /// </returns>
-    private async ValueTask<(ServerConnection? Connection, T? Result, RejectedHostKey? RejectedKey)> TryConnectAsync<T>(
+    private async ValueTask<ConnectionAttempt<T>> TryConnectAsync<T>(
         ConnectionCredentials connectionCredentials, Func<ServerConnection, CancellationToken, ValueTask<T>> connect, ServerConnection? jumpHost,
         CancellationToken token)
     {
@@ -329,7 +330,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(ConnectTimeout);
-            return (connection, await connect(connection, timeout.Token), null);
+            return new Connected<T>(connection, await connect(connection, timeout.Token));
         }
         catch (Exception e)
         {
@@ -343,7 +344,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
             _logger.LogWarning(
                 e, "Host key {fingerprint} of {host} rejected: {status}", rejectedKey.HostKey.FingerprintSha256,
                 rejectedKey.HostKey.KnownHostsName, rejectedKey.Status);
-            return (null, default, rejectedKey);
+            return rejectedKey;
         }
     }
 
@@ -359,7 +360,11 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         connection?.Dispose();
     }
 
+    private sealed record Connected<T>(ServerConnection Connection, T Result);
+
     private sealed record RejectedHostKey(HostKeyInfo HostKey, HostKeyVerificationStatus Status);
+
+    private union ConnectionAttempt<T>(Connected<T>, RejectedHostKey);
 
     /// <summary>Closes the connection to the server, if there is one.</summary>
     public async ValueTask CloseConnectionAsync(CancellationToken token = default)

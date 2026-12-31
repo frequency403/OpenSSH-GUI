@@ -140,7 +140,7 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
         catch (Exception e)
         {
             _logger.LogError(e, "Error changing password of key file");
-            await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
+            await _messageBoxProvider.ShowKeyErrorAsync(StringsAndTexts.FileInfoWindowChangePassword, e);
         }
     }
 
@@ -156,7 +156,7 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
         catch (Exception e)
         {
             _logger.LogError(e, "Error changing format of key file");
-            await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
+            await _messageBoxProvider.ShowKeyErrorAsync(StringsAndTexts.Error, e);
         }
     }
 
@@ -186,10 +186,8 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
             try
             {
                 var result = await _keyManager.RenameKeyAsync(keyFile, filename, token: cancellationToken);
-                while (result is { IsSuccess: false })
+                if (result is KeyManagerOperationResult.Conflict)
                 {
-                    result.ThrowIfFailure();
-
                     if (await _messageBoxProvider.ShowMessageBoxAsync(
                             new MessageBoxParams
                             {
@@ -208,13 +206,14 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
                     result = await _keyManager.RenameKeyAsync(keyFile, filename, true, cancellationToken);
                 }
 
+                result.ThrowIfFailure();
                 _logger.LogInformation("Key file renamed");
                 SetKeyOrDefault(KeyFile.KeyFileInfo?.KeyFileSource);
             }
             catch (Exception e)
             {
                 _logger.LogError(e, "Error renaming key file");
-                await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
+                await _messageBoxProvider.ShowKeyErrorAsync(StringsAndTexts.MainWindowViewModelChangeFilename, e);
             }
         else
             _logger.LogInformation("User canceled key file rename");
@@ -235,9 +234,7 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
             catch (Exception e)
             {
                 _logger.LogError(e, "Error deleting key file");
-                await _messageBoxProvider.ShowErrorMessageBoxAsync(
-                    e,
-                    string.Format(StringsAndTexts.MainWindowViewModelDeleteKeyTitleText, keyFile.FileName));
+                await _messageBoxProvider.ShowKeyErrorAsync(string.Format(StringsAndTexts.MainWindowViewModelDeleteKeyTitleText, keyFile.FileName), e);
             }
         else
             _logger.LogInformation("User canceled key file deletion");
