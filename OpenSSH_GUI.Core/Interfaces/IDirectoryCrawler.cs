@@ -13,6 +13,12 @@ public interface IDirectoryCrawler
     bool IsSearching { get; }
 
     /// <summary>
+    ///     Gets the key files of the SSH configuration that the last search did not find because they are missing or
+    ///     outside of the folders that the Flatpak can access. Always empty for the other packages.
+    /// </summary>
+    IReadOnlyList<string> UnreachableKeyFiles { get; }
+
+    /// <summary>
     ///     Asynchronously enumerates possible SSH key file sources from both
     ///     the SSH configuration and the base SSH directory on disk.
     /// </summary>

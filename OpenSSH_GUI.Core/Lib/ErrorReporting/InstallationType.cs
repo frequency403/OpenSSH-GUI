@@ -9,5 +9,6 @@ public enum InstallationType
     /// <summary>The setup file, which winget uses too.</summary>
     WindowsSetup,
     AppImage,
-    Aur
+    Aur,
+    Flatpak
 }

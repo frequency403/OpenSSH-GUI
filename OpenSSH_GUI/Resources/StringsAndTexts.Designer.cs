@@ -1401,6 +1401,18 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string MainWindowRestrictPermissionsFlatpak {
+            get {
+                return ResourceManager.GetString("MainWindowRestrictPermissionsFlatpak", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowUnreachableKeyFiles {
+            get {
+                return ResourceManager.GetString("MainWindowUnreachableKeyFiles", resourceCulture);
+            }
+        }
+        
         public static string MainWindowKeyWithoutPassphrase {
             get {
                 return ResourceManager.GetString("MainWindowKeyWithoutPassphrase", resourceCulture);

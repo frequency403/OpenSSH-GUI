@@ -5,6 +5,9 @@ namespace OpenSSH_GUI.Core.Interfaces;
 /// <summary>Transfers files of other accounts to the current account.</summary>
 public interface IFileOwnershipService
 {
+    /// <summary>Whether elevated rights can be requested. A Flatpak cannot do that.</summary>
+    bool IsAvailable { get; }
+
     /// <summary>
     ///     Makes the current account the owner of the file. The operating system asks for the consent or the password of
     ///     an administrator.

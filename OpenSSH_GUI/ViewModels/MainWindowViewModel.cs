@@ -43,6 +43,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IGitConfigService _gitConfigService;
     private readonly ILogger<MainWindowViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
+    private readonly IFileOwnershipService _ownershipService;
     private readonly IServiceProvider _serviceProvider;
 
     [ObservableAsProperty]
@@ -69,7 +70,8 @@ public partial class MainWindowViewModel : ViewModelBase
         IDialogHost dialogHost,
         IMutableConfiguration<ApplicationConfiguration> applicationConfiguration,
         IGitConfigService gitConfigService,
-        ISshBackupService backupService)
+        ISshBackupService backupService,
+        IFileOwnershipService ownershipService)
     {
         SshKeyManager = sshKeyManager;
         ServerConnectionService = serverConnectionService;
@@ -80,6 +82,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _applicationConfiguration = applicationConfiguration;
         _gitConfigService = gitConfigService;
         _backupService = backupService;
+        _ownershipService = ownershipService;
         Version = configuration[Program.VersionEnvVar] ?? "VERSION ERROR";
 
         _windowTitleHelper = this.WhenAnyValue(vm => vm.Version)
@@ -105,6 +108,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public ServerConnectionService ServerConnectionService { get; }
     public SshKeyManager SshKeyManager { get; }
+
+    /// <summary>Whether the menu offers to sign commits.</summary>
+    public bool CanSignCommits => _gitConfigService.IsAvailable;
 
     [ReactiveCommand]
     private Task OpenApplicationSettingsWindowAsync(CancellationToken cancellationToken = default) =>
@@ -285,6 +291,13 @@ public partial class MainWindowViewModel : ViewModelBase
         var result = await SshKeyManager.RestrictPermissionsAsync(key, token: cancellationToken);
         if (result is { IsSuccess: false, Exception: UnauthorizedAccessException })
         {
+            if (!_ownershipService.IsAvailable)
+            {
+                await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowRestrictPermissionsTitle,
+                    string.Format(StringsAndTexts.MainWindowRestrictPermissionsFlatpak, key.FileName));
+                return;
+            }
+
             if (!await ConfirmAsync(StringsAndTexts.MainWindowRestrictPermissionsElevationQuestion)) return;
             result = await SshKeyManager.RestrictPermissionsAsync(key, true, cancellationToken);
         }

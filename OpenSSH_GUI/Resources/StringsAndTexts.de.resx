@@ -663,6 +663,12 @@ eval "$(ssh-agent)"</value>
     <data name="MainWindowRestrictPermissionsNotGranted" xml:space="preserve">
         <value>Die Administratorrechte wurden nicht erteilt. Die Datei wurde nicht geändert.</value>
     </data>
+    <data name="MainWindowRestrictPermissionsFlatpak" xml:space="preserve">
+        <value>"{0}" gehört einem anderen Konto. Die Flatpak-Version kann den Besitzer einer Datei nicht ändern. Ändern Sie ihn außerhalb der Anwendung, zum Beispiel mit chown.</value>
+    </data>
+    <data name="MainWindowUnreachableKeyFiles" xml:space="preserve">
+        <value>Schlüssel der SSH-Config, die fehlen oder auf die die Flatpak-Version nicht zugreifen kann:</value>
+    </data>
     <data name="MainWindowKeyWithoutPassphrase" xml:space="preserve">
         <value>Dieser Schlüssel hat kein Passwort. Wer die Datei bekommt, kann ihn verwenden.</value>
     </data>

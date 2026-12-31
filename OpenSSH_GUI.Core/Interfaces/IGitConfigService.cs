@@ -7,6 +7,9 @@ namespace OpenSSH_GUI.Core.Interfaces;
 /// <summary>Reads and changes the global Git configuration with the installed <c>git</c>.</summary>
 public interface IGitConfigService
 {
+    /// <summary>Whether the Git of the system can be used. A Flatpak cannot start it.</summary>
+    bool IsAvailable { get; }
+
     /// <summary>Gets the settings that must change so that Git signs every commit with the key. Changes nothing.</summary>
     /// <exception cref="Win32Exception">Git is not installed.</exception>
     Task<IReadOnlyList<GitSetting>> GetSigningChangesAsync(SshKeyFile key, CancellationToken cancellationToken = default);

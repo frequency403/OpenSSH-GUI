@@ -6,6 +6,7 @@ using System.Security.Principal;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Keys;
+using OpenSSH_GUI.Core.Lib.Misc;
 
 namespace OpenSSH_GUI.Core.Services;
 
@@ -19,6 +20,9 @@ public sealed class FileOwnershipService(ILogger<FileOwnershipService> logger) :
     private const int PkexecPromptDismissed = 126;
     private const string PkexecNotAuthorized = "Not authorized"; // Not translated by pkexec
     private const string MacPromptDismissed = "(-128)"; // userCanceledErr
+
+    /// <inheritdoc />
+    public bool IsAvailable => !FlatpakSandbox.IsActive;
 
     /// <inheritdoc />
     public async Task TakeOwnershipAsync(string path, CancellationToken token = default)

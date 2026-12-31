@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Git;
 using OpenSSH_GUI.Core.Lib.Keys;
+using OpenSSH_GUI.Core.Lib.Misc;
 
 namespace OpenSSH_GUI.Core.Services;
 
@@ -14,6 +15,9 @@ public sealed class GitConfigService(ILogger<GitConfigService> logger) : IGitCon
     private const int NotSet = 1;
 
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+
+    /// <inheritdoc />
+    public bool IsAvailable => !FlatpakSandbox.IsActive;
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<GitSetting>> GetSigningChangesAsync(SshKeyFile key, CancellationToken cancellationToken = default)
