@@ -4,6 +4,7 @@ using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.KnownHosts;
+using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
@@ -27,6 +28,9 @@ public partial class EditKnownHostsWindowViewModel(
     private KnownHostsFile _fileLocal = KnownHostsFile.Parse(string.Empty);
     private KnownHostsFile? _fileRemote;
     private bool _isSaved;
+
+    /// <summary>The server of <see cref="_fileRemote" />. The changes go to the same one.</summary>
+    private ServerConnection? _server;
     private IReadOnlyList<KnownHost> _allLocal = [];
     private IReadOnlyList<KnownHost> _allRemote = [];
 
@@ -58,7 +62,7 @@ public partial class EditKnownHostsWindowViewModel(
             }
 
             if (_fileRemote is not null)
-                await serverConnectionService.ServerConnection.WriteKnownHostsToServerAsync(_fileRemote, cancellationToken);
+                await _server!.WriteKnownHostsToServerAsync(_fileRemote, cancellationToken);
             _isSaved = true;
         }
         catch (Exception e)
@@ -75,7 +79,8 @@ public partial class EditKnownHostsWindowViewModel(
         _allLocal = Sort(_fileLocal);
         if (serverConnectionService.IsConnected)
         {
-            _fileRemote = await serverConnectionService.ServerConnection.GetKnownHostsFromServerAsync(cancellationToken);
+            _server = serverConnectionService.ServerConnection!;
+            _fileRemote = await _server.GetKnownHostsFromServerAsync(cancellationToken);
             _allRemote = Sort(_fileRemote);
         }
 

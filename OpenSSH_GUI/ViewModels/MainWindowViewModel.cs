@@ -325,7 +325,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private async Task UploadPublicKeyAsync(SshKeyFile key, CancellationToken cancellationToken = default)
     {
         var title = StringsAndTexts.MainWindowUploadKeyTitle;
-        var server = ServerConnectionService.ServerConnection.ConnectionString;
+        var server = ServerConnectionService.ServerConnection?.ConnectionString;
         if (await _messageBoxProvider.ShowMessageBoxAsync(
                 title, string.Format(StringsAndTexts.MainWindowUploadKeyQuestion, key.FileName, server),
                 MessageBoxButtons.YesNo, MaterialIconKind.QuestionBoxOutline) is not MessageBoxResult.Yes) return;
@@ -426,7 +426,7 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             try
             {
-                await ServerConnectionService.CloseConnection(true, cancellationToken);
+                await ServerConnectionService.CloseConnectionAsync(cancellationToken);
             }
             catch (Exception exception)
             {

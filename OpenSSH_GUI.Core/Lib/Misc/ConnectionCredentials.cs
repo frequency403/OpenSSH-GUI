@@ -7,9 +7,8 @@ namespace OpenSSH_GUI.Core.Lib.Misc;
 /// <summary>
 ///     Represents the base class for connection credentials.
 /// </summary>
-public abstract class ConnectionCredentials
+public closed class ConnectionCredentials
 {
-    private const string Placeholder = "123";
     private const int DefaultPort = 22;
 
     /// <summary>
@@ -34,9 +33,6 @@ public abstract class ConnectionCredentials
             ? (address[..separator].Trim('[', ']'), port)
             : throw new ArgumentException($"{address[(separator + 1)..]} is not a valid port.", nameof(address));
     }
-
-    internal static ConnectionCredentials Empty { get; } =
-        new PasswordConnectionCredentials(Placeholder, Placeholder, Placeholder);
 
     /// <summary>
     ///     Represents the hostname of a server.
@@ -95,33 +91,19 @@ public abstract class ConnectionCredentials
     }
 }
 
-/// <summary>
-///     Represents the credentials for a key-based connection to a server.
-/// </summary>
-public class KeyConnectionCredentials(string hostname, string username, SshKeyFile? key)
+/// <summary>The login with one or more keys. The server accepts any of them.</summary>
+public sealed class KeyConnectionCredentials(string hostname, string username, params IEnumerable<SshKeyFile> keys)
     : ConnectionCredentials(hostname, username)
 {
     /// <inheritdoc />
-    public override IReadOnlyList<SshKeyFile> Keys { get; } = key is null ? [] : [key];
+    public override IReadOnlyList<SshKeyFile> Keys { get; } = [..keys];
 
     /// <inheritdoc />
     protected override AuthenticationMethod CreateAuthenticationMethod() => CreateKeyMethod(Keys);
 }
 
-public class MultiKeyConnectionCredentials(string hostname, string username, IEnumerable<SshKeyFile>? keys)
-    : ConnectionCredentials(hostname, username)
-{
-    /// <inheritdoc />
-    public override IReadOnlyList<SshKeyFile> Keys { get; } = [..keys ?? []];
-
-    /// <inheritdoc />
-    protected override AuthenticationMethod CreateAuthenticationMethod() => CreateKeyMethod(Keys);
-}
-
-public class PasswordConnectionCredentials(
-    string hostname,
-    string username,
-    string password)
+/// <summary>The login with a password.</summary>
+public sealed class PasswordConnectionCredentials(string hostname, string username, string password)
     : ConnectionCredentials(hostname, username)
 {
     /// <inheritdoc />

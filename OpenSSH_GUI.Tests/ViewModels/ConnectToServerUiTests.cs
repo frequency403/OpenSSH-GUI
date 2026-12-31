@@ -93,7 +93,7 @@ public sealed class ConnectToServerUiTests : IDisposable
         await WaitAsync(() => !window.IsVisible);
         CheckConnection();
 
-        await service.CloseConnection(token: Token);
+        await service.CloseConnectionAsync(Token);
         window = await ShowAsync();
         var viewModel = window.ViewModel!;
         viewModel.HostName = $"localhost:{port}";
@@ -139,6 +139,52 @@ public sealed class ConnectToServerUiTests : IDisposable
 
         await WaitAsync(() => !window.IsVisible && !viewModel.IsConnecting);
         service.IsConnected.ShouldBeFalse();
+    }
+
+    /// <summary>Actions such as the upload of a key go to the server of the connection, so it has to be the one that the window showed.</summary>
+    [AvaloniaFact]
+    public async Task SecondHostSelectedWhileConnecting_ShownServerIsTheConnectedOne()
+    {
+        SshTestServer.SkipIfMissing();
+        CreateKey("host");
+        var login = GetPath(".ssh", "id_login");
+        _server = await SshTestServer.StartAsync(_directory, GetPath("host"), $"{login}.pub");
+        using var silent = new TcpListener(IPAddress.Loopback, 0);
+        silent.Start();
+        await File.WriteAllTextAsync(
+            GetPath(".ssh", "config"),
+            $"""
+             Host slow
+                 HostName 127.0.0.1
+                 Port {((IPEndPoint)silent.LocalEndpoint).Port}
+             Host fast
+                 HostName localhost
+                 Port {_server.Address.Split(':')[1]}
+             """, Token);
+        _services = CreateServices();
+        (await _services.GetRequiredService<SshKeyManager>().GenerateNewKey(login, new SshKeyGenerateInfo(SshKeyType.ED25519))).ThrowIfFailure();
+        var service = _services.GetRequiredService<ServerConnectionService>();
+        var window = await ShowAsync();
+        var hosts = window.GetControl<ComboBox>("SelectConnectionFromConfig");
+        var viewModel = window.ViewModel!;
+
+        hosts.SelectedItem = hosts.Items.OfType<SshHostSettings>().Single(host => host.HostName == "127.0.0.1");
+        await WaitAsync(() => viewModel.IsConnecting);
+        hosts.IsEffectivelyEnabled.ShouldBeFalse();
+        hosts.SelectedItem = hosts.Items.OfType<SshHostSettings>().Single(host => host.HostName == "localhost");
+        Dispatcher.UIThread.RunJobs();
+        viewModel.HostName.ShouldStartWith("127.0.0.1:");
+
+        window.Close();
+        await WaitAsync(() => !viewModel.IsConnecting);
+        window = await ShowAsync();
+        hosts = window.GetControl<ComboBox>("SelectConnectionFromConfig");
+        hosts.SelectedItem = hosts.Items.OfType<SshHostSettings>().Single(host => host.HostName == "localhost");
+        await WaitAsync(() => !window.IsVisible);
+
+        service.IsConnected.ShouldBeTrue();
+        service.ServerConnection!.ConnectionString.ShouldBe($"{Environment.UserName}@localhost");
+        window.ViewModel!.HostName.ShouldStartWith("localhost:");
     }
 
     private async Task<ConnectToServerWindow> ShowAsync()

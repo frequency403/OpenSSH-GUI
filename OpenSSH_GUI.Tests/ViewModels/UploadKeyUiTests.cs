@@ -126,12 +126,12 @@ public sealed class UploadKeyUiTests : IDisposable
         ToolTip.SetIsOpen(button, false);
 
         // The key is known again after a new connection, and it can be uploaded again after it was removed from the server.
-        await service.CloseConnection(token: Token);
+        await service.CloseConnectionAsync(Token);
         await ConnectAsync();
         button.IsEffectivelyEnabled.ShouldBeFalse();
-        var authorizedKeys = await service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);
+        var authorizedKeys = await service.ServerConnection!.GetAuthorizedKeysFromServerAsync(Token);
         authorizedKeys.AuthorizedKeys.ShouldHaveSingleItem().MarkedForDeletion = true;
-        await service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(authorizedKeys, Token);
+        await service.ServerConnection!.WriteAuthorizedKeysChangesToServerAsync(authorizedKeys, Token);
         await WaitAsync(() => button.IsEffectivelyEnabled);
 
         // Another program adds the key.
@@ -139,7 +139,7 @@ public sealed class UploadKeyUiTests : IDisposable
         window.Activate();
         await WaitAsync(() => !button.IsEffectivelyEnabled);
 
-        await service.CloseConnection(token: Token);
+        await service.CloseConnectionAsync(Token);
         await WaitAsync(() => !button.IsEffectivelyVisible);
         window.Close();
 
