@@ -19,7 +19,7 @@ namespace OpenSSH_GUI.Core.Lib.Keys;
 ///     Represents an SSH key file used in the OpenSSH GUI application, encapsulating properties
 ///     and functionality for managing SSH keys.
 /// </summary>
-public sealed partial record SshKeyFile : ReactiveRecord, IDisposable
+public sealed partial class SshKeyFile : ReactiveObject, IDisposable
 {
     private const int RecommendedRsaKeyLength = 3072;
 
@@ -273,10 +273,6 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable
                                           ?? throw new InvalidOperationException("The public key could not be read.");
 
     /// <summary>The file name. Controls such as <c>ComboBox</c> use it for their text search.</summary>
-    /// <remarks>
-    ///     The generated method of the record reads every public property. <see cref="AuthorizedKey" /> throws while the key
-    ///     is locked.
-    /// </remarks>
     public override string ToString() => FileName ?? string.Empty;
 
     /// <summary>Clears the passphrase, releases the decrypted key and ends all subscriptions.</summary>
