@@ -47,24 +47,33 @@
     <DataTemplate x:Key="SshKeyExportButtons" DataType="keys:SshKeyFile">
         <UniformGrid Rows="1" Columns="0" ColumnSpacing="10" HorizontalAlignment="Center">
             <Button Name="UploadKeyButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowUploadKey}" Padding="5" Background="{DynamicResource VerifiedBrush}"
-                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}"
+                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}" ToolTip.ShowOnDisabled="True"
                     IsVisible="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ServerConnectionService.IsConnected}"
                     Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).UploadPublicKeyCommand}"
                     CommandParameter="{Binding .}">
                 <ToolTip.Tip>
-                    <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowUploadKey}" />
+                    <StackPanel>
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowUploadKey}" />
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowKeyPasswordProtectedLocked}"
+                               Foreground="{DynamicResource DangerBrush}"
+                               IsVisible="{Binding NeedsPassword}" />
+                    </StackPanel>
                 </ToolTip.Tip>
                 <StackPanel>
                     <avalonia:MaterialIcon Kind="CloudUploadOutline" />
                 </StackPanel>
             </Button>
             <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}" Padding="5" Background="{DynamicResource RevokedBrush}"
-                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}"
+                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}" ToolTip.ShowOnDisabled="True"
                     Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ShowPublicKeyExportWindowCommand}"
                     CommandParameter="{Binding .}">
                 <ToolTip.Tip>
-                    <Label
-                        Content="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}" />
+                    <StackPanel>
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}" />
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowKeyPasswordProtectedLocked}"
+                               Foreground="{DynamicResource DangerBrush}"
+                               IsVisible="{Binding NeedsPassword}" />
+                    </StackPanel>
                 </ToolTip.Tip>
                 <StackPanel Orientation="Horizontal">
                     <avalonia:MaterialIcon Kind="Publish" />
@@ -72,12 +81,16 @@
                 </StackPanel>
             </Button>
             <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText}" Padding="5" Background="{DynamicResource ExpiredBrush}"
-                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}"
+                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}" ToolTip.ShowOnDisabled="True"
                     Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ShowPrivateKeyExportWindowCommand}"
                     CommandParameter="{Binding .}">
                 <ToolTip.Tip>
-                    <Label
-                        Content="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText}" />
+                    <StackPanel>
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText}" />
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowKeyPasswordProtectedLocked}"
+                               Foreground="{DynamicResource DangerBrush}"
+                               IsVisible="{Binding NeedsPassword}" />
+                    </StackPanel>
                 </ToolTip.Tip>
                 <StackPanel Orientation="Horizontal">
                     <avalonia:MaterialIcon Kind="Publish" />
@@ -85,9 +98,14 @@
                 </StackPanel>
             </Button>
             <Button Name="GitButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowGit}" Padding="5" Background="{DynamicResource InfoColor}"
-                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}">
+                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}" ToolTip.ShowOnDisabled="True">
                 <ToolTip.Tip>
-                    <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowGit}" />
+                    <StackPanel>
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowGit}" />
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowKeyPasswordProtectedLocked}"
+                               Foreground="{DynamicResource DangerBrush}"
+                               IsVisible="{Binding NeedsPassword}" />
+                    </StackPanel>
                 </ToolTip.Tip>
                 <Button.Flyout>
                     <MenuFlyout Placement="BottomEdgeAlignedRight">
@@ -215,11 +233,12 @@
                    TextTrimming="CharacterEllipsis" />
     </DataTemplate>
     <DataTemplate x:Key="SshKeyTypeStyle" DataType="keys:SshKeyFile">
-        <!-- The columns for the shield and the lock have the same width in all rows, so that the icons are aligned. -->
+        <!-- The columns for the shield, the lock and the warning have the same width in all rows, so that the icons are aligned. -->
         <Grid VerticalAlignment="Center" HorizontalAlignment="Stretch">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" MinWidth="34" SharedSizeGroup="Shield" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Shield" />
                 <ColumnDefinition Width="Auto" MinWidth="34" SharedSizeGroup="Lock" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Warning" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Button Name="RestrictPermissionsButton" Grid.Column="0" Padding="5" HorizontalAlignment="Left" VerticalAlignment="Center"
@@ -236,11 +255,14 @@
 
             <Panel Grid.Column="1" VerticalAlignment="Center" IsEnabled="{Binding !Changing}">
                 <Panel IsVisible="{Binding !Password.IsValid}">
-                    <avalonia:MaterialIcon Kind="EncryptionOffOutline" HorizontalAlignment="Center"
-                                           AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowKeyWithoutPassphrase}"
-                                           ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowKeyWithoutPassphrase}"
-                                           Foreground="{DynamicResource WarningBrush}"
-                                           IsVisible="{Binding !NeedsPassword}" />
+                    <!-- An icon alone reacts only where its lines are, so the tooltip belongs to the area around it. -->
+                    <Border Name="NoPassphraseHint" Background="Transparent" Padding="8"
+                            ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowKeyWithoutPassphrase}"
+                            IsVisible="{Binding !NeedsPassword}">
+                        <avalonia:MaterialIcon Kind="EncryptionOffOutline" HorizontalAlignment="Center"
+                                               AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowKeyWithoutPassphrase}"
+                                               Foreground="{DynamicResource WarningBrush}" />
+                    </Border>
                 </Panel>
                 <Button Name="ProvidePasswordButton" Padding="5" HorizontalAlignment="Center"
                         AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowProvidePassword}"
@@ -266,23 +288,25 @@
                 </Button>
             </Panel>
 
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left">
-                <Border Padding="5" BorderBrush="Transparent" IsVisible="{Binding IsPuttyKey}">
+            <Border Name="ShortRsaKeyHint" Grid.Column="2" Background="Transparent" Padding="4 8" VerticalAlignment="Center"
+                    IsVisible="{Binding IsShortRsaKey}">
+                <ToolTip.Tip>
+                    <TextBlock Text="{Binding KeyLength, StringFormat={x:Static openSshGui:StringsAndTexts.MainWindowShortRsaKey}}" />
+                </ToolTip.Tip>
+                <avalonia:MaterialIcon Name="ShortRsaKeyIcon" Kind="AlertOutline"
+                                       AutomationProperties.Name="{Binding KeyLength, StringFormat={x:Static openSshGui:StringsAndTexts.MainWindowShortRsaKey}}"
+                                       Foreground="{DynamicResource WarningBrush}" />
+            </Border>
+
+            <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Left">
+                <Border Padding="2 5" BorderBrush="Transparent" VerticalAlignment="Center" IsVisible="{Binding IsPuttyKey}">
                     <avalonia:MaterialIcon Kind="KeyChain" Foreground="{DynamicResource AccentHoverBrush}" />
                 </Border>
-                <Border Padding="5" BorderBrush="Transparent" IsVisible="{Binding !IsPuttyKey}">
+                <Border Padding="2 5" BorderBrush="Transparent" VerticalAlignment="Center" IsVisible="{Binding !IsPuttyKey}">
                     <avalonia:MaterialIcon Kind="FileKeyOutline"
                                            Foreground="{DynamicResource VerifiedBrush}" />
                 </Border>
-                <TextBlock Padding="5" Text="{Binding KeyType}" HorizontalAlignment="Center" />
-                <avalonia:MaterialIcon Name="ShortRsaKeyIcon" Kind="AlertOutline" VerticalAlignment="Center"
-                                       AutomationProperties.Name="{Binding KeyLength, StringFormat={x:Static openSshGui:StringsAndTexts.MainWindowShortRsaKey}}"
-                                       Foreground="{DynamicResource WarningBrush}"
-                                       IsVisible="{Binding IsShortRsaKey}">
-                    <ToolTip.Tip>
-                        <TextBlock Text="{Binding KeyLength, StringFormat={x:Static openSshGui:StringsAndTexts.MainWindowShortRsaKey}}" />
-                    </ToolTip.Tip>
-                </avalonia:MaterialIcon>
+                <TextBlock Padding="5" Text="{Binding KeyType}" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </StackPanel>
         </Grid>
     </DataTemplate>

@@ -180,6 +180,45 @@ public sealed class KeyHintsUiTests : IDisposable
         window.Close();
     }
 
+    [AvaloniaTheory]
+    [InlineData("NoPassphraseHint")]
+    [InlineData("ShortRsaKeyHint")]
+    [InlineData("FileNameCell")]
+    public async Task KeyList_PointerAnywhereOnTheArea_ShowsOnlyTheTooltipOfTheArea(string name)
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.RSA) { KeyLength = 2048 });
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        var hint = Find<Border>(window, name);
+        hint.IsEffectivelyVisible.ShouldBeTrue();
+
+        foreach (var position in (Point[])[new Point(2, 2), new Rect(hint.Bounds.Size).Center])
+        {
+            window.MouseMove(new Point(1, window.Height - 1));
+            await WaitAsync(() => !ToolTip.GetIsOpen(hint));
+            window.MouseMove(hint.TranslatePoint(position, window)!.Value);
+            await WaitAsync(() => ToolTip.GetIsOpen(hint));
+        }
+
+        hint.GetVisualAncestors().OfType<Control>().ShouldAllBe(control => ToolTip.GetTip(control) == null);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task ActionButtons_LockedKey_ExplainWhyTheyAreDisabled()
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519) { Encryption = new SshKeyEncryptionAes256("secret") });
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        var button = Find<Button>(window, "GitButton");
+        button.IsEffectivelyEnabled.ShouldBeFalse();
+
+        window.MouseMove(button.TranslatePoint(new Rect(button.Bounds.Size).Center, window)!.Value);
+        await WaitAsync(() => ToolTip.GetIsOpen(button));
+
+        ToolTip.GetTip(button).ShouldBeOfType<StackPanel>().Children.OfType<Label>().Where(label => label.IsVisible).Select(label => label.Content)
+            .ShouldBe([StringsAndTexts.MainWindowGit, StringsAndTexts.MainWindowKeyPasswordProtectedLocked]);
+        window.Close();
+    }
+
     private void CreateKey(SshKeyGenerateInfo info)
     {
         SshKey.Generate(KeyPath, FileMode.CreateNew, info);
@@ -232,6 +271,43 @@ public sealed class KeyHintsUiTests : IDisposable
         window.Close();
     }
 
+    [AvaloniaFact]
+    public async Task KeyList_MinimumWidthWhileConnected_ShowsAllStatusIconsAndActions()
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.RSA) { KeyLength = 2048 });
+        AllowOthersToRead();
+        var other = Path.Combine(_directory.FullName, "id_other");
+        SshKey.Generate(other, FileMode.CreateNew, new SshKeyGenerateInfo(SshKeyType.ED25519));
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath), SshKeyFileSource.FromDisk(other));
+        foreach (var upload in window.GetVisualDescendants().OfType<Button>().Where(button => button.Name == "UploadKeyButton")) upload.IsVisible = true;
+        var list = Find<DataGrid>(window, "KeyList");
+        list.Columns[0].Header = null; // The font of the headless platform is much wider than a real one.
+        window.Width = window.MinWidth;
+        Dispatcher.UIThread.RunJobs();
+
+        list.Columns.Where(column => column.IsVisible).Sum(column => column.ActualWidth).ShouldBeLessThanOrEqualTo(list.Bounds.Width);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task KeyList_WiderAgain_GivesTheFingerprintItsSpaceBack()
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        double[] Widths() => [..Find<DataGrid>(window, "KeyList").Columns.Select(column => Math.Round(column.ActualWidth))];
+        var expected = Widths();
+        var width = window.Width;
+
+        foreach (var next in (double[])[window.MinWidth, width])
+        {
+            window.Width = next;
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Widths().ShouldBe(expected);
+        window.Close();
+    }
+
     [AvaloniaTheory]
     [InlineData(14)]
     [InlineData(24)]
@@ -257,9 +333,9 @@ public sealed class KeyHintsUiTests : IDisposable
         window.Close();
     }
 
-    private async Task<MainWindow> ShowWindowAsync(SshKeyFileSource source)
+    private async Task<MainWindow> ShowWindowAsync(params SshKeyFileSource[] sources)
     {
-        _crawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(Arg.Any<CancellationToken>()).Returns(new[] { source }.ToAsyncEnumerable());
+        _crawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(Arg.Any<CancellationToken>()).Returns(sources.ToAsyncEnumerable());
         (await _services.GetRequiredService<SshKeyManager>().RerunSearchAsync(Token)).ThrowIfFailure();
         var window = await _services.ResolveViewAsync<MainWindow, MainWindowViewModel>(token: Token);
         window.Show();

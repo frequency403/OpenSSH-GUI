@@ -120,6 +120,9 @@
     <data name="MainWindowDataGridColumnHeadingFingerprintText" xml:space="preserve">
         <value>Fingerabdruck</value>
     </data>
+    <data name="MainWindowDataGridColumnHeadingKeyTypeAndStatusText" xml:space="preserve">
+        <value>Schlüsselart &amp; Status</value>
+    </data>
     <data name="MainWindowDataGridColumnHeadingKeyTypeText" xml:space="preserve">
         <value>Schlüsselart</value>
     </data>
@@ -294,14 +297,8 @@
     <data name="MainWindowReloadingKeys" xml:space="preserve">
         <value>Schlüssel werden neu geladen...</value>
     </data>
-    <data name="MainWindowKeyNotPasswordProtected" xml:space="preserve">
-        <value>Schlüssel ist nicht passwortgeschützt</value>
-    </data>
     <data name="MainWindowKeyPasswordProtectedLocked" xml:space="preserve">
         <value>Schlüssel ist passwortgeschützt und kann erst nach Eingabe des Passworts verwendet werden</value>
-    </data>
-    <data name="MainWindowKeyPasswordProtectedUnlocked" xml:space="preserve">
-        <value>Schlüssel ist passwortgeschützt und mit korrektem Passwort geöffnet</value>
     </data>
     <data name="MainWindowProvidePassword" xml:space="preserve">
         <value>Passwort eingeben</value>
@@ -637,7 +634,7 @@ eval "$(ssh-agent)"</value>
         <value>Die Anmeldung damit ist fehlgeschlagen. Auf Windows-Servern gehören die Schlüssel von Administratoren in C:\ProgramData\ssh\administrators_authorized_keys.</value>
     </data>
     <data name="MainWindowImportKeyToolTip" xml:space="preserve">
-        <value>Private Schlüssel oder ein Backup importieren (oder die Dateien in dieses Fenster ziehen)</value>
+        <value>Private Schlüssel importieren (oder in dieses Fenster ziehen)</value>
     </data>
     <data name="MainWindowImportKeyTitle" xml:space="preserve">
         <value>Private Schlüssel importieren</value>

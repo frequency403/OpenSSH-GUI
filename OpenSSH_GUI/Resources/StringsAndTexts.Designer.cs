@@ -429,6 +429,12 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string MainWindowDataGridColumnHeadingKeyTypeAndStatusText {
+            get {
+                return ResourceManager.GetString("MainWindowDataGridColumnHeadingKeyTypeAndStatusText", resourceCulture);
+            }
+        }
+        
         public static string MainWindowDataGridColumnHeadingKeyTypeText {
             get {
                 return ResourceManager.GetString("MainWindowDataGridColumnHeadingKeyTypeText", resourceCulture);
@@ -867,21 +873,9 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string MainWindowKeyNotPasswordProtected {
-            get {
-                return ResourceManager.GetString("MainWindowKeyNotPasswordProtected", resourceCulture);
-            }
-        }
-        
         public static string MainWindowKeyPasswordProtectedLocked {
             get {
                 return ResourceManager.GetString("MainWindowKeyPasswordProtectedLocked", resourceCulture);
-            }
-        }
-        
-        public static string MainWindowKeyPasswordProtectedUnlocked {
-            get {
-                return ResourceManager.GetString("MainWindowKeyPasswordProtectedUnlocked", resourceCulture);
             }
         }
         

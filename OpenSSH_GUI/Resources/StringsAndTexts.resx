@@ -87,6 +87,9 @@
     <data name="MainWindowDataGridColumnHeadingFingerprintText" xml:space="preserve">
         <value>Fingerprint</value>
     </data>
+    <data name="MainWindowDataGridColumnHeadingKeyTypeAndStatusText" xml:space="preserve">
+        <value>Keytype &amp; Status</value>
+    </data>
     <data name="MainWindowDataGridColumnHeadingKeyTypeText" xml:space="preserve">
         <value>Keytype</value>
     </data>
@@ -307,14 +310,8 @@
     <data name="MainWindowReloadingKeys" xml:space="preserve">
         <value>Reloading keys...</value>
     </data>
-    <data name="MainWindowKeyNotPasswordProtected" xml:space="preserve">
-        <value>Key is not password protected</value>
-    </data>
     <data name="MainWindowKeyPasswordProtectedLocked" xml:space="preserve">
         <value>Key is password protected and cannot be used until a password is provided</value>
-    </data>
-    <data name="MainWindowKeyPasswordProtectedUnlocked" xml:space="preserve">
-        <value>Key is password protected and opened with correct password</value>
     </data>
     <data name="MainWindowProvidePassword" xml:space="preserve">
         <value>Provide Password</value>
@@ -647,7 +644,7 @@ eval "$(ssh-agent)"</value>
         <value>The login with it failed. On Windows servers, the keys of administrators belong in C:\ProgramData\ssh\administrators_authorized_keys.</value>
     </data>
     <data name="MainWindowImportKeyToolTip" xml:space="preserve">
-        <value>Import private keys or a backup (or drag the files into this window)</value>
+        <value>Import private keys (or drag them into this window)</value>
     </data>
     <data name="MainWindowImportKeyTitle" xml:space="preserve">
         <value>Import private keys</value>

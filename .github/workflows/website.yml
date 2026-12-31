@@ -26,12 +26,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0 # lastmod in the sitemap is the date of the last commit
 
-      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+      - uses: ruby/setup-ruby@v1.353.0
         with:
           ruby-version: '4.0'
           bundler-cache: true
@@ -44,11 +44,11 @@ jobs:
           JEKYLL_ENV: production
 
       # Only links, images and anchors within the website, so an unreachable server does not fail the build.
-      - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+      - uses: lycheeverse/lychee-action@v2.9.0
         with:
           args: --offline --include-fragments --no-progress --index-files index.html --root-dir ${{ github.workspace }}/_site _site
 
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - uses: actions/upload-pages-artifact@v5.0.1
         if: github.event_name != 'pull_request'
         with:
           path: _site/OpenSSH-GUI
@@ -66,7 +66,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - uses: actions/deploy-pages@v5.0.1
         id: deployment
 
   # Reports new and changed pages to Bing and the other search engines that take part in IndexNow.
@@ -81,13 +81,13 @@ jobs:
       KEY: 73b3786928b06074f9a57c3a9bc2aa2f # public by design, the same as website/<key>.txt
     steps:
       # Remembers which pages were reported with which lastmod. Without the cache all pages are reported again.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache@v6.1.0
         with:
           path: .indexnow
           key: indexnow-${{ github.run_id }}
           restore-keys: indexnow-
 
-      - uses: indexnowkit/indexnow-action@5a2e9393d037a956f78134c7d00e08f1a8a881e2 # v1.0.2
+      - uses: indexnowkit/indexnow-action@v1.0.2
         with:
           key: ${{ env.KEY }}
           base-url: ${{ env.SITE }}
