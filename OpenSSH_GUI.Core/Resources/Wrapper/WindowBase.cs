@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OpenSSH_GUI.Core.Configuration;
+using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.MVVM;
 using ReactiveUI.Avalonia;
 
@@ -29,7 +31,10 @@ public abstract class WindowBase<TViewModel> : ReactiveWindow<TViewModel>
     /// <summary>Space for the title bar, which is not part of the height of a window.</summary>
     private const double TitleBarHeight = 40;
 
+    private IMutableConfiguration<ApplicationConfiguration>? _configuration;
     private Size? _designSize;
+    private Size _openedSize;
+    private WindowState _openedState;
     private bool _canClose;
     private bool _isAsking;
 
@@ -52,6 +57,7 @@ public abstract class WindowBase<TViewModel> : ReactiveWindow<TViewModel>
 
         ApplyStyling(); // From Avalonia. Without it, the font size of the settings is only known once the window is shown.
         _designSize = new Size(Width, Height);
+        if (CanResize) RestoreSize();
         FitSize();
         WindowStartupLocation = startupLocation;
         ViewModel.Close += RequestClose;
@@ -98,6 +104,48 @@ public abstract class WindowBase<TViewModel> : ReactiveWindow<TViewModel>
 
         _isAsking = false;
         if (_canClose) Close();
+    }
+
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        _openedSize = ClientSize;
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        if (CanResize) SaveSize();
+    }
+
+    private void RestoreSize()
+    {
+        _configuration = Services.GetService<IMutableConfiguration<ApplicationConfiguration>>();
+        if (_configuration?.Current?.WindowSizes?.GetValueOrDefault(GetType().Name) is not { Width: > 0, Height: > 0 } size) return;
+        _designSize = new Size(Math.Max(size.Width, MinWidth), Math.Max(size.Height, MinHeight));
+        if (size.IsMaximized) WindowState = WindowState.Maximized;
+        _openedState = WindowState;
+    }
+
+    /// <summary>Saves the size if the user changed it. The application can end after this, so it waits for the file.</summary>
+    private void SaveSize()
+    {
+        if (_configuration is null || _designSize is not { } size || _openedSize == default) return;
+        var isMaximized = WindowState is WindowState.Maximized;
+        var isResized = WindowState is WindowState.Normal && (Math.Abs(ClientSize.Width - _openedSize.Width) >= 1 || Math.Abs(ClientSize.Height - _openedSize.Height) >= 1);
+        if (!isResized && (WindowState == _openedState || WindowState is not (WindowState.Normal or WindowState.Maximized))) return;
+        // The size before the window was maximized stays the one for the next start.
+        if (isResized) size = ClientSize / Math.Max(1, FontSize / BaseFontSize);
+        var name = GetType().Name;
+        var saved = new WindowSize(Math.Round(size.Width), Math.Round(size.Height), isMaximized);
+        try
+        {
+            Task.Run(() => _configuration.ExecuteConfigurationUpdateAsync(settings => settings.WindowSizes[name] = saved)).GetAwaiter().GetResult();
+        }
+        catch (Exception e)
+        {
+            Logger.LogWarning(e, "The size of {window} could not be saved", name);
+        }
     }
 
     /// <summary>Enlarges the window with the font, up to the size of the screen. Sizes set by the content stay unset.</summary>

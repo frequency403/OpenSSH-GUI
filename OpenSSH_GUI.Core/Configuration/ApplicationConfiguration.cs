@@ -56,6 +56,9 @@ public class ApplicationConfiguration
     [Required]
     public required GitHost[] GitHosts { get; set; }
 
+    /// <summary>The sizes of the windows that the user resized, by the name of their class.</summary>
+    public Dictionary<string, WindowSize> WindowSizes { get; set; } = [];
+
     /// <summary>
     ///     Reads the settings file and repairs it if necessary, so a damaged file never prevents the start. Missing settings
     ///     get their default value. A file that cannot be read is kept as <c>.invalid</c> and replaced.
