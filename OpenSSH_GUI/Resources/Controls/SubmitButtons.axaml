@@ -45,8 +45,11 @@
                 <ContentPresenter IsVisible="{Binding SubmitButtonContentEnabled, ElementName=Self}"
                                   HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                   Content="{Binding SubmitButtonContent, ElementName=Self}" />
-                <avalonia:MaterialIcon IsVisible="{Binding !SubmitButtonContentEnabled, ElementName=Self}"
-                                       Kind="{Binding SubmitButtonIconKind, ElementName=Self}" />
+                <Panel IsVisible="{Binding !SubmitButtonContentEnabled, ElementName=Self}">
+                    <avalonia:MaterialIcon IsVisible="{Binding !IsBusy, ElementName=Self}"
+                                           Kind="{Binding SubmitButtonIconKind, ElementName=Self}" />
+                    <avalonia:MaterialIcon Name="BusyIcon" IsVisible="{Binding IsBusy, ElementName=Self}" Kind="Refresh" Animation="Spin" />
+                </Panel>
             </Panel>
         </Button>
     </Grid>

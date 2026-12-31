@@ -1,7 +1,5 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using Avalonia;
-using Avalonia.Media;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -10,7 +8,6 @@ using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
-using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.SshConfig.Models;
 using ReactiveUI;
@@ -26,7 +23,6 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
 {
     private readonly IConfiguration _configuration;
     private readonly ILogger<ConnectToServerViewModel> _logger;
-    private readonly IMessageBoxProvider _messageBoxProvider;
     private readonly ServerConnectionService _serverConnectionService;
 
     private SshConfiguration _sshConfiguration = new();
@@ -35,9 +31,18 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
 
     [Reactive] private bool _authWithPublicKey;
 
-    [Reactive] private bool _canConnectToServer;
+    /// <summary>Why the last attempt failed.</summary>
+    [Reactive(SetModifier = AccessModifier.Private)]
+    private string? _errorMessage;
 
-    [Reactive] private ConnectionCredentials? _connectionCredentials;
+    [Reactive(SetModifier = AccessModifier.Private)]
+    private bool _isConnecting;
+
+    /// <summary>The server that the application is connecting to.</summary>
+    [Reactive(SetModifier = AccessModifier.Private)]
+    private string? _progress;
+
+    private CancellationTokenSource? _connecting;
 
     [Reactive(SetModifier = AccessModifier.Private)]
     private bool _enablePreConfiguredHosts;
@@ -55,29 +60,14 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
 
     [Reactive] private SshKeyManager _sshKeyManager;
 
-    [Reactive] private IBrush _statusButtonBackground =
-        Application.Current?.Resources["OverlayBrush"] as IBrush ?? Brushes.Gray;
-
-    [Reactive] private string _statusButtonText = string.Format(
-        StringsAndTexts.ConnectToServerStatusBase,
-        StringsAndTexts.ConnectToServerStatusUnknown);
-
-    [Reactive] private string _statusButtonToolTip = string.Format(
-        StringsAndTexts.ConnectToServerStatusBase,
-        StringsAndTexts.ConnectToServerStatusUntested);
-
-    [Reactive] private bool _tryingToConnect;
-
     [Reactive] private string _username = string.Empty;
 
     public ConnectToServerViewModel(ILogger<ConnectToServerViewModel> logger,
         ServerConnectionService serverConnectionService,
-        IMessageBoxProvider messageBoxProvider,
         IConfiguration configuration,
         SshKeyManager sshKeyManager)
     {
         _logger = logger;
-        _messageBoxProvider = messageBoxProvider;
         _configuration = configuration;
         _serverConnectionService = serverConnectionService;
         SshKeyManager = sshKeyManager;
@@ -87,16 +77,7 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
             .WhenAnyValue(viewModel => viewModel.SelectedHostSettings)
             .SelectMany(settings => Signal.FromAsync(async () =>
             {
-                try
-                {
-                    if (settings is not null)
-                        await TestConnectionAsync(settings);
-                }
-                catch (Exception e)
-                {
-                    logger.LogError(e, "Error testing connection");
-                }
-
+                if (settings is not null) await ConnectAsync(() => GetCredentials(settings));
                 return RxVoid.Default;
             }))
             .Subscribe()
@@ -104,14 +85,10 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
 
         this
             .WhenAnyValue(
-                viewModel => viewModel.AuthWithPublicKey, model => model.AuthWithAllKeys,
-                model => model._serverConnectionService.IsConnected,
-                (withPublicKey, withAllKeys, isConnected) => withPublicKey && !withAllKeys && !isConnected)
+                viewModel => viewModel.AuthWithPublicKey, model => model.AuthWithAllKeys, model => model.IsConnecting,
+                (withPublicKey, withAllKeys, isConnecting) => withPublicKey && !withAllKeys && !isConnecting)
             .Subscribe(enabled => { KeyComboBoxEnabled = enabled; })
             .DisposeWith(Disposables);
-
-        this.WhenAnyValue(viewModel => viewModel.ConnectionCredentials)
-            .Subscribe(credentials => { CanConnectToServer = credentials is not null; }).DisposeWith(Disposables);
 
         Signal.FromEventPattern<NotifyCollectionChangedEventHandler, NotifyCollectionChangedEventArgs>(
                 h => ((INotifyCollectionChanged)SshHostSettings).CollectionChanged += h,
@@ -177,128 +154,85 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
             $"[{jumpHost.HostName}]:{jumpHost.Port ?? 22}", jumpHost.User ?? Environment.UserName, GetKeys(jumpHost)))
     ];
 
-    private void TestConnectionAsyncBase()
+    /// <summary>The login for a host of the SSH config. The fields show it, so that it can be changed after a failure.</summary>
+    private ConnectionCredentials GetCredentials(SshHostSettings hostSettings)
     {
-        if (ConnectionCredentials is not null)
+        HostName = GetAddress(hostSettings);
+        Username = hostSettings.User!;
+        AuthWithPublicKey = AuthWithAllKeys = true;
+        return new MultiKeyConnectionCredentials(HostName, Username, GetKeys(hostSettings))
         {
-            StatusButtonText = string.Format(
-                StringsAndTexts.ConnectToServerStatusBase,
-                StringsAndTexts.ConnectToServerStatusSuccess);
-            StatusButtonToolTip = ConnectionCredentials.JumpHosts.Count == 0
-                ? string.Format(StringsAndTexts.ConnectToServerSshConnectionString, Username, HostName)
+            JumpHosts = GetJumpHosts(hostSettings)
+        };
+    }
+
+    /// <summary>The login of the fields.</summary>
+    private ConnectionCredentials GetCredentials()
+    {
+        if (string.IsNullOrWhiteSpace(HostName) || string.IsNullOrWhiteSpace(Username) ||
+            (AuthWithPublicKey ? SelectedPublicKey is null && !AuthWithAllKeys : string.IsNullOrEmpty(Password)))
+            throw new ArgumentException(StringsAndTexts.ConnectToServerValidationError);
+        ConnectionCredentials credentials = AuthWithPublicKey switch
+        {
+            true when AuthWithAllKeys => new MultiKeyConnectionCredentials(HostName, Username, SshKeyManager.SshKeys),
+            true => new KeyConnectionCredentials(HostName, Username, SelectedPublicKey),
+            false => new PasswordConnectionCredentials(HostName, Username, Password)
+        };
+
+        // The selected host can be entered again with another login. Its address does not have to match its Host block.
+        credentials.JumpHosts = GetJumpHosts(
+            SelectedHostSettings is { } selected && GetAddress(selected) == HostName ? selected : Resolve(credentials.Hostname));
+        return credentials;
+    }
+
+    /// <summary>Connects and closes the window. After a failure, the window stays open and shows the reason.</summary>
+    private async Task ConnectAsync(Func<ConnectionCredentials> getCredentials)
+    {
+        if (IsConnecting) return;
+        using var cancellation = new CancellationTokenSource();
+        _connecting = cancellation;
+        ErrorMessage = null;
+        try
+        {
+            var credentials = getCredentials();
+            var server = $"{Username}@{HostName}";
+            Progress = credentials.JumpHosts.Count == 0
+                ? string.Format(StringsAndTexts.ConnectToServerConnecting, server)
                 : string.Format(
-                    StringsAndTexts.ConnectToServerSshConnectionStringWithJumpHosts, Username, HostName,
-                    string.Join(", ", ConnectionCredentials.JumpHosts.Select(jumpHost => jumpHost.Hostname)));
-            StatusButtonBackground = Application.Current?.Resources["SuccessBrush"] as IBrush ?? Brushes.Green;
-        }
-        else
-        {
-            StatusButtonText = string.Format(
-                StringsAndTexts.ConnectToServerStatusBase,
-                StringsAndTexts.ConnectToServerStatusFailed);
-            StatusButtonBackground = Application.Current?.Resources["ErrorBrush"] as IBrush ?? Brushes.Red;
-        }
-
-        TryingToConnect = false;
-    }
-
-    private async ValueTask TestConnectionAsync(SshHostSettings? hostSettings = null,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(hostSettings);
-        ConnectionCredentials = null;
-        try
-        {
-            TryingToConnect = true;
-            HostName = GetAddress(hostSettings);
-            Username = hostSettings.User!;
-
-            var connectionCredentials = new MultiKeyConnectionCredentials(HostName, Username, GetKeys(hostSettings))
+                    StringsAndTexts.ConnectToServerConnectingWithJumpHosts, server, string.Join(", ", credentials.JumpHosts.Select(jumpHost => jumpHost.Hostname)));
+            IsConnecting = true;
+            if (await _serverConnectionService.EstablishConnection(credentials, cancellation.Token))
             {
-                JumpHosts = GetJumpHosts(hostSettings)
-            };
+                RequestClose();
+                return;
+            }
 
-            if (await _serverConnectionService.EstablishConnection(connectionCredentials, cancellationToken))
-                ConnectionCredentials = connectionCredentials;
-        }
-        catch (Exception exception)
-        {
-            StatusButtonToolTip = exception.Message;
-        }
-
-        TestConnectionAsyncBase();
-    }
-
-    [ReactiveCommand]
-    private async Task TestConnectionAsync(CancellationToken cancellationToken = default)
-    {
-        ConnectionCredentials = null;
-        try
-        {
-            if (string.IsNullOrWhiteSpace(HostName) || string.IsNullOrWhiteSpace(Username) ||
-                (AuthWithPublicKey ? SelectedPublicKey is null && !AuthWithAllKeys : string.IsNullOrEmpty(Password)))
-                throw new ArgumentException(StringsAndTexts.ConnectToServerValidationError);
-            TryingToConnect = true;
-            ConnectionCredentials? connectionCredentials;
-            if (AuthWithPublicKey && AuthWithAllKeys)
-                connectionCredentials = new MultiKeyConnectionCredentials(HostName, Username, SshKeyManager.SshKeys);
-            else if (AuthWithPublicKey)
-                connectionCredentials = new KeyConnectionCredentials(HostName, Username, SelectedPublicKey);
-            else
-                connectionCredentials = new PasswordConnectionCredentials(HostName, Username, Password);
-
-            // The selected host can be entered again with another login. Its address does not have to match its Host block.
-            connectionCredentials.JumpHosts = GetJumpHosts(
-                SelectedHostSettings is { } selected && GetAddress(selected) == HostName ? selected : Resolve(connectionCredentials.Hostname));
-            if (await _serverConnectionService.EstablishConnection(connectionCredentials, cancellationToken))
-                ConnectionCredentials = connectionCredentials;
-        }
-        catch (Exception exception)
-        {
-            StatusButtonToolTip = exception.Message;
-        }
-
-        TestConnectionAsyncBase();
-    }
-
-    protected override async Task BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
-    {
-        if (ConnectionCredentials is null) return;
-        try
-        {
-            // The test already connected. Without a confirmation this connection must not stay open.
-            if (!inputParameter)
-                await _serverConnectionService.CloseConnection(false, cancellationToken);
-            else if (!_serverConnectionService.IsConnected &&
-                     !await _serverConnectionService.EstablishConnection(ConnectionCredentials, cancellationToken))
-                await _messageBoxProvider.ShowMessageBoxAsync(
-                    StringsAndTexts.Error,
-                    StringsAndTexts.ConnectToServerConnectionFailed);
+            await _serverConnectionService.CloseConnection(false, CancellationToken.None);
+            ErrorMessage = StringsAndTexts.ConnectToServerConnectionFailed;
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "Unhandled error during connection");
-            await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.Error, e.Message);
+            if (!cancellation.IsCancellationRequested) ErrorMessage = e.Message;
+        }
+        finally
+        {
+            _connecting = null;
+            IsConnecting = false;
         }
     }
 
-    [ReactiveCommand]
-    private async Task ResetAsync(CancellationToken cancellationToken = default)
+    /// <summary>Closing the window ends an attempt to connect.</summary>
+    public override Task<bool> CanCloseAsync()
     {
-        await _serverConnectionService.CloseConnection(false, cancellationToken);
-        HostName = string.Empty;
-        Username = string.Empty;
-        Password = string.Empty;
-        StatusButtonText = string.Format(
-            StringsAndTexts.ConnectToServerStatusBase,
-            StringsAndTexts.ConnectToServerStatusUnknown);
-        StatusButtonToolTip = string.Format(
-            StringsAndTexts.ConnectToServerStatusBase,
-            StringsAndTexts.ConnectToServerStatusUntested);
-        StatusButtonBackground = Application.Current?.Resources["OverlayBrush"] as IBrush ?? Brushes.Gray;
-        SelectedHostSettings = null;
-        AuthWithAllKeys = false;
-        AuthWithPublicKey = false;
-        ConnectionCredentials = null;
+        _connecting?.Cancel();
+        return Task.FromResult(true);
+    }
+
+    protected override Task BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
+    {
+        CloseOnBooleanSubmit = !inputParameter;
+        // The command is not busy while the application connects, because the same command cancels.
+        if (inputParameter) _ = ConnectAsync(GetCredentials);
+        return Task.CompletedTask;
     }
 }

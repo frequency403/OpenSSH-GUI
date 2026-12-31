@@ -555,24 +555,6 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string ConnectWindowTestConnection {
-            get {
-                return ResourceManager.GetString("ConnectWindowTestConnection", resourceCulture);
-            }
-        }
-        
-        public static string ConnectWindowResetValues {
-            get {
-                return ResourceManager.GetString("ConnectWindowResetValues", resourceCulture);
-            }
-        }
-        
-        public static string ConnectWindowAcceptConnection {
-            get {
-                return ResourceManager.GetString("ConnectWindowAcceptConnection", resourceCulture);
-            }
-        }
-        
         public static string AuthorizedKeysFileContentLocal {
             get {
                 return ResourceManager.GetString("AuthorizedKeysFileContentLocal", resourceCulture);
@@ -681,51 +663,9 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string ConnectToServerStatusBase {
-            get {
-                return ResourceManager.GetString("ConnectToServerStatusBase", resourceCulture);
-            }
-        }
-        
-        public static string ConnectToServerStatusUnknown {
-            get {
-                return ResourceManager.GetString("ConnectToServerStatusUnknown", resourceCulture);
-            }
-        }
-        
-        public static string ConnectToServerStatusUntested {
-            get {
-                return ResourceManager.GetString("ConnectToServerStatusUntested", resourceCulture);
-            }
-        }
-        
-        public static string ConnectToServerStatusFailed {
-            get {
-                return ResourceManager.GetString("ConnectToServerStatusFailed", resourceCulture);
-            }
-        }
-        
-        public static string ConnectToServerStatusSuccess {
-            get {
-                return ResourceManager.GetString("ConnectToServerStatusSuccess", resourceCulture);
-            }
-        }
-        
         public static string ConnectToServerValidationError {
             get {
                 return ResourceManager.GetString("ConnectToServerValidationError", resourceCulture);
-            }
-        }
-        
-        public static string ConnectToServerSshConnectionString {
-            get {
-                return ResourceManager.GetString("ConnectToServerSshConnectionString", resourceCulture);
-            }
-        }
-        
-        public static string ConnectToServerSshConnectionStringWithJumpHosts {
-            get {
-                return ResourceManager.GetString("ConnectToServerSshConnectionStringWithJumpHosts", resourceCulture);
             }
         }
         
@@ -1830,6 +1770,36 @@ namespace OpenSSH_GUI.Resources {
         public static string EditAuthorizedKeysWindowEmpty {
             get {
                 return ResourceManager.GetString("EditAuthorizedKeysWindowEmpty", resourceCulture);
+            }
+        }
+        
+        public static string ConnectToServerConnecting {
+            get {
+                return ResourceManager.GetString("ConnectToServerConnecting", resourceCulture);
+            }
+        }
+        
+        public static string ConnectToServerConnectingWithJumpHosts {
+            get {
+                return ResourceManager.GetString("ConnectToServerConnectingWithJumpHosts", resourceCulture);
+            }
+        }
+        
+        public static string Search {
+            get {
+                return ResourceManager.GetString("Search", resourceCulture);
+            }
+        }
+        
+        public static string SearchNoMatches {
+            get {
+                return ResourceManager.GetString("SearchNoMatches", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowCopyPublicKey {
+            get {
+                return ResourceManager.GetString("MainWindowCopyPublicKey", resourceCulture);
             }
         }
     }

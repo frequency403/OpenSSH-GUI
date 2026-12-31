@@ -14,24 +14,6 @@
         x:Class="OpenSSH_GUI.Views.ConnectToServerWindow"
         x:DataType="viewModels:ConnectToServerViewModel"
         Title="{x:Static openSshGui:StringsAndTexts.ConnectToServerDescription}">
-    <Window.Styles>
-        <Style Selector="TextBlock.Working">
-            <Setter Property="Text" />
-            <Style.Animations>
-                <Animation IterationCount="INFINITE" Duration="0:0:1">
-                    <KeyFrame Cue="0%">
-                        <Setter Property="RotateTransform.Angle" Value="0.0" />
-                    </KeyFrame>
-                    <KeyFrame Cue="50%">
-                        <Setter Property="RotateTransform.Angle" Value="180.0" />
-                    </KeyFrame>
-                    <KeyFrame Cue="100%">
-                        <Setter Property="RotateTransform.Angle" Value="360.0" />
-                    </KeyFrame>
-                </Animation>
-            </Style.Animations>
-        </Style>
-    </Window.Styles>
     <ScrollViewer>
         <StackPanel Spacing="16" Margin="20 16">
             <Border Classes="card" IsVisible="{Binding EnablePreConfiguredHosts}">
@@ -42,7 +24,7 @@
                             <TextBlock Grid.Column="1" Text="{x:Static openSshGui:StringsAndTexts.ConnectToServerPreconfiguredConnections}" TextWrapping="Wrap"
                                        VerticalAlignment="Center" />
                             <ComboBox x:Name="SelectConnectionFromConfig" Grid.Column="2" MinWidth="280" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectToServerPreconfiguredConnections}"
-                                      ItemsSource="{Binding SshHostSettings}" SelectedItem="{Binding SelectedHostSettings}">
+                                      IsEnabled="{Binding !IsConnecting}" ItemsSource="{Binding SshHostSettings}" SelectedItem="{Binding SelectedHostSettings}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate DataType="{x:Type models:SshHostSettings}">
                                         <StackPanel Orientation="Horizontal">
@@ -64,12 +46,12 @@
                             <StackPanel Spacing="4">
                                 <TextBlock Classes="label" Text="{x:Static openSshGui:StringsAndTexts.ConnectToServerHostname}" TextTrimming="CharacterEllipsis" />
                                 <TextBox Name="HostNameTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectToServerHostname}"
-                                         Text="{Binding HostName}" IsEnabled="{Binding !CanConnectToServer}" />
+                                         Text="{Binding HostName}" IsEnabled="{Binding !IsConnecting}" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Spacing="4">
                                 <TextBlock Classes="label" Text="{x:Static openSshGui:StringsAndTexts.ConnectToServerUsername}" TextTrimming="CharacterEllipsis" />
                                 <TextBox Name="UsernameTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectToServerUsername}"
-                                         Text="{Binding Username}" IsEnabled="{Binding !CanConnectToServer}" />
+                                         Text="{Binding Username}" IsEnabled="{Binding !IsConnecting}" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -80,7 +62,7 @@
                                        VerticalAlignment="Center" />
                             <ToggleSwitch Grid.Column="2" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
                                           AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectWindowUsePubKey}"
-                                          IsChecked="{Binding AuthWithPublicKey}" IsEnabled="{Binding !CanConnectToServer}" />
+                                          IsChecked="{Binding AuthWithPublicKey}" IsEnabled="{Binding !IsConnecting}" />
                         </Grid>
                     </Border>
                     <Border Classes="row" IsVisible="{Binding AuthWithPublicKey}">
@@ -90,7 +72,7 @@
                                        VerticalAlignment="Center" />
                             <ToggleSwitch Grid.Column="2" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
                                           AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectWindowUseAllKeys}"
-                                          IsChecked="{Binding AuthWithAllKeys}" IsEnabled="{Binding !CanConnectToServer}" />
+                                          IsChecked="{Binding AuthWithAllKeys}" IsEnabled="{Binding !IsConnecting}" />
                         </Grid>
                     </Border>
                     <Border Classes="row" Padding="12">
@@ -98,39 +80,30 @@
                             <StackPanel Spacing="4" IsVisible="{Binding !AuthWithPublicKey}">
                                 <TextBlock Classes="label" Text="{x:Static openSshGui:StringsAndTexts.ConnectToServerPassword}" TextTrimming="CharacterEllipsis" />
                                 <TextBox Name="PasswordTextBox" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectToServerPassword}"
-                                         Text="{Binding Password}" PasswordChar="●" RevealPassword="False" IsEnabled="{Binding !CanConnectToServer}" />
+                                         Text="{Binding Password}" PasswordChar="●" RevealPassword="False" IsEnabled="{Binding !IsConnecting}" />
                             </StackPanel>
                             <ComboBox AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectWindowUsePubKey}" HorizontalAlignment="Stretch" IsEnabled="{Binding KeyComboBoxEnabled}" IsVisible="{Binding AuthWithPublicKey}"
                                       ItemsSource="{Binding SshKeyManager.SshKeys}" SelectedItem="{Binding SelectedPublicKey}"
                                       ItemContainerTheme="{StaticResource SshKeyItemContainerTheme}" ItemTemplate="{StaticResource SshKeyComboBoxStyle}" />
                         </Panel>
                     </Border>
-                    <Border Classes="row">
-                        <Grid ColumnDefinitions="Auto * Auto Auto" ColumnSpacing="12">
-                            <avalonia:MaterialIcon Kind="LanPending" />
-                            <Panel Grid.Column="1">
-                                <TextBlock HorizontalAlignment="Left" VerticalAlignment="Center" IsVisible="{Binding TryingToConnect}" Classes="Working">
-                                    <avalonia:MaterialIcon Classes="Working" Kind="Autorenew" />
-                                </TextBlock>
-                                <Border Classes="badge" HorizontalAlignment="Left" Background="{Binding StatusButtonBackground}"
-                                        IsVisible="{Binding !TryingToConnect}" ToolTip.Tip="{Binding StatusButtonToolTip}">
-                                    <TextBlock Text="{Binding StatusButtonText}" Foreground="White" />
-                                </Border>
-                            </Panel>
-                            <Button Grid.Column="2" Classes="quiet" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.ConnectWindowResetValues}"
-                                    AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectWindowResetValues}" Command="{Binding ResetCommand}"
-                                    IsVisible="{Binding CanConnectToServer}">
-                                <avalonia:MaterialIcon Kind="Replay" Foreground="{DynamicResource InfoBrush}" />
-                            </Button>
-                            <Button Name="TestConnectionButton" Grid.Column="3" Classes="quiet" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.ConnectWindowTestConnection}" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectWindowTestConnection}" Command="{Binding TestConnectionCommand}"
-                                    IsEnabled="{Binding !CanConnectToServer}" IsDefault="True">
-                                <avalonia:MaterialIcon Kind="LanCheck" Foreground="{DynamicResource RemoteBrush}" />
-                            </Button>
+                    <Border Name="ConnectingRow" Classes="row" IsVisible="{Binding IsConnecting}">
+                        <Grid ColumnDefinitions="Auto *" ColumnSpacing="12">
+                            <avalonia:MaterialIcon Kind="Refresh" Animation="Spin" />
+                            <TextBlock Grid.Column="1" Text="{Binding Progress}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <Border Name="ErrorRow" Classes="row" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                        <Grid ColumnDefinitions="Auto *" ColumnSpacing="12">
+                            <avalonia:MaterialIcon Kind="AlertCircleOutline" Foreground="{DynamicResource DangerBrush}" />
+                            <TextBlock Grid.Column="1" Text="{Binding ErrorMessage}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       AutomationProperties.LiveSetting="Assertive" />
                         </Grid>
                     </Border>
                 </StackPanel>
             </Border>
-            <controls:SubmitButtons UseDefaultKeys="True" BooleanSubmit="{Binding BooleanSubmitCommand}" SubmitButtonEnabled="{Binding CanConnectToServer}"
+            <controls:SubmitButtons UseDefaultKeys="True" BooleanSubmit="{Binding BooleanSubmitCommand}" SubmitButtonEnabled="{Binding !IsConnecting}"
+                                    SubmitButtonTooltip="{x:Static openSshGui:StringsAndTexts.MainWindowConnectMenuConnect}"
                                     SubmitButtonIconKind="LanConnect" />
         </StackPanel>
     </ScrollViewer>

@@ -60,15 +60,6 @@
     <data name="ConnectToServerDescription" xml:space="preserve">
         <value>Mit Server verbinden</value>
     </data>
-    <data name="ConnectWindowAcceptConnection" xml:space="preserve">
-        <value>Verbindung akzeptieren</value>
-    </data>
-    <data name="ConnectWindowResetValues" xml:space="preserve">
-        <value>Werte zurücksetzen</value>
-    </data>
-    <data name="ConnectWindowTestConnection" xml:space="preserve">
-        <value>Verbindung testen</value>
-    </data>
     <data name="ConnectWindowUseAllKeys" xml:space="preserve">
         <value>Alle Schlüssel verwenden</value>
     </data>
@@ -186,26 +177,8 @@
     <data name="AddKeyWindowFilenameError" xml:space="preserve">
         <value>Dateiname exisitert bereits!</value>
     </data>
-    <data name="ConnectToServerStatusFailed" xml:space="preserve">
-        <value>Fehler</value>
-    </data>
-    <data name="ConnectToServerStatusSuccess" xml:space="preserve">
-        <value>Erfolg</value>
-    </data>
-    <data name="ConnectToServerStatusUnknown" xml:space="preserve">
-        <value>Unbekannt</value>
-    </data>
     <data name="ConnectToServerValidationError" xml:space="preserve">
         <value>Hostname/Ip, Nutzername oder Password fehlen!</value>
-    </data>
-    <data name="ConnectToServerStatusUntested" xml:space="preserve">
-        <value>Nicht getestet</value>
-    </data>
-    <data name="ConnectToServerSshConnectionString" xml:space="preserve">
-        <value>Verbunden mit ssh://{0}@{1}</value>
-    </data>
-    <data name="ConnectToServerSshConnectionStringWithJumpHosts" xml:space="preserve">
-        <value>Verbunden mit ssh://{0}@{1} über {2}</value>
     </data>
     <data name="MainWindowConnectMenuConnect" xml:space="preserve">
         <value>Verbindung herstellen</value>
@@ -601,9 +574,6 @@ eval "$(ssh-agent)"</value>
     <data name="ApplicationSettingsFolderAlreadyAddedText" xml:space="preserve">
         <value>Dieser Ordner ist bereits in den Suchpfaden.</value>
     </data>
-    <data name="ConnectToServerStatusBase" xml:space="preserve">
-        <value>Status: {0}</value>
-    </data>
     <data name="MainWindowUploadKey" xml:space="preserve">
         <value>Öffentlichen Schlüssel auf den verbundenen Server hochladen</value>
     </data>
@@ -923,5 +893,20 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="EditAuthorizedKeysWindowEmpty" xml:space="preserve">
         <value>Keine autorisierten Schlüssel</value>
+    </data>
+    <data name="ConnectToServerConnecting" xml:space="preserve">
+        <value>Verbindung zu {0} wird hergestellt</value>
+    </data>
+    <data name="ConnectToServerConnectingWithJumpHosts" xml:space="preserve">
+        <value>Verbindung zu {0} über {1} wird hergestellt</value>
+    </data>
+    <data name="Search" xml:space="preserve">
+        <value>Suchen</value>
+    </data>
+    <data name="SearchNoMatches" xml:space="preserve">
+        <value>Keine Treffer</value>
+    </data>
+    <data name="MainWindowCopyPublicKey" xml:space="preserve">
+        <value>Öffentlichen Schlüssel kopieren</value>
     </data>
 </root>
