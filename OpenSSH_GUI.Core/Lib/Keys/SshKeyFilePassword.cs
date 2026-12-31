@@ -18,7 +18,7 @@ namespace OpenSSH_GUI.Core.Lib.Keys;
 ///     <see cref="System.ComponentModel.INotifyPropertyChanged.PropertyChanged" />
 ///     on every state transition triggered by <see cref="Set" /> or <see cref="Clear" />.
 /// </summary>
-public sealed partial record SshKeyFilePassword : ReactiveRecord, IDisposable
+public sealed partial class SshKeyFilePassword : ReactiveObject, IDisposable
 {
     private readonly ReactiveBufferWriter<byte> _bufferWriter = new();
     private readonly MultipleDisposable _disposables = new();

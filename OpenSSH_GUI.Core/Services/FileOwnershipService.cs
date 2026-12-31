@@ -16,10 +16,7 @@ namespace OpenSSH_GUI.Core.Services;
 /// </summary>
 public sealed class FileOwnershipService(ILogger<FileOwnershipService> logger) : IFileOwnershipService
 {
-    private const int WindowsPromptDismissed = 1223; // ERROR_CANCELLED
-    private const int PkexecPromptDismissed = 126;
     private const string PkexecNotAuthorized = "Not authorized"; // Not translated by pkexec
-    private const string MacPromptDismissed = "(-128)"; // userCanceledErr
 
     /// <inheritdoc />
     public bool IsAvailable => !FlatpakSandbox.IsActive;
@@ -39,9 +36,7 @@ public sealed class FileOwnershipService(ILogger<FileOwnershipService> logger) :
         await process.WaitForExitAsync(token);
         if (process.ExitCode is 0) return;
 
-        if (OperatingSystem.IsLinux() && process.ExitCode is PkexecPromptDismissed ||
-            OperatingSystem.IsMacOS() && error.Contains(MacPromptDismissed, StringComparison.Ordinal))
-            throw new OperationCanceledException("The prompt for elevated rights was dismissed.");
+        Elevation.ThrowIfDismissed(process.ExitCode, error);
         // The polkit agent of KDE reports a dismissed prompt like a wrong password.
         if (OperatingSystem.IsLinux() && error.Contains(PkexecNotAuthorized, StringComparison.Ordinal))
             throw new AuthenticationException($"The elevated rights to change the owner of {target} were not granted.");
@@ -52,11 +47,7 @@ public sealed class FileOwnershipService(ILogger<FileOwnershipService> logger) :
     {
         try
         {
-            return Process.Start(startInfo)!;
-        }
-        catch (Win32Exception e) when (OperatingSystem.IsWindows() && e.NativeErrorCode is WindowsPromptDismissed)
-        {
-            throw new OperationCanceledException("The prompt for elevated rights was dismissed.", e);
+            return Elevation.Start(startInfo);
         }
         catch (Win32Exception e)
         {
@@ -69,33 +60,12 @@ public sealed class FileOwnershipService(ILogger<FileOwnershipService> logger) :
     private static ProcessStartInfo CreateForWindows(string path)
     {
         using var identity = WindowsIdentity.GetCurrent();
-        return new ProcessStartInfo(
-            Path.Combine(Environment.SystemDirectory, "icacls.exe"), [path, "/setowner", $"*{identity.User}", "/L"])
-        {
-            UseShellExecute = true,
-            Verb = "runas",
-            WindowStyle = ProcessWindowStyle.Hidden
-        };
+        return Elevation.CreateForWindows(
+            Path.Combine(Environment.SystemDirectory, "icacls.exe"), path, "/setowner", $"*{identity.User}", "/L");
     }
 
-    /// <remarks>Without a polkit agent, pkexec would ask in a terminal that the user may not see.</remarks>
-    private static ProcessStartInfo CreateForLinux(string path) =>
-        new("pkexec", ["--disable-internal-agent", "/usr/bin/chown", "-h", "--", Environment.UserName, path])
-        {
-            RedirectStandardError = true
-        };
+    private static ProcessStartInfo CreateForLinux(string path) => Elevation.CreateForLinux("/usr/bin/chown", "-h", "--", Environment.UserName, path);
 
-    /// <remarks>The path is an argument of the script and quoted there, so it is never part of the script text.</remarks>
-    private static ProcessStartInfo CreateForMac(string path) =>
-        new(
-            "/usr/bin/osascript",
-            [
-                "-e", "on run argv",
-                "-e", "do shell script \"/usr/sbin/chown -h -- \" & quoted form of item 1 of argv & \" \" & quoted form of item 2 of argv with administrator privileges",
-                "-e", "end run",
-                Environment.UserName, path
-            ])
-        {
-            RedirectStandardError = true
-        };
+    private static ProcessStartInfo CreateForMac(string path) => Elevation.CreateForMac(
+        "\"/usr/sbin/chown -h -- \" & quoted form of item 1 of argv & \" \" & quoted form of item 2 of argv", string.Empty, Environment.UserName, path);
 }

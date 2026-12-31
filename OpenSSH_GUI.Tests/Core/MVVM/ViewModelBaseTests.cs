@@ -56,11 +56,11 @@ public class ViewModelBaseTests
         public bool OnBooleanSubmitCalled { get; private set; }
         public bool InputParam { get; private set; }
 
-        protected override Task BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
+        protected override Task<bool> BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
         {
             OnBooleanSubmitCalled = true;
             InputParam = inputParameter;
-            return Task.CompletedTask;
+            return Task.FromResult(inputParameter);
         }
 
         public void TriggerClose() { RequestClose(); }

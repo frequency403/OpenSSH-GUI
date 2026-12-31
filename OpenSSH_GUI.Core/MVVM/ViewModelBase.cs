@@ -58,23 +58,11 @@ public abstract partial class ViewModelBase : ReactiveObject, IDisposable, IAsyn
     protected ViewModelBase()
     {
         Disposables = new MultipleDisposable();
-        BooleanSubmitCommand.Subscribe(_ =>
+        BooleanSubmitCommand.Subscribe(close =>
         {
-            if (CloseOnBooleanSubmit)
-                RequestClose();
+            if (close) RequestClose();
         }).DisposeWith(Disposables);
     }
-
-    /// <summary>
-    ///     Gets or sets a value indicating whether the view model should automatically
-    ///     request to close when the <see cref="BooleanSubmitCommand" /> command is executed.
-    /// </summary>
-    /// <remarks>
-    ///     When set to true, the view model invokes the <see cref="RequestClose" /> method
-    ///     after the execution of the <see cref="BooleanSubmitCommand" /> command. This behavior
-    ///     enables automatic closure of the view upon certain operations.
-    /// </remarks>
-    protected bool CloseOnBooleanSubmit { get; set; } = true;
 
     /// <summary>
     ///     Provides the activator for the view model, enabling activation and deactivation
@@ -129,9 +117,9 @@ public abstract partial class ViewModelBase : ReactiveObject, IDisposable, IAsyn
     /// </summary>
     /// <param name="inputParameter">The boolean input parameter supplied during submission.</param>
     /// <param name="cancellationToken">A token to observe while waiting for the task to complete.</param>
-    /// <returns>A task representing the asynchronous operation.</returns>
+    /// <returns><see langword="true" /> to close the window, <see langword="false" /> to keep it open.</returns>
     [ReactiveCommand]
-    protected virtual Task BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    protected virtual Task<bool> BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default) => Task.FromResult(true);
 
     /// <summary>
     ///     Displays the attached <see cref="FlyoutBase" /> for a specified control.

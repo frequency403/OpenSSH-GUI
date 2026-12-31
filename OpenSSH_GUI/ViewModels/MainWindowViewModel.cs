@@ -20,6 +20,7 @@ using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Resources.Wrapper;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
+using OpenSSH_GUI.Dialogs.Extensions;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
 using OpenSSH_GUI.Extensions;
@@ -323,9 +324,7 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         var title = StringsAndTexts.MainWindowUploadKeyTitle;
         var server = ServerConnectionService.ServerConnection?.ConnectionString;
-        if (await _messageBoxProvider.ShowMessageBoxAsync(
-                title, string.Format(StringsAndTexts.MainWindowUploadKeyQuestion, key.FileName, server),
-                MessageBoxButtons.YesNo, MaterialIconKind.QuestionBoxOutline) is not MessageBoxResult.Yes) return;
+        if (!await _messageBoxProvider.ConfirmAsync(title, string.Format(StringsAndTexts.MainWindowUploadKeyQuestion, key.FileName, server))) return;
         try
         {
             var result = await ServerConnectionService.InstallPublicKeyAsync(key, cancellationToken);
@@ -366,9 +365,8 @@ public partial class MainWindowViewModel : ViewModelBase
             await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowRestrictPermissionsTitle,
                 error is AuthenticationException ? StringsAndTexts.MainWindowRestrictPermissionsNotGranted : error.KeyErrorText);
 
-        async Task<bool> ConfirmAsync(string question) => await _messageBoxProvider.ShowMessageBoxAsync(
-            StringsAndTexts.MainWindowRestrictPermissionsTitle, string.Format(question, key.FileName),
-            MessageBoxButtons.YesNo, MaterialIconKind.QuestionBoxOutline) is MessageBoxResult.Yes;
+        Task<bool> ConfirmAsync(string question) => _messageBoxProvider.ConfirmAsync(
+            StringsAndTexts.MainWindowRestrictPermissionsTitle, string.Format(question, key.FileName));
     }
 
     private static string DescribeUpload(KeyInstallation result) => string.Join(
@@ -456,7 +454,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [ReactiveCommand]
     private async Task ProvidePasswordAsync(SshKeyFile key, CancellationToken cancellationToken = default)
     {
-        if (!await _messageBoxProvider.ShowRetryMessageBoxAsync(
+        if (await _messageBoxProvider.ShowRetryMessageBoxAsync(
                 async () =>
                 {
                     using var secureInputResult = await _messageBoxProvider.ShowSecureInputAsync(
@@ -468,16 +466,12 @@ public partial class MainWindowViewModel : ViewModelBase
                                 StringsAndTexts.MainWindowViewModelProvidePasswordPromptBodyHeading,
                                 Path.GetFileName(key.AbsoluteFilePath))
                         });
-                    bool? operationResult = secureInputResult switch
-                    {
-                        null => null,
-                        { Value.Length: <= 0 } => true,
-                        { Value.Length: > 0 } => await key.SetPasswordAsync(secureInputResult.Value)
-                    };
-                    return operationResult;
+                    // An empty password is no attempt to unlock the key.
+                    if (secureInputResult is not { Value.Length: > 0 }) return RetryResult.Cancelled;
+                    return await key.SetPasswordAsync(secureInputResult.Value) ? RetryResult.Succeeded : RetryResult.Failed;
                 }, StringsAndTexts.MainWindowViewModelProvidePasswordErrorHeading,
                 StringsAndTexts.MainWindowViewModelProvidePasswordErrorContent,
-                retries: 3, showTryCountInTitle: true, icon: MaterialIconKind.WarningOutline))
+                retries: 3, showTryCountInTitle: true, icon: MaterialIconKind.WarningOutline) is RetryResult.Failed)
             await _messageBoxProvider.ShowErrorMessageBoxAsync(
                 customMessage: string.Format(StringsAndTexts.MainWindowViewModelProvidePasswordFailed, key.FileName));
     }

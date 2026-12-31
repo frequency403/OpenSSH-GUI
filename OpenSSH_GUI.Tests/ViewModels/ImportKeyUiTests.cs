@@ -160,14 +160,14 @@ public sealed class ImportKeyUiTests : IDisposable
         await File.WriteAllTextAsync(HomePath(".ssh", "authorized_keys"), "changed", Token);
         _messageBoxes.ShowSecureInputAsync(Arg.Any<SecureInputParams>())
             .Returns(_ => new SecureInputResult("wrong"u8.ToArray()), _ => new SecureInputResult("password"u8.ToArray()));
-        var passwordResults = new List<bool?>();
-        _messageBoxes.ShowRetryMessageBoxAsync(Arg.Any<Func<Task<bool?>>>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<MaterialIconKind>(), Arg.Any<int>(), Arg.Any<bool>())
+        var passwordResults = new List<RetryResult>();
+        _messageBoxes.ShowRetryMessageBoxAsync(Arg.Any<Func<Task<RetryResult>>>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<MaterialIconKind>(), Arg.Any<int>(), Arg.Any<bool>())
             .Returns(async call =>
             {
-                var tryAction = call.Arg<Func<Task<bool?>>>();
+                var tryAction = call.Arg<Func<Task<RetryResult>>>();
                 do passwordResults.Add(await tryAction());
-                while (passwordResults[^1] is false);
-                return true;
+                while (passwordResults[^1] is RetryResult.Failed);
+                return passwordResults[^1];
             });
         (string Name, bool IsSelected, bool IsEnabled)[] choices = [];
         _dialogHost.ShowDialog(Arg.Any<RestoreBackupWindow>()).Returns(call =>
@@ -184,7 +184,7 @@ public sealed class ImportKeyUiTests : IDisposable
         await DropAsync(window, DragDropEffects.Copy, "backup.zip");
         await WaitAsync(() => File.Exists(HomePath(".ssh", "conf.d", "work")));
 
-        passwordResults.ShouldBe([false, true]);
+        passwordResults.ShouldBe([RetryResult.Failed, RetryResult.Succeeded]);
         choices.ShouldBe([("id_listed", false, false), ("id_lost", true, true), ("config", true, true), ("known_hosts", false, true), ("authorized_keys", false, false), ("conf.d/work", true, true)]);
         Files(".ssh").ShouldBe(["authorized_keys", "config", "id_listed", "id_listed.pub", "id_lost", "id_lost-cert.pub", "id_lost.pub"]);
         (await File.ReadAllTextAsync(HomePath(".ssh", "id_lost"), Token)).ShouldBe(content);

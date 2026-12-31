@@ -7,6 +7,7 @@ using OpenSSH_GUI.Core.Lib.Sshd;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
+using OpenSSH_GUI.Dialogs.Extensions;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.SshConfig.Editing;
@@ -123,16 +124,13 @@ public sealed partial class EditSshdConfigViewModel : ViewModelBase
     private void Reset(SshdConfigField field) => field.Value = null;
 
     /// <inheritdoc />
-    protected override async Task BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
+    protected override async Task<bool> BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
     {
-        CloseOnBooleanSubmit = true;
-        if (!inputParameter || !HasChanges) return;
-        CloseOnBooleanSubmit = false;
+        if (!inputParameter || !HasChanges) return true;
         ErrorText = string.Empty;
-        if (_loadedLocation is { OnServer: true } location && await _messageBoxProvider.ShowMessageBoxAsync(
-                StringsAndTexts.EditSshdConfigWindowTitle, string.Format(StringsAndTexts.EditSshdConfigWindowConfirmServer, location.Name),
-                MessageBoxButtons.YesNo, MaterialIconKind.ServerSecurity) is not MessageBoxResult.Yes)
-            return;
+        if (_loadedLocation is { OnServer: true } location && !await _messageBoxProvider.ConfirmAsync(
+                StringsAndTexts.EditSshdConfigWindowTitle, string.Format(StringsAndTexts.EditSshdConfigWindowConfirmServer, location.Name), MaterialIconKind.ServerSecurity))
+            return false;
 
         IsIdle = false;
         try
@@ -146,7 +144,7 @@ public sealed partial class EditSshdConfigViewModel : ViewModelBase
                 await _messageBoxProvider.ShowMessageBoxAsync(
                     StringsAndTexts.EditSshdConfigWindowTitle,
                     string.Format(StringsAndTexts.EditSshdConfigWindowIneffective, string.Join('\n', ineffective)), icon: MaterialIconKind.AlertOutline);
-            CloseOnBooleanSubmit = _isSaved = true;
+            return _isSaved = true;
         }
         catch (OperationCanceledException)
         {
@@ -161,6 +159,8 @@ public sealed partial class EditSshdConfigViewModel : ViewModelBase
         {
             IsIdle = true;
         }
+
+        return false;
     }
 
     private async Task LoadAsync(CancellationToken cancellationToken)
