@@ -88,11 +88,12 @@
             </StackPanel>
 
             <StackPanel Name="LookupPathsSection" Spacing="4">
-                <Grid ColumnDefinitions="Auto Auto * Auto" ColumnSpacing="8" MinHeight="32" Margin="4 0 12 0">
-                    <TextBlock Classes="title" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsLookupPaths}" VerticalAlignment="Center" />
-                    <controls:TooltippedIcon Grid.Column="1" Icon="InfoCircleOutline" VerticalAlignment="Center" ToolTipPlacement="Bottom"
-                                             ToolTipContent="{x:Static resources:StringsAndTexts.ApplicationSettingsLookupPathsHint}" />
-                    <Button Grid.Column="3" Classes="quiet" ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsAddLookupPath}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsAddLookupPath}"
+                <Grid ColumnDefinitions="* Auto" ColumnSpacing="8" MinHeight="32" Margin="4 0 12 0">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Classes="title" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsLookupPaths}" />
+                        <TextBlock Classes="hint" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsLookupPathsHint}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="quiet" ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsAddLookupPath}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsAddLookupPath}"
                             Command="{Binding AddLookupPathCommand}">
                         <avalonia:MaterialIcon Kind="Plus" Foreground="{DynamicResource SuccessBrush}" />
                     </Button>
@@ -121,11 +122,12 @@
             </StackPanel>
 
             <StackPanel Name="GitHostsSection" Spacing="4">
-                <Grid ColumnDefinitions="Auto Auto * Auto" ColumnSpacing="8" MinHeight="32" Margin="4 0 12 0">
-                    <TextBlock Classes="title" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHosts}" VerticalAlignment="Center" />
-                    <controls:TooltippedIcon Grid.Column="1" Icon="InfoCircleOutline" VerticalAlignment="Center" ToolTipPlacement="Bottom"
-                                             ToolTipContent="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostsHint}" />
-                    <Button Grid.Column="3" Name="AddGitHostButton" Classes="quiet" ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostAdd}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostAdd}"
+                <Grid ColumnDefinitions="* Auto" ColumnSpacing="8" MinHeight="32" Margin="4 0 12 0">
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Classes="title" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHosts}" />
+                        <TextBlock Classes="hint" Text="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostsHint}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Name="AddGitHostButton" Classes="quiet" ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostAdd}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostAdd}"
                             Command="{Binding AddGitHostCommand}">
                         <avalonia:MaterialIcon Kind="Plus" Foreground="{DynamicResource SuccessBrush}" />
                     </Button>

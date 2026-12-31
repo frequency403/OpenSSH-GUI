@@ -38,6 +38,7 @@ public class App(
 {
     internal const string SystemFontSize = "SystemFontSize";
     private const string MaterialIconSize = "MaterialIconSize";
+    private const string HintFontSize = "HintFontSize";
     private static readonly MultipleDisposable Disposables = new();
 
     public override void Initialize()
@@ -120,6 +121,7 @@ public class App(
         if (Current is null) return;
         var materialIconSize = fontSize + 4;
         Current.Resources[MaterialIconSize] = materialIconSize;
+        Current.Resources[HintFontSize] = Math.Max(ApplicationConfiguration.MinimumFontSize, fontSize - 2);
         // The theme uses these sizes for menus, buttons, input fields and tooltips.
         Current.Resources["ControlContentThemeFontSize"] = fontSize;
         Current.Resources["ToolTipContentThemeFontSize"] = fontSize;

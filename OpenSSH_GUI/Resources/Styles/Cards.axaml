@@ -43,6 +43,13 @@
     <Style Selector="TextBlock.label">
         <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
     </Style>
+    <!-- A short explanation below a heading or a control. -->
+    <Style Selector="TextBlock.hint">
+        <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
+        <Setter Property="FontSize" Value="{DynamicResource HintFontSize}" />
+        <Setter Property="Margin" Value="0 2 0 4" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
     <!-- Shown in place of a list without entries. -->
     <Style Selector="TextBlock.empty">
         <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
