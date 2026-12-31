@@ -280,9 +280,11 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         }
         catch (Exception e) when (e is TimeoutException or SshException)
         {
-            // The login worked. Only the message is missing.
-            return string.Empty;
+            // The login worked. The message can be missing or the server keeps the session open, for example with a normal shell.
         }
+
+        // Dispose of SSH.NET fails while the session is still open.
+        if (!stopped.Task.IsCompleted && shell.IsStarted) shell.Stop();
 
         var message = Encoding.UTF8.GetString(output.ToArray());
         return string.Concat(message.Where(c => !char.IsControl(c) || c is '\n').Take(MaximumLoginMessageLength)).Trim();

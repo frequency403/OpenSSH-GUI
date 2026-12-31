@@ -92,6 +92,15 @@ public sealed class ServerConnectionServiceTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task GetLoginMessage_ServerKeepsTheSessionOpen_ReturnsItsAnswer()
+    {
+        var address = await StartServerAsync(serverOptions: "ForceCommand echo Welcome; exec sleep 60");
+
+        (await _service.GetLoginMessageAsync(new KeyConnectionCredentials(address, Environment.UserName, await LoadKeyAsync(ClientKeyPath)), Token))
+            .ShouldBe("Welcome");
+    }
+
+    [AvaloniaFact]
     public async Task GetLoginMessage_KeyOrHostIsRejected_Throws()
     {
         var address = await StartServerAsync();
