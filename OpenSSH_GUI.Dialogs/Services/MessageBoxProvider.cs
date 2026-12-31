@@ -35,6 +35,17 @@ public class MessageBoxProvider(Window owner) : IMessageBoxProvider
         return dialog.ShowDialog<MessageBoxResult>(GetTopWindow());
     }
 
+    /// <inheritdoc />
+    public async Task<bool> ConfirmRemovalAsync(string title, string message) => await ShowMessageBoxAsync(
+        new MessageBoxParams
+        {
+            Title = title,
+            Message = message,
+            Buttons = MessageBoxButtons.YesNo,
+            Icon = MaterialIconKind.AlertOutline,
+            IsDestructive = true
+        }) is MessageBoxResult.Yes;
+
     public Task<MessageBoxResult> ShowErrorMessageBoxAsync(Exception? e = null, string? customMessage = null)
     {
         return ShowMessageBoxAsync(

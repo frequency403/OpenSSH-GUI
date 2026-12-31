@@ -27,4 +27,9 @@ public class MessageBoxParams
     ///     Gets or sets the icon shown beside the message.
     /// </summary>
     public MaterialIconKind? Icon { get; set; }
+
+    /// <summary>
+    ///     Gets or sets whether "Yes" removes something that cannot be restored. The button is then red instead of green.
+    /// </summary>
+    public bool IsDestructive { get; set; }
 }

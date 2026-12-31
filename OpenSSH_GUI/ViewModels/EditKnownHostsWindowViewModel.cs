@@ -7,6 +7,7 @@ using OpenSSH_GUI.Core.Lib.KnownHosts;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
+using OpenSSH_GUI.Resources;
 using ReactiveUI.SourceGenerators;
 
 namespace OpenSSH_GUI.ViewModels;
@@ -22,11 +23,17 @@ public partial class EditKnownHostsWindowViewModel(
 
     private KnownHostsFile _fileLocal = KnownHostsFile.Parse(string.Empty);
     private KnownHostsFile? _fileRemote;
+    private bool _isSaved;
 
     [Reactive] private IReadOnlyList<KnownHost> _knownHostsLocal = [];
     [Reactive] private IReadOnlyList<KnownHost> _knownHostsRemote = [];
 
     public ServerConnectionService ServerConnectionService => serverConnectionService;
+
+    /// <inheritdoc />
+    public override Task<bool> CanCloseAsync() => _isSaved || !(_fileLocal.ChangesMade || _fileRemote is { ChangesMade: true })
+        ? Task.FromResult(true)
+        : messageBoxProvider.ConfirmRemovalAsync(StringsAndTexts.EditKnownHostsWindowTitle, StringsAndTexts.DiscardChanges);
 
     protected override async Task BooleanSubmitAsync(bool inputParameter,
         CancellationToken cancellationToken = default)
@@ -43,6 +50,7 @@ public partial class EditKnownHostsWindowViewModel(
 
             if (_fileRemote is not null)
                 await serverConnectionService.ServerConnection.WriteKnownHostsToServerAsync(_fileRemote, cancellationToken);
+            _isSaved = true;
         }
         catch (Exception e)
         {

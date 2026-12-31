@@ -70,7 +70,7 @@
             <description>
                 <p>
                     All windows have a new design. The buttons of the main window are in a toolbar above the keys, and removed
-                    entries stay visible until you save.
+                    entries stay visible until you save. Unsaved changes are only discarded after a question.
                 </p>
                 <p>
                     Edit the sshd_config of a connected Linux server, as a form or as text. After a change, a second login

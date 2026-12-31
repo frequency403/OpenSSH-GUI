@@ -35,6 +35,14 @@ public interface IMessageBoxProvider
     /// </returns>
     Task<MessageBoxResult> ShowMessageBoxAsync(MessageBoxParams @params);
 
+    /// <summary>
+    ///     Asks before something is removed that cannot be restored.
+    /// </summary>
+    /// <param name="title">The dialog title bar text.</param>
+    /// <param name="message">The question. It names what is removed.</param>
+    /// <returns><see langword="true" /> if the user confirmed with "Yes".</returns>
+    Task<bool> ConfirmRemovalAsync(string title, string message);
+
     public Task<MessageBoxResult> ShowErrorMessageBoxAsync(Exception? e = null, string? customMessage = null);
 
     /// <summary>

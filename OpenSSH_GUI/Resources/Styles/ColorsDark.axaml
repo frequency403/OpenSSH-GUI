@@ -84,6 +84,9 @@
     <Color x:Key="RevokedColor">#FFCF4949</Color>
     <SolidColorBrush x:Key="RevokedBrush" Color="{StaticResource RevokedColor}" />
 
+    <!-- Button that keeps everything as it is, next to a red button that removes something -->
+    <SolidColorBrush x:Key="NeutralButtonBrush" Color="#4A5568" />
+
     <!-- Key or certificate has expired (dark orange) -->
     <Color x:Key="ExpiredColor">#FFFF7A1A</Color>
     <SolidColorBrush x:Key="ExpiredBrush" Color="{StaticResource ExpiredColor}" />

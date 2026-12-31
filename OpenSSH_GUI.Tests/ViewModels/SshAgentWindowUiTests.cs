@@ -112,12 +112,12 @@ public sealed class SshAgentWindowUiTests : IDisposable
     }
 
     [AvaloniaTheory]
-    [InlineData(MessageBoxResult.Yes, 1)]
-    [InlineData(MessageBoxResult.No, 0)]
-    public async Task RemoveAll_AsksFirst(MessageBoxResult answer, int expectedCalls)
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task RemoveAll_AsksFirst(bool answer, int expectedCalls)
     {
         _identities.Add(Identity("first"));
-        _messageBoxes.ShowMessageBoxAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<MessageBoxButtons>(), Arg.Any<MaterialIconKind>())
+        _messageBoxes.ConfirmRemovalAsync(Arg.Any<string>(), Arg.Any<string>())
             .Returns(answer);
         var window = await ShowAsync();
 
