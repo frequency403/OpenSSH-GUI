@@ -4,14 +4,11 @@ using Avalonia.Headless;
 using OpenSSH_GUI.Tests.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
-using Avalonia.VisualTree;
 using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
-using NSubstitute.ExceptionExtensions;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
-using OpenSSH_GUI.Core.Lib.Agent;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
@@ -19,7 +16,6 @@ using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
-using Renci.SshNet;
 using Shouldly;
 using SshNet.Keygen;
 using Xunit;
@@ -28,7 +24,7 @@ namespace OpenSSH_GUI.Tests.ViewModels;
 
 [Collection(HomeDirectoryCollection.Name)]
 [Trait("Category", "UI")]
-public sealed class FileInfoWindowViewModelTests : IDisposable
+public sealed class FileInfoWindowUiTests : IDisposable
 {
     private static readonly string HomeVariable = OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME";
     private readonly DirectoryInfo _home = Directory.CreateTempSubdirectory("openssh-gui-ui-");
@@ -36,7 +32,7 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
     private readonly string? _originalHome = Environment.GetEnvironmentVariable(HomeVariable);
     private readonly ServiceProvider _services;
 
-    public FileInfoWindowViewModelTests()
+    public FileInfoWindowUiTests()
     {
         Environment.SetEnvironmentVariable(HomeVariable, _home.FullName);
 
@@ -96,6 +92,7 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
 
         window.Close();
     }
+
     [AvaloniaFact]
     public async Task DeleteKey_DecliningPrompt_KeepsKeyAndLeavesWindowOpen()
     {
@@ -172,6 +169,7 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
 
         window.Close();
     }
+
     [AvaloniaFact]
     public async Task ConvertKey_UpdatesDisplayedFormat()
     {
@@ -261,7 +259,6 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         return manager.SshKeys.Single(key => key.AbsoluteFilePath == path);
     }
-
 
     private async Task<FileInfoWindow> ShowAsync(SshKeyFile key)
     {
