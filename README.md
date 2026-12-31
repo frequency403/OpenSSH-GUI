@@ -67,6 +67,16 @@ Bug reports and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md
 
 If OpenSSH GUI is useful to you, a star helps others find it.
 
+## Use of AI
+
+OpenSSH GUI has been developed since December 2023. Until the end of 2025, the maintainer used generative AI only now and then, to discuss problems. Since the beginning of 2026 it is used more extensively, and since version 3.3.0 (November 2026) most of the work is done with Claude by Anthropic.
+
+- **Extent:** Claude was involved in more than 90 percent of the commits since version 3.3.0. As of December 2026, about half of the lines of the application code and most of the tests come from these commits.
+- **Purpose:** new features, bug fixes, refactoring, tests, build and release workflows, documentation, the website and the summaries in the release notes.
+- **Decisions:** the maintainer decides on features and design and approves the releases.
+- **Review:** the maintainer looks at every diff. In addition, Claude reviews pull requests in an [automated workflow](.github/workflows/claude-review.yml) that checks for bugs and for violations of the [security rules](AGENTS.md#security-sensitive-areas-and-invariants-do-not-break).
+- **Tests:** the maintainer tests every release by hand. [Automated tests](.github/workflows/test.yml), including tests of the user interface, cover the basic functions. They run on Linux and Windows for every pull request, and on macOS every week and for changes that can behave differently there.
+
 ## Authors
 
 Created by [Oliver Schantz](https://github.com/frequency403), with help from these [contributors](https://github.com/frequency403/OpenSSH-GUI/contributors). Licensed under the [MIT License](LICENSE).
