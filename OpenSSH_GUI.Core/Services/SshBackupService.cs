@@ -7,6 +7,7 @@ using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Backup;
 using OpenSSH_GUI.Core.Lib.Keys;
+using OpenSSH_GUI.Core.Lib.Misc;
 using SshNet.Keygen;
 
 namespace OpenSSH_GUI.Core.Services;
@@ -25,17 +26,31 @@ public sealed class SshBackupService(ILogger<SshBackupService> logger, IKeyFileW
 
     private static readonly SshConfigFiles[] ConfigurationFiles = [SshConfigFiles.Config, SshConfigFiles.Known_Hosts, SshConfigFiles.Authorized_Keys];
 
+    /// <summary>The directory in the backup for files that <c>config</c> includes. Directories of keys are numbers.</summary>
+    private const string IncludeDirectory = "include/";
+
+    /// <summary>
+    ///     Names in <c>~/.ssh</c> that <c>sshd</c> uses, or that are saved in another way. A manipulated backup must not bring
+    ///     them in as a harmless file: <c>sshd</c> runs <c>rc</c> at every login.
+    /// </summary>
+    private static readonly string[] ReservedNames =
+        ["config", "known_hosts", "known_hosts2", "authorized_keys", "authorized_keys2", "environment", "rc"];
+
+    /// <summary>Whether files can exist that this process does not see. Tests set it without a sandbox.</summary>
+    public bool IsSandboxed { get; init; } = FlatpakSandbox.IsActive;
+
     /// <inheritdoc />
     public string CreatePassword() => string.Join(
         '-', Enumerable.Range(0, PasswordGroups).Select(_ => RandomNumberGenerator.GetString(PasswordCharacters, PasswordGroupLength)));
 
     /// <inheritdoc />
-    public async Task<byte[]?> CreateAsync(IEnumerable<SshKeyFile> keys, string password, CancellationToken cancellationToken = default)
+    public async Task<SshBackupArchive?> CreateAsync(IEnumerable<SshKeyFile> keys, string password, CancellationToken cancellationToken = default)
     {
         var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var path in ConfigurationFiles.Select(file => file.GetPathOfFile()).Where(path => new FileInfo(path) is { Exists: true, Length: > 0 }))
             files.Add(Path.GetFileName(path), path);
-        foreach (var keyFiles in keys.Select(key => key.KeyFiles))
+        var missingIncludes = AddIncludedFiles(files);
+        foreach (var keyFiles in keys.Select(GetFiles))
         {
             // Lookup paths can contain keys with the same name. The key and its public key stay in the same directory.
             var directory = string.Empty;
@@ -65,7 +80,7 @@ public sealed class SshBackupService(ILogger<SshBackupService> logger, IKeyFileW
         }
 
         logger.LogInformation("Created a backup of {count} files", files.Count);
-        return stream.ToArray();
+        return new SshBackupArchive(stream.ToArray(), missingIncludes);
     }
 
     /// <inheritdoc />
@@ -122,9 +137,59 @@ public sealed class SshBackupService(ILogger<SshBackupService> logger, IKeyFileW
     {
         // The application creates empty files at the start, so an empty file counts as missing.
         if (!CanRestore(file)) throw new IOException($"{file.TargetPath} has content.");
+        CreateDirectory(Path.GetDirectoryName(file.TargetPath)!);
         // Latin-1 maps every byte to one character, so the copy is identical.
         await keyFileWriterService.WriteToFile(file.TargetPath, Encoding.Latin1.GetString(file.Content), File.Exists(file.TargetPath), Encoding.Latin1);
         logger.LogInformation("Restored {file} from a backup", file.TargetPath);
+    }
+
+    /// <summary>The files of a key, with the certificate that <c>ssh</c> uses for it.</summary>
+    private static FileInfo[] GetFiles(SshKeyFile key)
+    {
+        if (key is not { Format: SshKeyFormat.OpenSSH, AbsoluteFilePath: { } path }) return key.KeyFiles;
+        var certificate = new FileInfo(Path.WithCertificateExtension(path));
+        // The same name can be the public key of another key.
+        return certificate is { Exists: true, Length: <= MaximumFileSize } && PublicKeyText.IsCertificate(File.ReadAllBytes(certificate.FullName))
+            ? [..key.KeyFiles, certificate]
+            : key.KeyFiles;
+    }
+
+    /// <returns>The patterns with files that are not in the backup.</returns>
+    private string[] AddIncludedFiles(Dictionary<string, string> files)
+    {
+        var configPath = SshConfigFiles.Config.GetPathOfFile();
+        if (!File.Exists(configPath)) return [];
+        var missing = new List<string>();
+        foreach (var (pattern, fullPattern, paths) in SshConfigIncludes.Find(configPath))
+        {
+            // ssh ignores missing files, but in a sandbox the file can exist.
+            var isComplete = fullPattern is not null && (paths.Count > 0 || !IsSandboxed || GetIncludeName(fullPattern) is not null);
+            foreach (var path in paths.Where(path => !files.ContainsValue(path) && new FileInfo(path).Length > 0))
+                if (GetIncludeName(path) is not { } name) isComplete = false;
+                // Private keys are saved with the keys.
+                else if (PrivateKeyHeader.Read(path) is null) isComplete &= files.TryAdd(IncludeDirectory + name, path);
+            if (!isComplete) missing.Add(pattern);
+        }
+
+        return [..missing.Distinct()];
+    }
+
+    /// <returns>The path below <c>~/.ssh</c> with slashes, or <see langword="null" /> if the file is elsewhere or its name is reserved.</returns>
+    private static string? GetIncludeName(string path)
+    {
+        var name = Path.GetRelativePath(SshConfigFilesExtension.GetBaseSshPath(), path).Replace(Path.DirectorySeparatorChar, '/');
+        return Path.IsPathRooted(name) || name is "." or ".." || name.StartsWith("../", StringComparison.Ordinal) || ReservedNames.Contains(name, StringComparer.OrdinalIgnoreCase)
+            ? null
+            : name;
+    }
+
+    /// <summary>Creates missing directories one by one, because the mode only applies to the last one of a path.</summary>
+    private static void CreateDirectory(string path)
+    {
+        if (Directory.Exists(path)) return;
+        if (Path.GetDirectoryName(path) is { } parent) CreateDirectory(parent);
+        if (OperatingSystem.IsWindows()) Directory.CreateDirectory(path);
+        else Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
 
     private static ZipArchiveEntry[] GetFiles(ZipArchive archive) => [..archive.Entries.Where(entry => !entry.FullName.EndsWith('/'))];
@@ -154,8 +219,12 @@ public sealed class SshBackupService(ILogger<SshBackupService> logger, IKeyFileW
     {
         foreach (var (name, content) in contents)
             if (PrivateKeyHeader.Read(new MemoryStream(content)) is { } format)
-                yield return new SshBackupKey(
-                    GetFileName(name), content, format is SshKeyFormat.OpenSSH ? contents.GetValueOrDefault(Path.WithOpenSshPublicKeyExtension(name)) : null);
+                yield return format is SshKeyFormat.OpenSSH
+                    ? new SshBackupKey(GetFileName(name), content, contents.GetValueOrDefault(Path.WithOpenSshPublicKeyExtension(name)), GetCertificate(name))
+                    : new SshBackupKey(GetFileName(name), content, null);
+
+        byte[]? GetCertificate(string name) =>
+            contents.GetValueOrDefault(Path.WithCertificateExtension(name)) is { } certificate && PublicKeyText.IsCertificate(certificate) ? certificate : null;
     }
 
     private static IEnumerable<SshBackupFile> GetConfigurationFiles(Dictionary<string, byte[]> contents)
@@ -163,8 +232,23 @@ public sealed class SshBackupService(ILogger<SshBackupService> logger, IKeyFileW
         foreach (var path in ConfigurationFiles.Select(file => file.GetPathOfFile()))
             if (contents.TryGetValue(Path.GetFileName(path), out var content) && PrivateKeyHeader.Read(new MemoryStream(content)) is null)
                 yield return new SshBackupFile(Path.GetFileName(path), path, content);
+        foreach (var (name, content) in contents)
+            if (GetIncludePath(name) is { } path && PrivateKeyHeader.Read(new MemoryStream(content)) is null)
+                yield return new SshBackupFile(name[IncludeDirectory.Length..], path, content);
     }
 
-    /// <summary>Directories of a backup are never restored, so a manipulated file cannot write outside of the target directory.</summary>
+    /// <returns>The target below <c>~/.ssh</c>, or <see langword="null" /> if the entry is no included file or its path is not allowed.</returns>
+    private static string? GetIncludePath(string entryName)
+    {
+        if (!entryName.StartsWith(IncludeDirectory, StringComparison.Ordinal)) return null;
+        var name = entryName[IncludeDirectory.Length..];
+        var segments = name.Split('/');
+        if (segments.Any(segment => segment is "" or "." or ".." || segment.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)) return null;
+        // Windows removes dots and spaces at the end, so "rc." would become "rc".
+        var path = Path.GetFullPath(Path.Combine([SshConfigFilesExtension.GetBaseSshPath(), ..segments]));
+        return GetIncludeName(path) == name ? path : null;
+    }
+
+    /// <summary>Directories of keys are never restored, so a manipulated file cannot write outside of the target directory.</summary>
     private static string GetFileName(string entryName) => entryName[(entryName.LastIndexOfAny(['/', '\\']) + 1)..];
 }

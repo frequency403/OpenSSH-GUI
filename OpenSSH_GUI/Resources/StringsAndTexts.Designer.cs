@@ -1251,6 +1251,12 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string MainWindowBackupMissingIncludes {
+            get {
+                return ResourceManager.GetString("MainWindowBackupMissingIncludes", resourceCulture);
+            }
+        }
+        
         public static string MainWindowRestoreBackupTitle {
             get {
                 return ResourceManager.GetString("MainWindowRestoreBackupTitle", resourceCulture);

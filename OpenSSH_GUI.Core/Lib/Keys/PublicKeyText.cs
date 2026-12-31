@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 
 namespace OpenSSH_GUI.Core.Lib.Keys;
 
@@ -12,6 +13,13 @@ public static class PublicKeyText
         value.StartsWith("ssh-", StringComparison.Ordinal)
         || value.StartsWith("ecdsa-sha2-", StringComparison.Ordinal)
         || value.StartsWith("sk-", StringComparison.Ordinal);
+
+    /// <summary>Whether the content of a <c>.pub</c> file is a certificate and not a public key.</summary>
+    public static bool IsCertificate(ReadOnlySpan<byte> content)
+    {
+        var end = content.IndexOfAny((byte)' ', (byte)'\t');
+        return end > 0 && Encoding.ASCII.GetString(content[..end]) is var algorithm && IsAlgorithm(algorithm) && algorithm.Contains(CertificateSuffix, StringComparison.Ordinal);
+    }
 
     /// <summary>Gets a short name for an algorithm, with a note for security keys and certificates.</summary>
     public static string GetDisplayName(string algorithm)

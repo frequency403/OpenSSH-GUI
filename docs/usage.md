@@ -136,8 +136,11 @@ Existing files are never overwritten. If the name is already used, the applicati
 
 This works from version 3.10.0. **Create backup** in the options menu (gear, bottom right) saves these files in one ZIP file, encrypted with AES-256:
 
-- all keys of the main window with their `.pub` files. Locked keys are included and keep their passphrase
-- `config`, `known_hosts` and `authorized_keys` from `~/.ssh`, but no files that `config` includes
+- all keys of the main window with their `.pub` files, and from version 3.11.0 with their certificates (`<key>-cert.pub`). Locked keys are included and keep their passphrase
+- `config`, `known_hosts` and `authorized_keys` from `~/.ssh`
+- from version 3.11.0, the files below `~/.ssh` that `config` includes, also those in subdirectories and those that included files include
+
+Included files in other places, such as `/etc/ssh`, are not in the backup, because they belong to the system or to other programs. The same applies to `Include` paths with tokens (`%h`) or variables (`${NAME}`). The application lists these `Include` lines together with the password. In the Flatpak it also lists lines with a path outside of `~/.ssh` whose files it cannot see.
 
 The application then shows the password of the backup **once**. It is random, because the ZIP format protects short passwords badly. Store it in a password manager: the application does not save it, and nobody can open the backup without it. The names of the files in the backup are readable without the password.
 
@@ -145,8 +148,11 @@ To restore a backup, choose **Restore backup** in the same menu or drag the file
 
 ![Selection of the files that are restored from a backup](images/restore-backup.png)
 
-- **Keys** are copied to the first directory in the lookup paths, like [imported keys](#import-keys). If a name is already used by another key, the application asks for a new one.
+- **Keys** are copied to the first directory in the lookup paths, like [imported keys](#import-keys), together with the certificate. An existing certificate is kept. If a name is already used by another key, the application asks for a new one.
 - **`config`, `known_hosts` and `authorized_keys`** are only restored if the existing file is missing or empty. The last two are not selected at first, because an old copy can allow a login or trust a server again that you removed since then.
+- **Included files** are restored to the same place below `~/.ssh`, also only if the existing file is missing or empty.
+
+Version 3.10.0 can open these backups too, but it leaves out certificates and included files.
 
 You can also open the backup without the application, for example with 7-Zip.
 

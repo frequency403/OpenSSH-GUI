@@ -53,11 +53,14 @@ public partial class MainWindowViewModel
             if (file is null) return;
             await using (var stream = await file.OpenWriteAsync())
             {
-                await stream.WriteAsync(backup, cancellationToken);
+                await stream.WriteAsync(backup.Content, cancellationToken);
             }
 
+            var hint = StringsAndTexts.MainWindowBackupPasswordHint;
+            if (backup.MissingIncludes.Count > 0)
+                hint = string.Join(Environment.NewLine, [hint, string.Empty, StringsAndTexts.MainWindowBackupMissingIncludes, ..backup.MissingIncludes]);
             await OpenWindow<ExportWindow, ExportWindowViewModel, ExportContent>(
-                new ExportContent(StringsAndTexts.MainWindowBackupPasswordTitle, password, StringsAndTexts.MainWindowBackupPasswordHint, true), cancellationToken);
+                new ExportContent(StringsAndTexts.MainWindowBackupPasswordTitle, password, hint, true), cancellationToken);
         }
         catch (Exception e)
         {
@@ -107,7 +110,15 @@ public partial class MainWindowViewModel
                 }
                 else if (item is { File: { } file })
                 {
-                    await _backupService.RestoreAsync(file);
+                    try
+                    {
+                        await _backupService.RestoreAsync(file);
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                    {
+                        _logger.LogError(e, "Error restoring a file of a backup");
+                        errors.Add(string.Format(StringsAndTexts.MainWindowImportKeyFailed, file.FileName, e.Message));
+                    }
                 }
         }
         catch (Exception e) when (e is not OperationCanceledException)

@@ -50,6 +50,11 @@ public static class PathExtensions
         public static string WithOpenSshPublicKeyExtension(string baseName)
             => $"{Path.WithoutKeyExtension(baseName)}.{OpenSshPublicKeyFileExtension}";
 
+        /// <summary>Gets the file in which <c>ssh</c> looks for the certificate of a private key.</summary>
+        /// <param name="privateKeyPath">The path or name of the private key.</param>
+        public static string WithCertificateExtension(string privateKeyPath)
+            => $"{privateKeyPath}-cert.{OpenSshPublicKeyFileExtension}";
+
         /// <summary>
         ///     Changes the file extension of the given base name to the PuTTY private key extension (.ppk).
         /// </summary>
