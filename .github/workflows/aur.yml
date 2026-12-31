@@ -1,6 +1,6 @@
 name: AUR packages
 
-# Builds, installs and starts both packages on Arch Linux. release.yml publishes them.
+# Builds, installs and starts both packages on Arch Linux. publish.yml publishes them.
 # openssh-gui-bin uses the files of the last release, openssh-gui-git the main branch.
 on:
   workflow_dispatch:
