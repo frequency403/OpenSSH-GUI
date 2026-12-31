@@ -360,7 +360,7 @@ jobs:
       - name: Install, upgrade and uninstall
         run: ./tests/OpenSSH_GUI.Tests -trait "Category=Package"
 
-  # Not part of the GitHub release, chocolatey.yml builds it again from the published setup.
+  # Not part of the GitHub release, publish.yml builds it again from the published setup.
   chocolatey:
     name: Chocolatey package
     needs: installer
@@ -397,7 +397,7 @@ jobs:
           Start-Sleep 10
           if (Test-Path "$env:ProgramFiles/OpenSSH-GUI") { exit 1 }
 
-  # Not part of the GitHub release, release.yml submits it to the Store.
+  # Not part of the GitHub release, publish.yml submits it to the Store.
   # The Microsoft Store signs the package, so the certificate here is only for the test.
   store:
     name: Microsoft Store package

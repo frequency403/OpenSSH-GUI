@@ -93,116 +93,20 @@ jobs:
       - name: Publish
         run: gh release edit "$TAG" --draft=false --latest
 
-  aur:
-    name: AUR (${{ matrix.package }})
+  package-sources:
+    name: Package sources
     needs: [ release-please, publish ]
-    runs-on: ubuntu-latest
-    environment: { name: release, deployment: false }
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        package: [ openssh-gui-bin, openssh-gui-git ]
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: KSXGitHub/github-actions-deploy-aur@v4.2.0
-        with:
-          pkgname: ${{ matrix.package }}
-          pkgbuild: ${{ matrix.package }}/PKGBUILD
-          commit_username: ${{ github.repository_owner }}
-          commit_email: ${{ github.repository_owner }}@users.noreply.github.com
-          ssh_private_key: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
-          commit_message: Update to ${{ needs.release-please.outputs.tag }}
-          updpkgsums: ${{ matrix.package == 'openssh-gui-bin' }}
-
-  winget:
-    name: winget
-    needs: [ release-please, publish ]
-    runs-on: ubuntu-slim
-    environment: { name: release, deployment: false }
-    timeout-minutes: 10
-    steps:
-      - uses: vedantmgoyal9/winget-releaser@v2
-        with:
-          identifier: frequency403.OpenSSHGUI
-          fork-user: ${{ github.repository_owner }}
-          version: ${{ needs.release-please.outputs.version }}
-          release-tag: ${{ needs.release-please.outputs.tag }}
-          installers-regex: 'Setup\.exe$'
-          # Without max-versions-to-keep, because every removed version opens another pull request at winget-pkgs.
-          token: ${{ secrets.WINGET_PUBLISH_TOKEN }}
-
-  # Skipped until the variable MICROSOFT_STORE_ID exists, because the API only updates an application that is already published.
-  store:
-    name: Microsoft Store
-    needs: [ release-please, publish ]
-    if: vars.MICROSOFT_STORE_ID != ''
-    runs-on: windows-latest
-    environment: { name: release, deployment: false }
-    timeout-minutes: 15
-    env:
-      STORE_ID: ${{ vars.MICROSOFT_STORE_ID }}
-    steps:
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          name: store-package
-
-      - uses: microsoft/microsoft-store-apppublisher@v1.4
-        with:
-          version: v0.4.5
-
-      - name: Sign in
-        env:
-          TENANT_ID: ${{ secrets.MICROSOFT_STORE_TENANT_ID }}
-          SELLER_ID: ${{ secrets.MICROSOFT_STORE_SELLER_ID }}
-          CLIENT_ID: ${{ secrets.MICROSOFT_STORE_CLIENT_ID }}
-          CLIENT_SECRET: ${{ secrets.MICROSOFT_STORE_CLIENT_SECRET }}
-        run: msstore reconfigure --tenantId $env:TENANT_ID --sellerId $env:SELLER_ID --clientId $env:CLIENT_ID --clientSecret $env:CLIENT_SECRET
-
-      # The Store accepts one submission at a time, and "msstore publish" deletes a pending one.
-      # With frequent releases, no version might ever get through the certification.
-      - name: Look for a pending submission
-        id: pending
-        run: |
-          $application = msstore apps get $env:STORE_ID | ConvertFrom-Json
-          "submission=$($application.PendingApplicationSubmission.Id)" >> $env:GITHUB_OUTPUT
-
-      - name: Skip this version
-        if: steps.pending.outputs.submission != ''
-        run: echo "::warning title=Microsoft Store::${{ needs.release-please.outputs.tag }} was not submitted, because another submission is pending. The next release includes its changes. To submit this version, run this job again after the certification."
-
-      - name: Submit
-        if: steps.pending.outputs.submission == ''
-        run: msstore publish OpenSSH-GUI-x64.msix --appId $env:STORE_ID --replacePackages
-
-  chocolatey:
-    name: Chocolatey
-    needs: [ release-please, publish ]
-    uses: ./.github/workflows/chocolatey.yml
+    uses: ./.github/workflows/publish.yml
     with:
-      tag: ${{ needs.release-please.outputs.tag }}
+      version: ${{ needs.release-please.outputs.version }}
     secrets:
+      AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+      WINGET_PUBLISH_TOKEN: ${{ secrets.WINGET_PUBLISH_TOKEN }}
+      MICROSOFT_STORE_TENANT_ID: ${{ secrets.MICROSOFT_STORE_TENANT_ID }}
+      MICROSOFT_STORE_SELLER_ID: ${{ secrets.MICROSOFT_STORE_SELLER_ID }}
+      MICROSOFT_STORE_CLIENT_ID: ${{ secrets.MICROSOFT_STORE_CLIENT_ID }}
+      MICROSOFT_STORE_CLIENT_SECRET: ${{ secrets.MICROSOFT_STORE_CLIENT_SECRET }}
       CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
-
-  opendesktop:
-    name: opendesktop
-    needs: [ release-please, publish ]
-    uses: ./.github/workflows/opendesktop.yml
-    with:
-      tag: ${{ needs.release-please.outputs.tag }}
-      dry-run: false
-    secrets:
+      CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}
       OPENDESKTOP_USERNAME: ${{ secrets.OPENDESKTOP_USERNAME }}
       OPENDESKTOP_PASSWORD: ${{ secrets.OPENDESKTOP_PASSWORD }}
-
-  cloudsmith:
-    name: Cloudsmith
-    needs: [ release-please, publish ]
-    uses: ./.github/workflows/cloudsmith.yml
-    with:
-      tag: ${{ needs.release-please.outputs.tag }}
-    secrets:
-      CLOUDSMITH_API_KEY: ${{ secrets.CLOUDSMITH_API_KEY }}

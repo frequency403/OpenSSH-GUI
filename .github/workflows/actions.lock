@@ -5,20 +5,14 @@ version: 'v0.0.3'
 workflows:
     '.github/workflows/aur.yml':
         - 'actions/checkout@v7.0.1'
-    '.github/workflows/chocolatey.yml':
-        - 'actions/checkout@v7.0.1'
     '.github/workflows/claude-review.yml':
         - 'actions/checkout@v7.0.1'
         - 'anthropics/claude-code-action@v1.0.298'
         - 'hmarr/auto-approve-action@v4.0.0'
-    '.github/workflows/cloudsmith.yml':
-        - 'cloudsmith-io/cloudsmith-cli-action@v3.5.1'
     '.github/workflows/dependabot-merge.yml': []
     '.github/workflows/docs.yml':
         - 'actions/checkout@v7.0.1'
         - 'lycheeverse/lychee-action@v2.9.0'
-    '.github/workflows/opendesktop.yml':
-        - 'labystudio/opendesktop-publish@v1.1.2'
     '.github/workflows/package.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
@@ -27,6 +21,14 @@ workflows:
     '.github/workflows/pr-title.yml':
         - 'actions/checkout@v7.0.1'
         - 'commit-check/commit-check-action@v2.28.2'
+    '.github/workflows/publish.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/download-artifact@v8.0.2'
+        - 'cloudsmith-io/cloudsmith-cli-action@v3.5.1'
+        - 'ksxgithub/github-actions-deploy-aur@v4.2.0'
+        - 'labystudio/opendesktop-publish@v1.1.2'
+        - 'microsoft/microsoft-store-apppublisher@v1.4'
+        - 'vedantmgoyal9/winget-releaser@v2'
     '.github/workflows/release-notes.yml':
         - 'actions/checkout@v7.0.1'
         - 'anthropics/claude-code-action@v1.0.298'
@@ -36,9 +38,6 @@ workflows:
         - 'actions/create-github-app-token@v3.5.0'
         - 'actions/download-artifact@v8.0.2'
         - 'googleapis/release-please-action@v5.0.4'
-        - 'ksxgithub/github-actions-deploy-aur@v4.2.0'
-        - 'microsoft/microsoft-store-apppublisher@v1.4'
-        - 'vedantmgoyal9/winget-releaser@v2'
     '.github/workflows/test-macos.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-dotnet@v6.1.0'
