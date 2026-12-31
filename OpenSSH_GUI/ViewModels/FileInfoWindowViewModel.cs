@@ -199,7 +199,11 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
                                 Buttons = MessageBoxButtons.YesNo,
                                 Icon = MaterialIconKind.QuestionMarkCircleOutline
                             }) is not MessageBoxResult.Yes)
-                        throw new OperationCanceledException("User canceled operation");
+                    {
+                        _logger.LogInformation("User declined overwrite of key file");
+                        return;
+                    }
+
                     _logger.LogInformation("User confirmed overwrite of key file");
                     result = await _keyManager.RenameKeyAsync(keyFile, filename, true, cancellationToken);
                 }
