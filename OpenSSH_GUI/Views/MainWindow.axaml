@@ -37,22 +37,6 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="MinHeight" Value="60" />
             <Setter Property="Tag" Value="{Binding IsAccessibleByOthers}" x:DataType="keys:SshKeyFile" />
-            <Setter Property="ToolTip.ShowDelay" Value="0" />
-            <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
-            <Setter Property="ToolTip.Tip">
-                <Template>
-                    <StackPanel x:DataType="keys:SshKeyFile">
-                        <StackPanel IsVisible="{Binding !Password.IsValid}">
-                            <Label IsVisible="{Binding !NeedsPassword}"
-                                   Content="{x:Static openSshGui:StringsAndTexts.MainWindowKeyNotPasswordProtected}" />
-                            <Label IsVisible="{Binding NeedsPassword}"
-                                   Content="{x:Static openSshGui:StringsAndTexts.MainWindowKeyPasswordProtectedLocked}" />
-                        </StackPanel>
-                        <Label IsVisible="{Binding Password.IsValid}"
-                               Content="{x:Static openSshGui:StringsAndTexts.MainWindowKeyPasswordProtectedUnlocked}" />
-                    </StackPanel>
-                </Template>
-            </Setter>
         </Style>
         <Style Selector="DataGridRow[Tag=True]">
             <Setter Property="Background" Value="{DynamicResource WarningBackgroundBrush}" />
@@ -74,6 +58,15 @@
         </Style>
         <Style Selector="DataGrid.fold-fingerprint TextBlock.folded.fingerprint">
             <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <!-- The theme makes buttons gray below the pointer, so that they look disabled. -->
+        <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
+            <Setter Property="Opacity" Value="0.8" />
+        </Style>
+        <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}" />
+            <Setter Property="Opacity" Value="0.6" />
         </Style>
         <Style Selector="Button.Status">
             <Setter Property="Background" Value="{DynamicResource ForegroundSecondaryBrush}" />
@@ -134,15 +127,18 @@
                     </DataGridTemplateColumn.Header>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="keys:SshKeyFile">
-                            <StackPanel Margin="5" VerticalAlignment="Center">
-                                <TextBlock Padding="5 2" Text="{Binding FileName}" HorizontalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AbsoluteFilePath}" />
-                                <TextBlock Classes="folded comment" Padding="5 2" Text="{Binding Comment}" HorizontalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Comment}"
-                                           IsEnabled="{Binding !NeedsPassword}" />
-                                <TextBlock Classes="folded fingerprint" Padding="5 2" Text="{Binding Fingerprint}" HorizontalAlignment="Center"
-                                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Fingerprint}" />
-                            </StackPanel>
+                            <!-- The transparent background makes the whole cell show the tooltip, not only the text. -->
+                            <Border Name="FileNameCell" Background="Transparent" ToolTip.Tip="{Binding AbsoluteFilePath}">
+                                <StackPanel Margin="5" VerticalAlignment="Center">
+                                    <TextBlock Padding="5 2" Text="{Binding FileName}" HorizontalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Classes="folded comment" Padding="5 2" Text="{Binding Comment}" HorizontalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Comment}"
+                                               IsEnabled="{Binding !NeedsPassword}" />
+                                    <TextBlock Classes="folded fingerprint" Padding="5 2" Text="{Binding Fingerprint}" HorizontalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Fingerprint}" />
+                                </StackPanel>
+                            </Border>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -178,10 +174,12 @@
                     </DataGridTemplateColumn.Header>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="keys:SshKeyFile">
-                            <TextBlock Padding="5" Text="{Binding Comment}" Margin="5"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Comment}"
-                                       IsEnabled="{Binding !NeedsPassword}" />
+                            <Border Background="Transparent" ToolTip.Tip="{Binding Comment}">
+                                <TextBlock Padding="5" Text="{Binding Comment}" Margin="5"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis"
+                                           IsEnabled="{Binding !NeedsPassword}" />
+                            </Border>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

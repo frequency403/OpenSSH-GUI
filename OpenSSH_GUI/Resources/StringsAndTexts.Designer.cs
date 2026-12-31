@@ -867,21 +867,9 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string MainWindowKeyNotPasswordProtected {
-            get {
-                return ResourceManager.GetString("MainWindowKeyNotPasswordProtected", resourceCulture);
-            }
-        }
-        
         public static string MainWindowKeyPasswordProtectedLocked {
             get {
                 return ResourceManager.GetString("MainWindowKeyPasswordProtectedLocked", resourceCulture);
-            }
-        }
-        
-        public static string MainWindowKeyPasswordProtectedUnlocked {
-            get {
-                return ResourceManager.GetString("MainWindowKeyPasswordProtectedUnlocked", resourceCulture);
             }
         }
         

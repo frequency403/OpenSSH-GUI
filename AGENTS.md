@@ -145,7 +145,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
   - Use resx (`OpenSSH_GUI/Resources/StringsAndTexts.resx`) for user-facing text, and add every new key to **both** `StringsAndTexts.resx` and `StringsAndTexts.de.resx`. Both files hold the same keys (checked by `ResourceTests`). The texts of the dialogs are in `OpenSSH_GUI.Dialogs/Resources/DialogTexts.resx`, in the same way.
   - Window-specific keys use the window-name prefix (e.g. `MainWindow...`); shared keys (e.g. `Error`, `CancelAndClose`, `SaveAndClose`, `HostKeyUnknownTitle`) may be unprefixed.
   - The generated class lives in `OpenSSH_GUI.Resources`: `using OpenSSH_GUI.Resources;` in C#; `xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"` and `{x:Static openSshGui:StringsAndTexts.Key}` in XAML.
-- **Buttons:** an icon shows what a button does, and its tooltip explains it. Do not add buttons with a text, and no texts in a window that explain a button. Do not squeeze windows: use the spacing of the existing ones.
+- **Buttons:** an icon shows what a button does, and its tooltip explains it. An icon or text without a button gets its tooltip on a transparent `Border` that fills the area around it, because an icon itself reacts only where its lines are. Rows and other containers have no tooltip of their own. Do not add buttons with a text, and no texts in a window that explain a button. Do not squeeze windows: use the spacing of the existing ones.
 - **Window sizes:** users can set the font size from 8 to 48. `WindowBase` enlarges every window with the font, up to the size of the screen.
   - Windows that cannot be resized have a `Width`, `SizeToContent="Height"` and a `ScrollViewer`. All others have `MinWidth` and `MinHeight`.
   - Do not set a fixed `Height` on a control with text. Use `Auto` rows, and `SharedSizeGroup` to align columns of different rows.
@@ -227,7 +227,7 @@ Changes here need tests and careful review.
 - **Real keys:** generate with SshNet.Keygen (`SshKey.Generate`); see `BasicSshKeyFileInformationTests`, `SshKeyManagerPasswordTests`.
 - **Cross-platform:** CI runs tests on Ubuntu, Windows and macOS; tests must pass on all three.
 - **Real programs:** `GitSetupUiTests` run `git` with a configuration of their own (`GIT_CONFIG_GLOBAL`). `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests` and `UploadKeyUiTests` start `sshd` (`SshTestServer`) as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
-- **Coverage gaps:** only the names of controls, the options menu, the row of a locked key, the hints in the key list and the space for the buttons below it are tested in the main and settings windows. Add tests when you change these areas.
+- **Coverage gaps:** only the names of controls, the options menu, the row of a locked key, the hints and their tooltips in the key list and the space for the buttons below it are tested in the main and settings windows. Add tests when you change these areas.
 
 ## Branches, versioning, commits and PRs
 

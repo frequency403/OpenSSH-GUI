@@ -294,14 +294,8 @@
     <data name="MainWindowReloadingKeys" xml:space="preserve">
         <value>Schlüssel werden neu geladen...</value>
     </data>
-    <data name="MainWindowKeyNotPasswordProtected" xml:space="preserve">
-        <value>Schlüssel ist nicht passwortgeschützt</value>
-    </data>
     <data name="MainWindowKeyPasswordProtectedLocked" xml:space="preserve">
         <value>Schlüssel ist passwortgeschützt und kann erst nach Eingabe des Passworts verwendet werden</value>
-    </data>
-    <data name="MainWindowKeyPasswordProtectedUnlocked" xml:space="preserve">
-        <value>Schlüssel ist passwortgeschützt und mit korrektem Passwort geöffnet</value>
     </data>
     <data name="MainWindowProvidePassword" xml:space="preserve">
         <value>Passwort eingeben</value>

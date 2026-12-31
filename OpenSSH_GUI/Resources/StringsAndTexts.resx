@@ -307,14 +307,8 @@
     <data name="MainWindowReloadingKeys" xml:space="preserve">
         <value>Reloading keys...</value>
     </data>
-    <data name="MainWindowKeyNotPasswordProtected" xml:space="preserve">
-        <value>Key is not password protected</value>
-    </data>
     <data name="MainWindowKeyPasswordProtectedLocked" xml:space="preserve">
         <value>Key is password protected and cannot be used until a password is provided</value>
-    </data>
-    <data name="MainWindowKeyPasswordProtectedUnlocked" xml:space="preserve">
-        <value>Key is password protected and opened with correct password</value>
     </data>
     <data name="MainWindowProvidePassword" xml:space="preserve">
         <value>Provide Password</value>
