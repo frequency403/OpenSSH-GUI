@@ -54,6 +54,13 @@ More screenshots and all options are in the [user guide](docs/usage.md).
 - [Fix "UNPROTECTED PRIVATE KEY FILE"](https://frequency403.github.io/OpenSSH-GUI/unprotected-private-key-file/)
 - [Fix "Could not open a connection to your authentication agent"](https://frequency403.github.io/OpenSSH-GUI/ssh-agent-connection-error/)
 
+<a href="https://www.linuxlinks.com/openssh-gui-graphical-frontend/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/linuxlinks-badge-black.png">
+    <img src="docs/images/linuxlinks-badge-white.png" width="240" height="80" alt="Featured on LinuxLinks">
+  </picture>
+</a>
+
 ## Contributing
 
 Bug reports and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md) and the [development notes](docs/development.md). Ask questions in the [discussions](https://github.com/frequency403/OpenSSH-GUI/discussions), and report vulnerabilities as described in [SECURITY.md](SECURITY.md).
