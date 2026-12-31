@@ -8,6 +8,7 @@ using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
+using OpenSSH_GUI.Extensions;
 using OpenSSH_GUI.Resources;
 using ReactiveUI;
 using ReactiveUI.Primitives;
@@ -197,13 +198,12 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
             if (!string.IsNullOrWhiteSpace(Comment))
                 genParm.Comment = Comment;
 
-            var genResult = await _sshKeyManager.GenerateNewKey(fullNewFilePath, genParm);
-            genResult.ThrowIfFailure();
+            (await _sshKeyManager.GenerateNewKey(fullNewFilePath, genParm)).ThrowIfFailure();
         }
         catch (Exception e)
         {
             _logger.LogError(e, "Error creating key");
-            await _messageBoxProvider.ShowErrorMessageBoxAsync(e, StringsAndTexts.Error);
+            await _messageBoxProvider.ShowKeyErrorAsync(StringsAndTexts.Error, e);
             CloseOnBooleanSubmit = false;
         }
     }

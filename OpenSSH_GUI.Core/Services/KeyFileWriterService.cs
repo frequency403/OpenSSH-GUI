@@ -21,15 +21,8 @@ public class KeyFileWriterService(ILogger<KeyFileWriterService> logger) : IKeyFi
     public async ValueTask WriteToFile(string filePath, string content,
         bool overwrite = false, Encoding? encoding = null)
     {
-        if (encoding is null)
-        {
-            encoding ??= Encoding.UTF8;
-            logger.LogDebug("Using default encoding: {encoding}", encoding.EncodingName);
-        }
-        else
-        {
-            logger.LogDebug("Using encoding: {encoding}", encoding.EncodingName);
-        }
+        encoding ??= Encoding.UTF8;
+        logger.LogDebug("Using encoding: {encoding}", encoding.EncodingName);
 
         var fileInfo = new FileInfo(filePath);
         if (fileInfo.Exists && !overwrite)

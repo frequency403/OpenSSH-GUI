@@ -909,4 +909,13 @@ eval "$(ssh-agent)"</value>
     <data name="MainWindowCopyPublicKey" xml:space="preserve">
         <value>Öffentlichen Schlüssel kopieren</value>
     </data>
+    <data name="KeyErrorBusy" xml:space="preserve">
+        <value>Es läuft noch ein anderer Vorgang mit Schlüsseln. Versuchen Sie es erneut, sobald er beendet ist.</value>
+    </data>
+    <data name="KeyErrorFileExists" xml:space="preserve">
+        <value>Eine Datei mit dem Namen {0} existiert bereits. Benennen Sie sie um oder verschieben Sie sie.</value>
+    </data>
+    <data name="KeyErrorNotLoaded" xml:space="preserve">
+        <value>Der Schlüssel ist gesperrt oder seine Datei konnte nicht gelesen werden.</value>
+    </data>
 </root>

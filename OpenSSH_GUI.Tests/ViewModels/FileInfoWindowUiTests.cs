@@ -14,6 +14,7 @@ using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
+using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
 using Shouldly;
@@ -191,7 +192,8 @@ public sealed class FileInfoWindowUiTests : IDisposable
             TaskCreationOptions.RunContinuationsAsynchronously);
 
         _messageBoxes
-            .ShowErrorMessageBoxAsync(Arg.Any<Exception>())
+            .ShowMessageBoxAsync(
+                Arg.Any<string>(), StringsAndTexts.FileInfoWindowFilenameInvalid, Arg.Any<MessageBoxButtons>(), Arg.Any<MaterialIconKind>())
             .Returns(_ =>
             {
                 errorShown.TrySetResult();
@@ -206,7 +208,8 @@ public sealed class FileInfoWindowUiTests : IDisposable
         await WaitAsync(() => errorShown.Task.IsCompleted);
 
         await _messageBoxes.Received(1)
-            .ShowErrorMessageBoxAsync(Arg.Any<Exception>());
+            .ShowMessageBoxAsync(
+                Arg.Any<string>(), StringsAndTexts.FileInfoWindowFilenameInvalid, Arg.Any<MessageBoxButtons>(), Arg.Any<MaterialIconKind>());
 
         File.Exists(key.AbsoluteFilePath).ShouldBeTrue();
         File.Exists(originalPath).ShouldBeTrue();

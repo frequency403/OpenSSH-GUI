@@ -36,10 +36,11 @@ public sealed class KeyFileBackupService : IKeyFileBackupService, IDisposable
     public void Dispose() { _loggerFactory?.Dispose(); }
 
     /// <inheritdoc />
-    public IEnumerable<BackedUpFile> BackupFiles(params FileInfo[] files)
+    public IReadOnlyList<BackedUpFile> BackupFiles(params FileInfo[] files)
     {
         if (_operationDirectory is not { } directory)
             throw new InvalidOperationException("Files can only be backed up during an operation.");
+        var backups = new List<BackedUpFile>();
         foreach (var file in files.Where(file => File.Exists(file.FullName)))
         {
             var destination = Path.Combine(directory, string.Join(".", file.Name, BackupFileExtension));
@@ -51,8 +52,10 @@ public sealed class KeyFileBackupService : IKeyFileBackupService, IDisposable
             };
             backup.Backup();
             WriteToOperationLog(LogLevel.Debug, "Successfully backed up file {file}", file.FullName);
-            yield return backup;
+            backups.Add(backup);
         }
+
+        return backups;
     }
 
     /// <inheritdoc />
