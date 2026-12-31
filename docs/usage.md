@@ -104,7 +104,7 @@ The main window lists all discovered SSH keys in a table. Each row shows:
 - Comment
 - Action buttons: upload the public key to the server (only while connected), export public key, export private key, set up the key for GitHub, GitLab and Git, open FileInfo window
 
-The fingerprint is also shown for locked keys. The exception is a locked key in an older PEM format without a `.pub` file. The export buttons work after you unlocked the key.
+The fingerprint is also shown for locked keys. The exception is a locked key in an older PEM format without a `.pub` file. The export buttons work after you unlocked the key. The clipboard history of Windows and KDE does not keep a copied private key.
 
 Keys are recognized by their content, so names with dots such as `server.example.com` work. Backup copies (`.bak`, `.old`) are left out.
 
