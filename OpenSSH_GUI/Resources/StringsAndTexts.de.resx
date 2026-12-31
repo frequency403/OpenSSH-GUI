@@ -204,6 +204,9 @@
     <data name="ConnectToServerSshConnectionString" xml:space="preserve">
         <value>Verbunden mit ssh://{0}@{1}</value>
     </data>
+    <data name="ConnectToServerSshConnectionStringWithJumpHosts" xml:space="preserve">
+        <value>Verbunden mit ssh://{0}@{1} über {2}</value>
+    </data>
     <data name="MainWindowConnectMenuConnect" xml:space="preserve">
         <value>Verbindung herstellen</value>
     </data>

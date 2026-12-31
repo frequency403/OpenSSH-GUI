@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Net;
+using System.Text;
 using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
@@ -54,12 +55,12 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     private PlatformID _serverOs = PlatformID.Other;
 
     private ServerConnection(ConnectionCredentials? credentials = null,
-        Func<HostKeyInfo, bool>? hostKeyValidator = null, IEnumerable<string>? knownKeyTypes = null)
+        Func<HostKeyInfo, bool>? hostKeyValidator = null, IEnumerable<string>? knownKeyTypes = null, int? tunnelPort = null)
     {
         ConnectionCredentials = credentials ?? ConnectionCredentials.Empty;
         _loginKeys = ConnectionCredentials.Keys
             .Where(key => key.PrivateKeyFile is not null).Select(key => key.AuthorizedKey.Blob).ToHashSet();
-        var connectionInfo = ConnectionCredentials.GetConnectionInfo();
+        var connectionInfo = ConnectionCredentials.GetConnectionInfo(tunnelPort);
         SshAlgorithms.RemoveOutdated(connectionInfo);
         SshAlgorithms.PreferKnownKeyTypes(connectionInfo, knownKeyTypes ?? []);
         ClientConnection = new SshClient(connectionInfo)
@@ -75,6 +76,7 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         FileTransferConnection.ErrorOccurred += OnErrorOccurred;
 
         // Without a validator every host key would be accepted - reject unless explicitly verified.
+        // The key belongs to the server of the credentials, also when the connection goes to the local port of a tunnel.
         hostKeyValidator ??= _ => false;
         EventHandler<HostKeyEventArgs> onHostKeyReceived = (_, args) =>
             args.CanTrust = hostKeyValidator(
@@ -95,6 +97,12 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         get;
         init => this.RaiseAndSetIfChanged(ref field, value);
     }
+
+    /// <summary>The connection that carries this one. It is closed together with this connection.</summary>
+    internal ServerConnection? JumpHost { get; set; }
+
+    /// <summary>The local port that leads to the next server, see <see cref="OpenTunnelAsync" />.</summary>
+    internal int? TunnelPort { get; private set; }
 
     private SshClient ClientConnection
     {
@@ -120,6 +128,7 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         _disposables.Dispose();
         FileTransferConnection.Dispose();
         ClientConnection.Dispose();
+        JumpHost?.Dispose();
     }
 
     /// <summary>
@@ -131,9 +140,10 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     ///     during the key exchange when it returns <c>false</c>.
     /// </param>
     /// <param name="knownKeyTypes">The key types that <c>known_hosts</c> contains for the server. They are requested first.</param>
+    /// <param name="tunnelPort">The <see cref="TunnelPort" /> of the jump host, or <see langword="null" /> to connect directly.</param>
     public static ServerConnection WithCredentials(ConnectionCredentials credentials,
-        Func<HostKeyInfo, bool> hostKeyValidator, IEnumerable<string>? knownKeyTypes = null) =>
-        new(credentials, hostKeyValidator, knownKeyTypes);
+        Func<HostKeyInfo, bool> hostKeyValidator, IEnumerable<string>? knownKeyTypes = null, int? tunnelPort = null) =>
+        new(credentials, hostKeyValidator, knownKeyTypes, tunnelPort);
 
     public async ValueTask<bool> ConnectToServerAsync(CancellationToken token = default)
     {
@@ -146,6 +156,21 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         ServerOs = await GetServerOsAsync(token);
         ConnectionTime = DateTime.Now;
         return ServerOs != PlatformID.Other && IsConnected;
+    }
+
+    /// <summary>
+    ///     Logs in without SFTP and forwards a free local port to the next server, like a <c>ProxyJump</c>. Only this computer
+    ///     can reach the port. The port is closed together with this connection.
+    /// </summary>
+    /// <returns>The <see cref="TunnelPort" />.</returns>
+    public async ValueTask<int> OpenTunnelAsync(string host, int port, CancellationToken token = default)
+    {
+        await ClientConnection.ConnectAsync(token);
+        var tunnel = new ForwardedPortLocal(IPAddress.Loopback.ToString(), 0, host, (uint)port).DisposeWith(_disposables);
+        ClientConnection.AddForwardedPort(tunnel);
+        tunnel.Start();
+        TunnelPort = (int)tunnel.BoundPort;
+        return TunnelPort.Value;
     }
 
     /// <summary>

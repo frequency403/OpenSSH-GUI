@@ -258,12 +258,34 @@ Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). 
 
 The connection window supports:
 
-- **Preconfigured connections** — the hosts from `~/.ssh/config`. Like `ssh`, a host without `IdentityFile` uses all unlocked keys, and a host without `User` uses your user name
+- **Preconfigured connections** — the hosts from `~/.ssh/config`. Like `ssh`, a host without `IdentityFile` uses all unlocked keys, and a host without `User` uses your user name. From version 3.10.0, values from other matching `Host` blocks such as `Host *` count too, and the first value wins
 - Manual entry of hostname (with a port as `host:2222`), username, and either a password or a public key from the recognised key list
 - **Test connection** button — attempts a connection and shows a colour-coded status badge (unknown / success / failed)
 - After a successful test, the **Accept** button becomes active and establishes the session for the rest of the UI
 
 If `known_hosts` does not contain the key of the server, the application shows its fingerprint and asks. A warning at the top means that another key type is already known for this host.
+
+#### Connect through a jump host
+
+This works from version 3.10.0. If the SSH config contains `ProxyJump` for a host, the application connects through these servers, also with several of them (`ProxyJump first,second`):
+
+```
+Host bastion
+    HostName bastion.example.com
+    User ops
+
+Host internal
+    HostName 10.0.0.5
+    ProxyJump bastion
+```
+
+- Choose the host under the preconfigured connections, or enter an address that a `Host` line with `ProxyJump` matches. After the test, the tooltip of the status names the jump hosts.
+- User, port and key of a jump host come from its own `Host` block. The login there needs an unlocked key; a password only works for the last server.
+- The host key of every server on the way is checked, each under its own name in `known_hosts`.
+- If `ProxyJump` is in `Host *`, add `ProxyJump none` to the block of the jump host above it. Like `ssh`, the application stops at a loop otherwise.
+- While the connection is open, a random port on `127.0.0.1` leads to the server through the jump host. Other computers cannot reach it.
+
+`ProxyCommand` and `Match` blocks are not evaluated.
 
 Servers that only support outdated algorithms (key exchange with SHA-1, CBC ciphers or host key signatures with SHA-1) cannot be reached. The OpenSSH client does not offer them either. The error message names the algorithm.
 
