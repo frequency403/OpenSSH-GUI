@@ -147,7 +147,7 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
 
     [ReactiveCommand]
     private Task DeleteLookupPathAsync(string path, CancellationToken cancellationToken = default) =>
-        _mutableConfiguration.SetPropertyValueAsync(conf => conf.LookupPaths, _mutableConfiguration.Current.LookupPaths.Where(p => p != path).ToArray(), cancellationToken);
+        _mutableConfiguration.ExecuteConfigurationUpdateAsync(conf => conf.LookupPaths = [..conf.LookupPaths.Where(p => p != path)], cancellationToken);
 
     [ReactiveCommand]
     private async Task AddLookupPathAsync(CancellationToken cancellationToken = default)
@@ -189,8 +189,7 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
                     continue;
                 }
                 _logger.LogDebug("Adding lookup path: {Path}", folder);
-                await _mutableConfiguration.SetPropertyValueAsync(
-                    conf => conf.LookupPaths, _mutableConfiguration.Current.LookupPaths.Append(localPathNullable).ToArray(), cancellationToken);
+                await _mutableConfiguration.ExecuteConfigurationUpdateAsync(conf => conf.LookupPaths = [..conf.LookupPaths, localPathNullable], cancellationToken);
             }
         }
     }
@@ -200,7 +199,7 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
     {
         FontSize = obj; // the reset button passes the value directly
         _application.Resources[App.SystemFontSize] = obj;
-        await _mutableConfiguration.SetPropertyValueAsync(conf => conf.FontSize, obj);
+        await _mutableConfiguration.ExecuteConfigurationUpdateAsync(conf => conf.FontSize = obj);
     }
 
 
@@ -255,7 +254,7 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
         ApplicationConfiguration.Write(ApplicationConfiguration.DefaultApplicationConfigurationFileFullPath, ApplicationConfiguration.Default);
 
         stopWatch.Stop();
-        _logger.LogInformation("Cache cleared in {ElapsedTime} ms", stopWatch.Elapsed.Milliseconds);
+        _logger.LogInformation("Cache cleared in {ElapsedTime} ms", stopWatch.ElapsedMilliseconds);
     }
 
     [ReactiveCommand]
@@ -293,7 +292,7 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
             };
             _logger.LogDebug("Changing Theme Variant to {ThemeVariant}", themeVariant.Key);
             _application.RequestedThemeVariant = themeVariant;
-            await _mutableConfiguration.SetPropertyValueAsync(conf => conf.PreferredTheme, variant);
+            await _mutableConfiguration.ExecuteConfigurationUpdateAsync(conf => conf.PreferredTheme = variant);
         }
         catch (Exception e)
         {
@@ -325,6 +324,6 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
             return;
         _levelSwitch.MinimumLevel = obj.NewLevel;
         _logger.LogCritical("Log level changed from {OldLogLevel} to {NewLogLevel}", obj.OldLevel, obj.NewLevel);
-        await _mutableConfiguration.SetPropertyValueAsync(conf => conf.LogLevel, obj.NewLevel);
+        await _mutableConfiguration.ExecuteConfigurationUpdateAsync(conf => conf.LogLevel = obj.NewLevel);
     }
 }

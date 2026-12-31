@@ -44,7 +44,7 @@ Run from the repo root. **Always pass `OpenSSH_GUI.slnx` or an explicit `.csproj
 
 ```bash
 dotnet restore OpenSSH_GUI.slnx
-dotnet build OpenSSH_GUI.slnx --configuration Release --no-restore
+dotnet build OpenSSH_GUI.slnx --configuration Release --no-restore                # CI adds -warnaserror
 dotnet test OpenSSH_GUI.slnx --configuration Release --no-build   # same as CI
 
 dotnet run --project OpenSSH_GUI                                        # run the app
@@ -86,7 +86,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
    - `UseSerilog` (`MinimumLevel.ControlledBy(levelSwitch)`).
 4. Starts Avalonia with `App` resolved **from DI** (`App` is a singleton, `Application` forwards to it), using `UseReactiveUI(... WithExceptionHandler(ExceptionHandler))`.
    - `UseWaylandWithFallback()` (package `Avalonia.Wayland`) selects native Wayland on Linux. It falls back to X11 without a compositor and when the compositor is too old (Sway 1.9). Do not replace it by a check of `WAYLAND_DISPLAY` with `UseWayland()`, which has no fallback.
-   - Wayland has no window icons. The desktop finds the icon through `WaylandPlatformOptions.AppId`, which must be the name of the `.desktop` file.
+   - Wayland has no window icons. The desktop finds the icon through `WaylandPlatformOptions.AppId`, which must be the name of the `.desktop` file. The id is `ApplicationId` in `Directory.Build.props`.
 
 `App.OnFrameworkInitializationCompleted`:
 - initializes SSH.NET logging (`SshNetLoggingConfiguration.InitializeLogging`);
@@ -120,7 +120,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 ### Configuration
 - App config is `ApplicationConfiguration` (`OpenSSH_GUI.Core/Configuration/`): `required` properties with DataAnnotations, validated on start.
 - JSON uses the source-generated `SourceGenerationContext`, declared at the bottom of `OpenSSH_GUI.Core/Configuration/ApplicationConfiguration.cs`. Add new serializable types there as `[JsonSerializable(typeof(X))]`.
-- Read app config via `IMutableConfiguration<ApplicationConfiguration>.Current` or `IOptionsMonitor<ApplicationConfiguration>` (`MutableConfiguration<T>` wraps the monitor). Write only through `IMutableConfiguration<T>` (`ExecuteConfigurationUpdateAsync` / `SetPropertyValueAsync`), which writes a temp file (`Path.GetTempFileName()`) and moves it over the target under a semaphore. React to the `ConfigurationChanged` event.
+- Read app config via `IMutableConfiguration<ApplicationConfiguration>.Current` or `IOptionsMonitor<ApplicationConfiguration>` (`MutableConfiguration<T>` wraps the monitor). Write only through `IMutableConfiguration<T>` (`ExecuteConfigurationUpdateAsync(c => c.X = value)`), which writes a temp file (`Path.GetTempFileName()`) and moves it over the target under a semaphore. React to the `ConfigurationChanged` event.
 - `GitHosts` holds the entries of the Git menu, and an empty list stays empty. `GitProvider.All` is the only place that knows the providers: a new one is one entry there, without other code. Everything else is "Other provider". The settings file can be edited by hand, so only use hosts with `GitHost.IsValid` (the key page is opened, so only `http` and `https`).
 - `WindowSizes` holds the sizes that the user gave the resizable windows, for the default font size. `WindowBase` reads and writes them, a new window needs no code for it.
 - SSH config is **not** registered as options: inject `IConfiguration` and call `GetSection("SshConfig").Get<SshConfiguration>()` (as in `DirectoryCrawler`, `ConnectToServerViewModel`).
@@ -291,9 +291,10 @@ Changes here need tests and careful review.
   - `packaging/chocolatey/` (the nuspec file, the install script, `VERIFICATION.txt` and the `.ignore` file name the setup);
   - `images/openssh-gui.svg` (AppImage icon) and `images/openssh-gui.ico` (application, window and NSIS icon). `images/openssh-gui-light.ico` is the window icon of the light theme.
 
-  The AUR packages take `openssh-gui.desktop`, `images/openssh-gui.svg`, `packaging/appicon.png` and `LICENSE` from the tag. The AppImage uses `packaging/openssh-gui.desktop`, whose macros PupNet replaces, and `packaging/openssh-gui.metainfo.xml`. The metadata has no macros, because a Flatpak uses the same file. Its id is the `AppId` of the PupNet configuration and must end with the name of the repository, as Flathub requires. release-please updates the version, the date and the links to the screenshots in it. The `<description>` of the release is written by hand for the users of software centers: a few short sentences, no list of commits. The first PR with a visible change after a release replaces the text, later ones add to it. The job `release-notes` in `package.yml` fails in the release PR while the text is missing or still the one of the previous release. After a correction on `main`, run that job again.
+  The AUR packages take `openssh-gui.desktop`, `images/openssh-gui.svg`, `packaging/appicon.png` and `LICENSE` from the tag. The AppImage uses `packaging/openssh-gui.desktop`, whose macros PupNet replaces, and `packaging/openssh-gui.metainfo.xml`. The metadata has no macros, because a Flatpak uses the same file. Its id is `ApplicationId` and must end with the name of the repository, as Flathub requires. release-please updates the version, the date and the links to the screenshots in it. The `<description>` of the release is written by hand for the users of software centers: a few short sentences, no list of commits. The first PR with a visible change after a release replaces the text, later ones add to it. The job `release-notes` in `package.yml` fails in the release PR while the text is missing or still the one of the previous release. After a correction on `main`, run that job again.
 - `openssh-gui-git` derives its version in `pkgver()` and builds `#branch=main`. Keep its version scheme, and keep the source URL separate from `url`.
 - Project links: `PackageProjectUrl` (website) and `RepositoryUrl` (GitHub) in `Directory.Build.props` are used by the application. The same website is in both PKGBUILDs, `packaging/openssh-gui.metainfo.xml`, `packaging/openssh-gui.pupnet.conf`, `installer/OpenSSH-GUI.nsi`, `packaging/chocolatey/openssh-gui.nuspec`, the README and the "About" section on GitHub.
+- Application id: `ApplicationId` in `Directory.Build.props` is used by the application and by `openssh-gui-git/PKGBUILD`. `packaging/openssh-gui.pupnet.conf`, `packaging/openssh-gui.metainfo.xml` and `openssh-gui-bin/PKGBUILD` cannot read it and repeat it; `ApplicationIdTests` compares them. `CFBundleIdentifier` is a different id. Do not change it, macOS would treat the application as a new one.
 
 ## Known quirks (don't "fix" these unasked, and don't trip over them)
 

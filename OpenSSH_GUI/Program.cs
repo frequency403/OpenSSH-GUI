@@ -26,12 +26,6 @@ internal sealed class Program
     public const string AppName = "OpenSSH GUI";
     public const string VersionEnvVar = "RUNNING_VERSION";
 
-    /// <summary>
-    ///     The name of the <c>.desktop</c> file. Wayland has no window icons: the desktop finds the icon of the application
-    ///     with this id.
-    /// </summary>
-    private const string WaylandAppId = "io.github.frequency403.OpenSSH-GUI";
-
     private static string GetHostVersion(Assembly? assembly) => assembly?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
                                                                     ?.InformationalVersion
                                                                 ?? Assembly.GetEntryAssembly()?.GetName().Version?.ToString()
@@ -68,7 +62,7 @@ internal sealed class Program
         var bootstrapConfig = ApplicationConfiguration.LoadOrRepair(ApplicationConfiguration.DefaultApplicationConfigurationFileFullPath);
         var levelSwitch = new LoggingLevelSwitch(bootstrapConfig.LogLevel);
 
-        var host = new HostBuilder() // without appsettings.json from the working directory and without environment variables
+        using var host = new HostBuilder() // without appsettings.json from the working directory and without environment variables
             .AddMutableConfiguration(ApplicationConfiguration.DefaultApplicationConfigurationFileFullPath, SourceGenerationContext.Default.ApplicationConfiguration, false)
             .ConfigureAppConfiguration(ConfigureAppConfiguration)
             .ConfigureServices(services => services.AddSingleton(levelSwitch))
@@ -82,7 +76,8 @@ internal sealed class Program
             .UsePlatformDetect()
             // Uses X11 when there is no Wayland compositor. Has no effect on Windows and macOS.
             .UseWaylandWithFallback()
-            .With(new WaylandPlatformOptions { AppId = WaylandAppId })
+            // Wayland has no window icons: the desktop finds the icon through the .desktop file with this name.
+            .With(new WaylandPlatformOptions { AppId = Assembly.GetExecutingAssembly().GetMetadata("ApplicationId") })
             .WithInterFont()
             // The start must not depend on fonts of the operating system.
             .With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" })

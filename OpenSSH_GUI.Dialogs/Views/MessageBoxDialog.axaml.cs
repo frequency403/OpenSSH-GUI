@@ -66,12 +66,6 @@ public partial class MessageBoxDialog : Window
                 PART_NoButton.IsVisible = true;
                 PART_NoButton.IsCancel = true;
                 break;
-
-            case MessageBoxButtons.YesNoCancel:
-                PART_YesButton.IsVisible = true;
-                PART_NoButton.IsVisible = true;
-                PART_CancelButton.IsVisible = true;
-                break;
         }
     }
 

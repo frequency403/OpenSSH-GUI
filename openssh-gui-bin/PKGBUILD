@@ -30,6 +30,6 @@ package() {
   install -Dm755 "openssh-gui-${pkgver}" "${pkgdir}/usr/bin/openssh-gui"
   install -Dm644 "openssh-gui-${pkgver}.svg" "${pkgdir}/usr/share/icons/hicolor/scalable/apps/openssh-gui.svg"
   install -Dm644 "openssh-gui-${pkgver}.png" "${pkgdir}/usr/share/icons/hicolor/256x256/apps/openssh-gui.png"
-  install -Dm644 "openssh-gui-${pkgver}.desktop" "${pkgdir}/usr/share/applications/io.github.frequency403.openssh_gui.desktop"
+  install -Dm644 "openssh-gui-${pkgver}.desktop" "${pkgdir}/usr/share/applications/io.github.frequency403.OpenSSH-GUI.desktop"
   install -Dm644 "LICENSE-${pkgver}" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }

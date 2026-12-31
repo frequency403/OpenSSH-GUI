@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Material.Icons;
 using ReactiveUI;
 using ReactiveUI.Primitives;
-using ReactiveUI.Primitives.Disposables;
 
 namespace OpenSSH_GUI.Resources.Controls;
 
@@ -73,21 +72,9 @@ public partial class SubmitButtons : UserControl
     public static readonly DirectProperty<SubmitButtons, bool> IsBusyProperty =
         AvaloniaProperty.RegisterDirect<SubmitButtons, bool>(nameof(IsBusy), c => c.IsBusy);
 
-    private readonly MultipleDisposable _disposables = new();
     private IDisposable? _isExecuting;
 
-    public SubmitButtons()
-    {
-        this.WhenAnyValue(x => x.AbortButtonContent)
-            .Subscribe(x => AbortButtonContentEnabled = x is not null)
-            .DisposeWith(_disposables);
-
-        this.WhenAnyValue(x => x.SubmitButtonContent)
-            .Subscribe(x => SubmitButtonContentEnabled = x is not null)
-            .DisposeWith(_disposables);
-
-        InitializeComponent();
-    }
+    public SubmitButtons() { InitializeComponent(); }
 
     public bool AbortButtonContentEnabled
     {
@@ -98,7 +85,11 @@ public partial class SubmitButtons : UserControl
     public Control? AbortButtonContent
     {
         get;
-        set => SetAndRaise(AbortButtonContentProperty, ref field, value);
+        set
+        {
+            SetAndRaise(AbortButtonContentProperty, ref field, value);
+            AbortButtonContentEnabled = value is not null;
+        }
     } = null;
 
     public bool SubmitButtonContentEnabled
@@ -110,7 +101,11 @@ public partial class SubmitButtons : UserControl
     public Control? SubmitButtonContent
     {
         get;
-        set => SetAndRaise(SubmitButtonContentProperty, ref field, value);
+        set
+        {
+            SetAndRaise(SubmitButtonContentProperty, ref field, value);
+            SubmitButtonContentEnabled = value is not null;
+        }
     } = null;
 
 
@@ -182,11 +177,4 @@ public partial class SubmitButtons : UserControl
         get;
         set => SetAndRaise(SubmitButtonIconKindProperty, ref field, value);
     } = MaterialIconKind.CheckOutline;
-
-    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnDetachedFromVisualTree(e);
-        _disposables.Dispose();
-        _isExecuting?.Dispose();
-    }
 }

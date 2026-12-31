@@ -34,8 +34,9 @@ jobs:
         if: runner.os == 'Windows'
         run: Set-Service ssh-agent -StartupType Automatic -Status Running
 
+      # New warnings fail the check. Security advisories of packages (NU190x) appear without a change of the code.
       - name: Build
-        run: dotnet build OpenSSH_GUI.slnx --configuration Release
+        run: dotnet build OpenSSH_GUI.slnx --configuration Release -warnaserror -warnnotaserror:NU1901,NU1902,NU1903,NU1904
 
       - name: Unit tests
         env:

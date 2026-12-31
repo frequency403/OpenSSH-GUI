@@ -32,7 +32,7 @@ public class ApplicationConfiguration
         AppDomain.CurrentDomain.FriendlyName);
 
     [JsonIgnore]
-    public static string ApplicationConfigurationName { get; } = Path.WithJsonExtension(AppDomain.CurrentDomain.FriendlyName.ToLower());
+    public static string ApplicationConfigurationName { get; } = Path.WithJsonExtension(AppDomain.CurrentDomain.FriendlyName.ToLowerInvariant());
 
     [JsonIgnore]
     public static string DefaultApplicationConfigurationFileFullPath { get; } = Path.Combine(ApplicationConfigurationPath, ApplicationConfigurationName);
