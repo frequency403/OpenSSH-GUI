@@ -1,5 +1,31 @@
 # Changelog
 
+## [3.10.0](https://github.com/frequency403/OpenSSH-GUI/compare/v3.9.0...v3.10.0) (2026-12-31)
+
+
+### Features
+
+* adapt the application to the sandbox of Flatpak ([a08f4c4](https://github.com/frequency403/OpenSSH-GUI/commit/a08f4c49b69c6b6754f1f6662d849b54e855f046))
+* add an icon that opens the repository on GitHub to give it a star ([#138](https://github.com/frequency403/OpenSSH-GUI/issues/138)) ([4a47c87](https://github.com/frequency403/OpenSSH-GUI/commit/4a47c87cda0ab53add35d3808fca0a4f524f4f1e))
+* connect to servers through the jump hosts of ProxyJump ([#139](https://github.com/frequency403/OpenSSH-GUI/issues/139)) ([5d53db5](https://github.com/frequency403/OpenSSH-GUI/commit/5d53db5c255abb948af280431081a1ad2eb70bc9))
+* move the backup from the main window to the options menu ([e339e37](https://github.com/frequency403/OpenSSH-GUI/commit/e339e379fe67cb9ff9ffef527bcd83cb18494aff))
+* save keys and SSH files in an encrypted backup and restore them ([#134](https://github.com/frequency403/OpenSSH-GUI/issues/134)) ([bed0ac0](https://github.com/frequency403/OpenSSH-GUI/commit/bed0ac0bb1f3cdf3bc118d8310a86432df180190))
+* show the status of a key in one place at the start of its row ([980896e](https://github.com/frequency403/OpenSSH-GUI/commit/980896e1f14e3dc06190b48daca87ac241c6b0ea))
+
+
+### Bug Fixes
+
+* keep an exported private key out of the clipboard history ([#136](https://github.com/frequency403/OpenSSH-GUI/issues/136)) ([c4ad5d2](https://github.com/frequency403/OpenSSH-GUI/commit/c4ad5d2c2a4b1f62fc2edefd4c2bc07b0b02b888))
+* show every tooltip of the key list on the whole area it belongs to ([09ba84c](https://github.com/frequency403/OpenSSH-GUI/commit/09ba84c4ed6e477827968902173b8f8ff14be56b))
+* show no error when the user declines to overwrite a key file while renaming ([#137](https://github.com/frequency403/OpenSSH-GUI/issues/137)) ([fbd73c4](https://github.com/frequency403/OpenSSH-GUI/commit/fbd73c4db122d61b20ce78e3aa821fea843075f1))
+* show the app name in the macOS menu bar and its About entry ([#149](https://github.com/frequency403/OpenSSH-GUI/issues/149)) ([7174642](https://github.com/frequency403/OpenSSH-GUI/commit/71746421157602a9a237fb2e149367663d7baeab))
+* show the fingerprint and the comment again after the window was narrow ([effdeb9](https://github.com/frequency403/OpenSSH-GUI/commit/effdeb9d8d547a6781dd5ae5973c634606db9bc4))
+
+
+### Performance Improvements
+
+* reduce the download size by about 40 percent ([#141](https://github.com/frequency403/OpenSSH-GUI/issues/141)) ([08a26c3](https://github.com/frequency403/OpenSSH-GUI/commit/08a26c3a04b366711d890ff7867430a1cb6914ac))
+
 ## [3.9.0](https://github.com/frequency403/OpenSSH-GUI/compare/v3.8.0...v3.9.0) (2026-12-30)
 
 
