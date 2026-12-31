@@ -208,7 +208,7 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
         ).ToProperty(this, x => x.HashAlgorithmName, SshKeyHashAlgorithmName.SHA256).DisposeWith(_disposables);
 
         _absoluteFilePathHelper = privateKeyFileAndFileInfoObservable.Select(tuple => tuple.Information?.FullFileName)
-            .ToProperty(this, obj => obj.AbsoluteFilePath);
+            .ToProperty(this, obj => obj.AbsoluteFilePath).DisposeWith(_disposables);
 
         _isInitializedHelper = privateKeyFileAndFileInfoObservable
             .Select(tuple => tuple.Key is not null && tuple.Information is { Exists: true })
