@@ -47,7 +47,7 @@ public abstract class ConnectionCredentials
     /// <summary>
     ///     Represents the port number used for establishing an SSH connection.
     /// </summary>
-    public int Port { get; }
+    public int Port { get; private set; }
 
     /// <summary>
     ///     Represents the username property of a connection credentials.
@@ -62,6 +62,14 @@ public abstract class ConnectionCredentials
 
     /// <summary>The keys that the login uses. Empty for a login with a password.</summary>
     public virtual IReadOnlyList<SshKeyFile> Keys => [];
+
+    /// <summary>Returns the same credentials for another port of the server.</summary>
+    internal ConnectionCredentials WithPort(int port)
+    {
+        var result = (ConnectionCredentials)MemberwiseClone();
+        result.Port = port;
+        return result;
+    }
 
     /// <summary>
     ///     Retrieves the connection information based on the provided credentials.

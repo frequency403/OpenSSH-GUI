@@ -1424,5 +1424,251 @@ namespace OpenSSH_GUI.Resources {
                 return ResourceManager.GetString("MainWindowShortRsaKey", resourceCulture);
             }
         }
+        
+        public static string MainWindowSettingsMenuSshdConfig {
+            get {
+                return ResourceManager.GetString("MainWindowSettingsMenuSshdConfig", resourceCulture);
+            }
+        }
+        
+        public static string SudoPasswordTitle {
+            get {
+                return ResourceManager.GetString("SudoPasswordTitle", resourceCulture);
+            }
+        }
+        
+        public static string SudoPasswordText {
+            get {
+                return ResourceManager.GetString("SudoPasswordText", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowTitle {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowTitle", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowThisComputer {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowThisComputer", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowLocation {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowLocation", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowGraphical {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowGraphical", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowText {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowText", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowFile {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowFile", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowSetting {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowSetting", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowValue {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowValue", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowEffective {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowEffective", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowDefault {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowDefault", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowReset {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowReset", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowSave {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowSave", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowDiscardChanges {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowDiscardChanges", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowConfirmServer {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowConfirmServer", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowIneffective {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowIneffective", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowInvalidValue {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowInvalidValue", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowNoServer {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowNoServer", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowNoFile {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowNoFile", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowNotSupported {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowNotSupported", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowNotPermitted {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowNotPermitted", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowConflict {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowConflict", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowRejected {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowRejected", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowNotReloaded {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowNotReloaded", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowLockedOut {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowLockedOut", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowNotRestored {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowNotRestored", resourceCulture);
+            }
+        }
+        
+        public static string EditSshdConfigWindowFailed {
+            get {
+                return ResourceManager.GetString("EditSshdConfigWindowFailed", resourceCulture);
+            }
+        }
+        
+        public static string SshdConfigPort {
+            get {
+                return ResourceManager.GetString("SshdConfigPort", resourceCulture);
+            }
+        }
+        
+        public static string SshdConfigPermitRootLogin {
+            get {
+                return ResourceManager.GetString("SshdConfigPermitRootLogin", resourceCulture);
+            }
+        }
+        
+        public static string SshdConfigPubkeyAuthentication {
+            get {
+                return ResourceManager.GetString("SshdConfigPubkeyAuthentication", resourceCulture);
+            }
+        }
+        
+        public static string SshdConfigPasswordAuthentication {
+            get {
+                return ResourceManager.GetString("SshdConfigPasswordAuthentication", resourceCulture);
+            }
+        }
+        
+        public static string SshdConfigKbdInteractiveAuthentication {
+            get {
+                return ResourceManager.GetString("SshdConfigKbdInteractiveAuthentication", resourceCulture);
+            }
+        }
+        
+        public static string SshdConfigPermitEmptyPasswords {
+            get {
+                return ResourceManager.GetString("SshdConfigPermitEmptyPasswords", resourceCulture);
+            }
+        }
+        
+        public static string SshdConfigAllowUsers {
+            get {
+                return ResourceManager.GetString("SshdConfigAllowUsers", resourceCulture);
+            }
+        }
+        
+        public static string SshdConfigAllowGroups {
+            get {
+                return ResourceManager.GetString("SshdConfigAllowGroups", resourceCulture);
+            }
+        }
+        
+        public static string SshdConfigMaxAuthTries {
+            get {
+                return ResourceManager.GetString("SshdConfigMaxAuthTries", resourceCulture);
+            }
+        }
+        
+        public static string SshdConfigClientAliveInterval {
+            get {
+                return ResourceManager.GetString("SshdConfigClientAliveInterval", resourceCulture);
+            }
+        }
+        
+        public static string SshdConfigAllowTcpForwarding {
+            get {
+                return ResourceManager.GetString("SshdConfigAllowTcpForwarding", resourceCulture);
+            }
+        }
+        
+        public static string SshdConfigX11Forwarding {
+            get {
+                return ResourceManager.GetString("SshdConfigX11Forwarding", resourceCulture);
+            }
+        }
     }
 }

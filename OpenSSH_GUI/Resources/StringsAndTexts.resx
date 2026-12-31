@@ -724,4 +724,129 @@ eval "$(ssh-agent)"</value>
     <data name="RestoreBackupWindowSubmitToolTip" xml:space="preserve">
         <value>Restore the selected files</value>
     </data>
+    <data name="MainWindowSettingsMenuSshdConfig" xml:space="preserve">
+        <value>SSH server config</value>
+    </data>
+    <data name="SudoPasswordTitle" xml:space="preserve">
+        <value>Administrator rights on the server</value>
+    </data>
+    <data name="SudoPasswordText" xml:space="preserve">
+        <value>Password for sudo ({0})</value>
+    </data>
+    <data name="EditSshdConfigWindowTitle" xml:space="preserve">
+        <value>Edit SSH server config</value>
+    </data>
+    <data name="EditSshdConfigWindowThisComputer" xml:space="preserve">
+        <value>This computer</value>
+    </data>
+    <data name="EditSshdConfigWindowLocation" xml:space="preserve">
+        <value>Computer whose server configuration is edited</value>
+    </data>
+    <data name="EditSshdConfigWindowGraphical" xml:space="preserve">
+        <value>Edit as form</value>
+    </data>
+    <data name="EditSshdConfigWindowText" xml:space="preserve">
+        <value>Edit as text</value>
+    </data>
+    <data name="EditSshdConfigWindowFile" xml:space="preserve">
+        <value>File</value>
+    </data>
+    <data name="EditSshdConfigWindowSetting" xml:space="preserve">
+        <value>Setting</value>
+    </data>
+    <data name="EditSshdConfigWindowValue" xml:space="preserve">
+        <value>Value in the file</value>
+    </data>
+    <data name="EditSshdConfigWindowEffective" xml:space="preserve">
+        <value>In use</value>
+    </data>
+    <data name="EditSshdConfigWindowDefault" xml:space="preserve">
+        <value>Default</value>
+    </data>
+    <data name="EditSshdConfigWindowReset" xml:space="preserve">
+        <value>Remove from the file and use the default</value>
+    </data>
+    <data name="EditSshdConfigWindowSave" xml:space="preserve">
+        <value>Check, save, reload the service and close</value>
+    </data>
+    <data name="EditSshdConfigWindowDiscardChanges" xml:space="preserve">
+        <value>Discard the unsaved changes?</value>
+    </data>
+    <data name="EditSshdConfigWindowConfirmServer" xml:space="preserve">
+        <value>Change the SSH server configuration of {0}? The service is reloaded, and a second login tests the access. If it fails, the previous configuration is restored.</value>
+    </data>
+    <data name="EditSshdConfigWindowIneffective" xml:space="preserve">
+        <value>The configuration was saved, but the server uses other values, because another file sets them first:
+
+{0}</value>
+    </data>
+    <data name="EditSshdConfigWindowInvalidValue" xml:space="preserve">
+        <value>The value of {0} is not valid. The character # is not allowed.</value>
+    </data>
+    <data name="EditSshdConfigWindowNoServer" xml:space="preserve">
+        <value>No SSH server (sshd) was found.</value>
+    </data>
+    <data name="EditSshdConfigWindowNoFile" xml:space="preserve">
+        <value>The file sshd_config does not exist.</value>
+    </data>
+    <data name="EditSshdConfigWindowNotSupported" xml:space="preserve">
+        <value>The configuration of a Windows server cannot be edited over the connection.</value>
+    </data>
+    <data name="EditSshdConfigWindowNotPermitted" xml:space="preserve">
+        <value>The administrator rights were not granted.</value>
+    </data>
+    <data name="EditSshdConfigWindowConflict" xml:space="preserve">
+        <value>The file was changed by another program in the meantime. Nothing was saved.</value>
+    </data>
+    <data name="EditSshdConfigWindowRejected" xml:space="preserve">
+        <value>The SSH server does not accept the configuration. The previous one stays active.</value>
+    </data>
+    <data name="EditSshdConfigWindowNotReloaded" xml:space="preserve">
+        <value>The service could not be reloaded. The previous configuration was restored.</value>
+    </data>
+    <data name="EditSshdConfigWindowLockedOut" xml:space="preserve">
+        <value>The login test failed with the new configuration. The previous one was restored.</value>
+    </data>
+    <data name="EditSshdConfigWindowNotRestored" xml:space="preserve">
+        <value>The login test failed, and the previous configuration could not be restored. Keep the connection open. The backup is next to the file and ends in .openssh-gui.bak.</value>
+    </data>
+    <data name="EditSshdConfigWindowFailed" xml:space="preserve">
+        <value>The configuration could not be read or saved.</value>
+    </data>
+    <data name="SshdConfigPort" xml:space="preserve">
+        <value>Ports on which the server accepts connections, separated by spaces</value>
+    </data>
+    <data name="SshdConfigPermitRootLogin" xml:space="preserve">
+        <value>Whether root can log in. prohibit-password allows keys only.</value>
+    </data>
+    <data name="SshdConfigPubkeyAuthentication" xml:space="preserve">
+        <value>Login with a key</value>
+    </data>
+    <data name="SshdConfigPasswordAuthentication" xml:space="preserve">
+        <value>Login with a password</value>
+    </data>
+    <data name="SshdConfigKbdInteractiveAuthentication" xml:space="preserve">
+        <value>Login with questions of the server, for example a password through PAM or a one-time code</value>
+    </data>
+    <data name="SshdConfigPermitEmptyPasswords" xml:space="preserve">
+        <value>Whether accounts without a password can log in</value>
+    </data>
+    <data name="SshdConfigAllowUsers" xml:space="preserve">
+        <value>Only these users can log in, separated by spaces</value>
+    </data>
+    <data name="SshdConfigAllowGroups" xml:space="preserve">
+        <value>Only members of these groups can log in, separated by spaces</value>
+    </data>
+    <data name="SshdConfigMaxAuthTries" xml:space="preserve">
+        <value>Login attempts for each connection</value>
+    </data>
+    <data name="SshdConfigClientAliveInterval" xml:space="preserve">
+        <value>Seconds without data after which the server checks the connection. 0 turns the check off.</value>
+    </data>
+    <data name="SshdConfigAllowTcpForwarding" xml:space="preserve">
+        <value>Forwarding of TCP ports</value>
+    </data>
+    <data name="SshdConfigX11Forwarding" xml:space="preserve">
+        <value>Forwarding of graphical X11 programs</value>
+    </data>
 </root>

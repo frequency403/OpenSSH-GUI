@@ -41,6 +41,7 @@ public sealed class KeyHintsUiTests : IDisposable
     private readonly IDirectoryCrawler _crawler = Substitute.For<IDirectoryCrawler>();
     private readonly IFileOwnershipService _ownership = Substitute.For<IFileOwnershipService>();
     private readonly IGitConfigService _git = Substitute.For<IGitConfigService>();
+    private readonly ISshdConfigService _sshdConfig = Substitute.For<ISshdConfigService>();
     private readonly List<string> _messages = [];
     private readonly ServiceProvider _services;
     private MessageBoxResult _answer = MessageBoxResult.Yes;
@@ -63,6 +64,7 @@ public sealed class KeyHintsUiTests : IDisposable
         services.AddSingleton(Substitute.For<IMutableConfiguration<ApplicationConfiguration>>());
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
         services.AddSingleton(_git);
+        services.AddSingleton(_sshdConfig);
         services.AddSingleton(_crawler);
         services.AddSingleton(_ownership);
         services.AddSingleton<ServerConnectionService>();
@@ -183,6 +185,23 @@ public sealed class KeyHintsUiTests : IDisposable
         var items = button.Flyout.ShouldBeOfType<MenuFlyout>().Items.OfType<Control>().ToArray();
         items.OfType<MenuItem>().Last().Header.ShouldBe(StringsAndTexts.MainWindowGitSignCommits);
         items.Select(item => item.IsVisible).ShouldBe([true, true, available, available]);
+        window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SshdConfigEntry_NeedsAServerIfThisComputerIsNotAvailable(bool available)
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
+        _sshdConfig.IsLocalAvailable.Returns(available);
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        var button = Find<Button>(window, "OptionsButton");
+
+        Press(window, button);
+        Dispatcher.UIThread.RunJobs();
+
+        ((MenuFlyout)button.Flyout!).Items.OfType<MenuItem>().Single(entry => entry.Name == "SshdConfigMenuItem").IsEnabled.ShouldBe(available);
         window.Close();
     }
 

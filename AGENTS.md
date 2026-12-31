@@ -11,6 +11,7 @@ OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH
 - upload a public key to the connected server and test the login (`ServerConnectionService.InstallPublicKeyAsync`);
 - set a key up for GitHub and GitLab: open the key page, add a `Host` block, test the login, sign commits (`MainWindowViewModel.Git.cs`);
 - save keys and SSH files in an encrypted backup and restore them (`ISshBackupService`, `MainWindowViewModel.Backup.cs`);
+- edit `sshd_config` on this computer and on the connected server (`ISshdConfigService`);
 - verify server host keys against `known_hosts` (TOFU);
 - parse `ssh_config`/`sshd_config` and expose them through `Microsoft.Extensions.Configuration`.
 
@@ -161,6 +162,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 - **Code style** follows `OpenSSH_GUI.sln.DotSettings` (no `.editorconfig`): expression bodies where possible; `string.Empty` instead of `""`; no `this.`; remove redundant parentheses; joined attribute lists (`[A, B]`); wrap limit 182; object and collection initializers always chopped.
 - **Documentation:** `OpenSSH_GUI.SshConfig` sets `GenerateDocumentationFile=true`, so missing public XML docs are flagged there. Dialogs carries XML docs by convention only. Keep both documented.
 - **SshConfig:** document-model types (`SshConfigDocument`, `SshBlock` and subtypes, `SshLineItem` and subtypes, `SshHostSettings`, `SshMatchCriterion`) are immutable records using `ImmutableArray`. `SshConfiguration` is a mutable bindable class (`Global`, `Hosts`, `Blocks` as `List<>`). `SshConfigParserOptions` has a `Default` preset. Lookup tables use `FrozenSet`/`FrozenDictionary`. The parser resolves `Include` and drops the line, so never save a parsed user config: `SshConfigTextEditor` edits the text instead and `ITextConfigFileService` writes it. Parser, text editor and wildcard matcher are static and not in DI. To get the settings of one host, use `SshConfiguration.Resolve` (all matching blocks, first value wins) and `GetJumpHosts`, not a single entry of `Hosts`.
+- **Server config:** the application does not know the keywords of `sshd_config(5)`, so that it does not have to follow every version of OpenSSH. `sshd -t` checks the files and `sshd -T` or `-G` prints the settings in use. `SshdConfigTextEditor` changes single lines and keeps all others. The form (`EditSshdConfigViewModel.Fields`) has only keywords that exist since OpenSSH 5; everything else belongs in the text mode.
 - **Config editor:** `SshConfigEditor` (`Resources/Controls/`) is the `TextEditor` of AvaloniaEdit. The ViewModel holds the text in a `TextDocument`. The grammar in `Resources/Grammars/` is an unchanged copy of `grammars/ssh-config.cson` from https://github.com/Alhadis/language-etc in the JSON form of the npm package `tm-grammars`. Replace it as a whole, do not edit it, and keep its license embedded.
 
 ## Security-sensitive areas and invariants (do not break)
@@ -182,7 +184,7 @@ Changes here need tests and careful review.
    - Never write key material with `File.WriteAllText` or similar.
    - New files in `~/.ssh` get `0600`, the directory `0700`. Permissions of existing files are only changed by `SshKeyManager.RestrictPermissionsAsync`, after a click and a confirmation for this one file. A private key that is written again (new password, new format) gets `0600` on Unix.
    - `KeyFilePermissions` follows the check of OpenSSH: on Unix no access for group and others, on Windows only the current account, SYSTEM and Administrators. On Unix it only removes rights. It is also allowed for locked keys and keys from `ssh_config`, because content and name stay the same; for the same reason there is no backup.
-   - `FileOwnershipService` is the only place that requests elevated rights (UAC, `pkexec`, `osascript`), after a second confirmation. It elevates one program of the operating system that changes the owner of one file, never the application. In a Flatpak it is not available, and the window explains that. Pass the path as an argument, never as part of a script or shell command.
+   - Only `FileOwnershipService` and `SshdConfigService` request elevated rights (UAC, `pkexec`, `osascript`), after a click of the user. They never elevate the application. `FileOwnershipService` elevates one program of the operating system that changes the owner of one file, and passes the path as an argument, never as part of a script or shell command. In a Flatpak neither is available: the window for keys explains that, and the server configuration offers only the connected server. For `SshdConfigService` see 8.
    - At startup `FileSystemAnalyzer` creates missing `authorized_keys`, `known_hosts` and `config`, never `sshd_config`.
    - `KnownHostsFile` and `AuthorizedKeysFile` are parsed for display only. To save, `ApplyTo` changes the current text of the file, so comments, markers, options and unknown lines survive. Never write these files from the parsed objects.
 3. **Passphrase handling:**
@@ -210,8 +212,17 @@ Changes here need tests and careful review.
    - `WouldLockOut` makes the window ask before the last key of the current connection is removed.
    - Keep `OperationTimeout` and `KeepAliveInterval`: without a limit, a dead connection blocks a window forever. `ErrorOccurred` sets `IsConnected` to `false`, on the context that connected.
    - `GetLoginMessageAsync` is for servers without shell and SFTP (GitHub, GitLab). It uses the same host key check and prompt. The answer comes from the server, so control characters are removed and the length is limited.
-   - Use SFTP for remote file access. The only remote shell commands are the fixed strings `uname -s` and `ver` in `GetServerOsAsync`. Never interpolate user or file data into `CreateCommand`.
+   - Use SFTP for remote file access. The only remote shell commands are constants: `uname -s` and `ver` in `GetServerOsAsync`, and `id -u`, `sudo` and the script of `SshdConfigScript` for the server configuration (see 8). Never interpolate user or file data into `CreateCommand`.
 7. **Git configuration** (`GitConfigService`): change it only with `git config --global`, never by editing the file, and only after a confirmation that lists every setting with its previous value. Pass arguments as a list, never as one command line. No access tokens for GitHub or GitLab. In a Flatpak `IsAvailable` is `false`, and the menu does not offer to sign commits.
+8. **Server configuration** (`SshdConfigService`, `Lib/Sshd/`, `Resources/Scripts/`):
+   - The scripts are constants that run with root rights. Paths, contents and passwords go through the standard input as Base64 or a separate line, never into the script. `sshd-config.sh` must stay POSIX `sh` without an apostrophe, because the shell of the server gets it as one quoted argument. On Windows an elevated process has no standard input, so the data is a Base64 literal in the command.
+   - One run of the script compares the files with the version that was read, saves a backup, replaces them, lets `sshd` check them and reloads the service. If a step fails, it restores the backup. Do not split it into several commands: a lost connection would leave an unchecked configuration behind.
+   - `sshd -t` accepts configurations that lock everybody out. On a server, `TestCurrentLoginAsync` therefore logs in a second time while the first connection stays open, and a failure restores the backup. Never skip this test, and do not cancel between saving and the test.
+   - If systemd opens the port (`ssh.socket`), the script runs `daemon-reload` and restarts the socket unit when its addresses changed, because Ubuntu creates them from `sshd_config`. Open sessions survive that.
+   - `sshd` ends if it cannot open a changed port, on some systems only after the reload has reported success. The scripts therefore check that the service still runs, and start it again with the backup.
+   - The login test never asks about a host key: the server must present a key that is trusted for the current port.
+   - The password for `sudo` is checked once with a command that does nothing, because servers lock accounts after several wrong attempts. It stays in `SshdConfigSession` as bytes and is cleared when the window closes. It is never part of a command line.
+   - The backup has a name that starts with a dot, so that no `Include` pattern matches it.
 
 ## Testing guidelines
 
@@ -231,7 +242,7 @@ Changes here need tests and careful review.
 - **Fixtures:** `OpenSSH_GUI.Tests/Assets/Testfiles/`, embedded as `OpenSSH_GUI.Tests.Assets.Testfiles.<file>`.
 - **Real keys:** generate with SshNet.Keygen (`SshKey.Generate`); see `BasicSshKeyFileInformationTests`, `SshKeyManagerPasswordTests`.
 - **Cross-platform:** CI runs tests on Ubuntu, Windows and macOS; tests must pass on all three.
-- **Real programs:** `GitSetupUiTests` run `git` with a configuration of their own (`GIT_CONFIG_GLOBAL`). `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests` and `UploadKeyUiTests` start `sshd` (`SshTestServer`) as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
+- **Real programs:** `GitSetupUiTests` run `git` with a configuration of their own (`GIT_CONFIG_GLOBAL`). `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests`, `SshdConfigServiceTests` and `UploadKeyUiTests` start `sshd` (`SshTestServer`) as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
 - **Coverage gaps:** only the names of controls, the options menu, the row of a locked key, the hints and their tooltips in the key list and the space for the buttons below it are tested in the main and settings windows. Add tests when you change these areas.
 
 ## Branches, versioning, commits and PRs

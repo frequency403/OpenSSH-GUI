@@ -714,4 +714,129 @@ eval "$(ssh-agent)"</value>
     <data name="RestoreBackupWindowSubmitToolTip" xml:space="preserve">
         <value>Ausgewählte Dateien wiederherstellen</value>
     </data>
+    <data name="MainWindowSettingsMenuSshdConfig" xml:space="preserve">
+        <value>SSH-Server-Konfiguration</value>
+    </data>
+    <data name="SudoPasswordTitle" xml:space="preserve">
+        <value>Administratorrechte auf dem Server</value>
+    </data>
+    <data name="SudoPasswordText" xml:space="preserve">
+        <value>Passwort für sudo ({0})</value>
+    </data>
+    <data name="EditSshdConfigWindowTitle" xml:space="preserve">
+        <value>SSH-Server-Konfiguration bearbeiten</value>
+    </data>
+    <data name="EditSshdConfigWindowThisComputer" xml:space="preserve">
+        <value>Dieser Computer</value>
+    </data>
+    <data name="EditSshdConfigWindowLocation" xml:space="preserve">
+        <value>Computer, dessen Server-Konfiguration bearbeitet wird</value>
+    </data>
+    <data name="EditSshdConfigWindowGraphical" xml:space="preserve">
+        <value>Grafisch bearbeiten</value>
+    </data>
+    <data name="EditSshdConfigWindowText" xml:space="preserve">
+        <value>Als Text bearbeiten</value>
+    </data>
+    <data name="EditSshdConfigWindowFile" xml:space="preserve">
+        <value>Datei</value>
+    </data>
+    <data name="EditSshdConfigWindowSetting" xml:space="preserve">
+        <value>Einstellung</value>
+    </data>
+    <data name="EditSshdConfigWindowValue" xml:space="preserve">
+        <value>Wert in der Datei</value>
+    </data>
+    <data name="EditSshdConfigWindowEffective" xml:space="preserve">
+        <value>Wirksam</value>
+    </data>
+    <data name="EditSshdConfigWindowDefault" xml:space="preserve">
+        <value>Standard</value>
+    </data>
+    <data name="EditSshdConfigWindowReset" xml:space="preserve">
+        <value>Aus der Datei entfernen und den Standard verwenden</value>
+    </data>
+    <data name="EditSshdConfigWindowSave" xml:space="preserve">
+        <value>Prüfen, speichern, Dienst neu laden und schließen</value>
+    </data>
+    <data name="EditSshdConfigWindowDiscardChanges" xml:space="preserve">
+        <value>Nicht gespeicherte Änderungen verwerfen?</value>
+    </data>
+    <data name="EditSshdConfigWindowConfirmServer" xml:space="preserve">
+        <value>SSH-Server-Konfiguration von {0} ändern? Der Dienst wird neu geladen, und eine zweite Anmeldung testet den Zugang. Schlägt sie fehl, wird die vorherige Konfiguration wiederhergestellt.</value>
+    </data>
+    <data name="EditSshdConfigWindowIneffective" xml:space="preserve">
+        <value>Die Konfiguration wurde gespeichert, aber der Server verwendet andere Werte, weil eine andere Datei sie vorher setzt:
+
+{0}</value>
+    </data>
+    <data name="EditSshdConfigWindowInvalidValue" xml:space="preserve">
+        <value>Der Wert von {0} ist ungültig. Das Zeichen # ist nicht erlaubt.</value>
+    </data>
+    <data name="EditSshdConfigWindowNoServer" xml:space="preserve">
+        <value>Es wurde kein SSH-Server (sshd) gefunden.</value>
+    </data>
+    <data name="EditSshdConfigWindowNoFile" xml:space="preserve">
+        <value>Die Datei sshd_config ist nicht vorhanden.</value>
+    </data>
+    <data name="EditSshdConfigWindowNotSupported" xml:space="preserve">
+        <value>Die Konfiguration eines Windows-Servers kann nicht über die Verbindung bearbeitet werden.</value>
+    </data>
+    <data name="EditSshdConfigWindowNotPermitted" xml:space="preserve">
+        <value>Die Administratorrechte wurden nicht erteilt.</value>
+    </data>
+    <data name="EditSshdConfigWindowConflict" xml:space="preserve">
+        <value>Die Datei wurde inzwischen von einem anderen Programm geändert. Es wurde nichts gespeichert.</value>
+    </data>
+    <data name="EditSshdConfigWindowRejected" xml:space="preserve">
+        <value>Der SSH-Server akzeptiert die Konfiguration nicht. Die vorherige bleibt aktiv.</value>
+    </data>
+    <data name="EditSshdConfigWindowNotReloaded" xml:space="preserve">
+        <value>Der Dienst konnte nicht neu geladen werden. Die vorherige Konfiguration wurde wiederhergestellt.</value>
+    </data>
+    <data name="EditSshdConfigWindowLockedOut" xml:space="preserve">
+        <value>Der Anmeldetest ist mit der neuen Konfiguration fehlgeschlagen. Die vorherige wurde wiederhergestellt.</value>
+    </data>
+    <data name="EditSshdConfigWindowNotRestored" xml:space="preserve">
+        <value>Der Anmeldetest ist fehlgeschlagen, und die vorherige Konfiguration konnte nicht wiederhergestellt werden. Die Verbindung offen lassen. Die Sicherung liegt neben der Datei und endet auf .openssh-gui.bak.</value>
+    </data>
+    <data name="EditSshdConfigWindowFailed" xml:space="preserve">
+        <value>Die Konfiguration konnte nicht gelesen oder gespeichert werden.</value>
+    </data>
+    <data name="SshdConfigPort" xml:space="preserve">
+        <value>Ports, auf denen der Server Verbindungen annimmt, durch Leerzeichen getrennt</value>
+    </data>
+    <data name="SshdConfigPermitRootLogin" xml:space="preserve">
+        <value>Ob sich root anmelden darf. prohibit-password erlaubt nur Schlüssel.</value>
+    </data>
+    <data name="SshdConfigPubkeyAuthentication" xml:space="preserve">
+        <value>Anmeldung mit einem Schlüssel</value>
+    </data>
+    <data name="SshdConfigPasswordAuthentication" xml:space="preserve">
+        <value>Anmeldung mit einem Passwort</value>
+    </data>
+    <data name="SshdConfigKbdInteractiveAuthentication" xml:space="preserve">
+        <value>Anmeldung über Rückfragen des Servers, zum Beispiel ein Passwort über PAM oder ein Einmalcode</value>
+    </data>
+    <data name="SshdConfigPermitEmptyPasswords" xml:space="preserve">
+        <value>Ob sich Konten ohne Passwort anmelden dürfen</value>
+    </data>
+    <data name="SshdConfigAllowUsers" xml:space="preserve">
+        <value>Nur diese Benutzer dürfen sich anmelden, durch Leerzeichen getrennt</value>
+    </data>
+    <data name="SshdConfigAllowGroups" xml:space="preserve">
+        <value>Nur Mitglieder dieser Gruppen dürfen sich anmelden, durch Leerzeichen getrennt</value>
+    </data>
+    <data name="SshdConfigMaxAuthTries" xml:space="preserve">
+        <value>Anmeldeversuche je Verbindung</value>
+    </data>
+    <data name="SshdConfigClientAliveInterval" xml:space="preserve">
+        <value>Sekunden ohne Daten, nach denen der Server die Verbindung prüft. 0 schaltet die Prüfung ab.</value>
+    </data>
+    <data name="SshdConfigAllowTcpForwarding" xml:space="preserve">
+        <value>Weiterleitung von TCP-Ports</value>
+    </data>
+    <data name="SshdConfigX11Forwarding" xml:space="preserve">
+        <value>Weiterleitung grafischer X11-Programme</value>
+    </data>
 </root>

@@ -50,7 +50,7 @@ internal sealed class SshTestServer(Process process, string address) : IDisposab
                  ListenAddress 127.0.0.1
                  HostKey {hostKeyPath}
                  AuthorizedKeysFile {authorizedKeys}
-                 PidFile none
+                 PidFile {Path.Combine(directory.FullName, "sshd.pid")}
                  StrictModes no
                  UsePAM no
                  {serverOptions}
@@ -64,7 +64,7 @@ internal sealed class SshTestServer(Process process, string address) : IDisposab
         throw new InvalidOperationException("sshd did not start.");
     }
 
-    private static int GetFreePort()
+    public static int GetFreePort()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
