@@ -271,6 +271,25 @@ public sealed class KeyHintsUiTests : IDisposable
         window.Close();
     }
 
+    [AvaloniaFact]
+    public async Task KeyList_WiderAgain_GivesTheFingerprintItsSpaceBack()
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        double[] Widths() => [..Find<DataGrid>(window, "KeyList").Columns.Select(column => Math.Round(column.ActualWidth))];
+        var expected = Widths();
+        var width = window.Width;
+
+        foreach (var next in (double[])[window.MinWidth, width])
+        {
+            window.Width = next;
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Widths().ShouldBe(expected);
+        window.Close();
+    }
+
     [AvaloniaTheory]
     [InlineData(14)]
     [InlineData(24)]
@@ -296,9 +315,9 @@ public sealed class KeyHintsUiTests : IDisposable
         window.Close();
     }
 
-    private async Task<MainWindow> ShowWindowAsync(SshKeyFileSource source)
+    private async Task<MainWindow> ShowWindowAsync(params SshKeyFileSource[] sources)
     {
-        _crawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(Arg.Any<CancellationToken>()).Returns(new[] { source }.ToAsyncEnumerable());
+        _crawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(Arg.Any<CancellationToken>()).Returns(sources.ToAsyncEnumerable());
         (await _services.GetRequiredService<SshKeyManager>().RerunSearchAsync(Token)).ThrowIfFailure();
         var window = await _services.ResolveViewAsync<MainWindow, MainWindowViewModel>(token: Token);
         window.Show();
