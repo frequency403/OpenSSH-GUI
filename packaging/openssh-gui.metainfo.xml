@@ -69,6 +69,10 @@
             <!-- Describes the next release until it is published. package.yml rejects a release with the text of the previous one. -->
             <description>
                 <p>
+                    All windows have a new design. The buttons of the main window are in a toolbar above the keys, and removed
+                    entries stay visible until you save.
+                </p>
+                <p>
                     Edit the sshd_config of a connected Linux server, as a form or as text. After a change, a second login
                     tests the access, and the previous version is restored if it fails. Outside of Flatpak, the
                     sshd_config of this computer can be edited, too.

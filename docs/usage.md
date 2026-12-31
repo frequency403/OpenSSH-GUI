@@ -56,7 +56,7 @@ chmod +x OpenSSH-GUI-linux-x64
 ./OpenSSH-GUI-linux-x64
 ```
 
-From version 3.11.0, the application runs natively on Wayland and uses X11 when there is no suitable Wayland compositor. Avalonia, the UI framework, calls its Wayland support an early stage. If something does not work, start the application with X11:
+From version 4.0.0, the application runs natively on Wayland and uses X11 when there is no suitable Wayland compositor. Avalonia, the UI framework, calls its Wayland support an early stage. If something does not work, start the application with X11:
 
 ```bash
 WAYLAND_DISPLAY= openssh-gui
@@ -101,7 +101,7 @@ The application creates these paths if they do not exist:
 
 ## Windows and features
 
-All windows can be used with the keyboard, and buttons and fields have names for screen readers. In the windows for a new key, the server connection and the export, Enter confirms and Escape cancels. While no server is connected, Enter tests the connection. Windows that edit a file ignore both keys, so that nothing is saved or discarded by accident; in the SSH config editor, Enter in the fields above the text adds the host.
+All windows can be used with the keyboard, and buttons and fields have names for screen readers. In the windows for a new key, the server connection and the export, Enter confirms and Escape cancels. While no server is connected, Enter tests the connection. Windows that edit a file ignore both keys, so that nothing is saved or discarded by accident; in the SSH config editor, Enter in the fields for a new host adds it.
 
 ### Main window
 
@@ -122,7 +122,7 @@ Keys are recognized by their content, so names with dots such as `server.example
 
 Hosts from `~/.ssh/config` are offered for a quick connection.
 
-From version 3.10.0, the star at the bottom right opens the repository on GitHub, where you can give the project a star. The application itself sends nothing.
+From version 3.10.0, the star in the toolbar opens the repository on GitHub, where you can give the project a star. The application itself sends nothing.
 
 ### Import keys
 
@@ -134,11 +134,11 @@ Existing files are never overwritten. If the name is already used, the applicati
 
 ### Back up and restore keys
 
-This works from version 3.10.0. **Create backup** in the options menu (gear, bottom right) saves these files in one ZIP file, encrypted with AES-256:
+This works from version 3.10.0. **Create backup** in the options menu (gear) saves these files in one ZIP file, encrypted with AES-256:
 
-- all keys of the main window with their `.pub` files, and from version 3.11.0 with their certificates (`<key>-cert.pub`). Locked keys are included and keep their passphrase
+- all keys of the main window with their `.pub` files, and from version 4.0.0 with their certificates (`<key>-cert.pub`). Locked keys are included and keep their passphrase
 - `config`, `known_hosts` and `authorized_keys` from `~/.ssh`
-- from version 3.11.0, the files below `~/.ssh` that `config` includes, also those in subdirectories and those that included files include
+- from version 4.0.0, the files below `~/.ssh` that `config` includes, also those in subdirectories and those that included files include
 
 Included files in other places, such as `/etc/ssh`, are not in the backup, because they belong to the system or to other programs. The same applies to `Include` paths with tokens (`%h`) or variables (`${NAME}`). The application lists these `Include` lines together with the password. In the Flatpak it also lists lines with a path outside of `~/.ssh` whose files it cannot see.
 
@@ -191,7 +191,7 @@ This works from version 3.9.0. Each key has a blue button with the Git symbol. A
 - **Add a host to the SSH config:** opens the SSH config editor with a new block for the key. Nothing is written before you save. If the config already has a host `github.com`, for example for a private account, the block gets an alias such as `github.com-id_work`. Use this alias in the address of the repository: `git clone git@github.com-id_work:company/project.git`.
 - **Test the login:** logs in like `ssh -T git@github.com`, directly and without the `ProxyJump` of the SSH config, and shows the answer of the server, which names the account. On the first connection, compare the fingerprint with the ones that [GitHub](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) and [GitLab](https://docs.gitlab.com/user/gitlab_com/) publish.
 
-**Manage Git hosts** opens the list of these hosts in the settings (from version 3.11.0).
+**Manage Git hosts** opens the list of these hosts in the settings (from version 4.0.0).
 
 **Sign commits with this key** changes the global configuration of Git after a confirmation that lists every change with its previous value:
 
@@ -213,7 +213,7 @@ The Flatpak version cannot start Git. There, the menu entry copies the three com
 
 Open it from the settings icon in the main window. It edits the local `~/.ssh/config` as text with line numbers and syntax colors, so `Include` lines, comments and formatting stay as they are.
 
-- **Add host:** enter alias, host name, user, port and key. The block is placed before the first `Match` or wildcard `Host` block, because OpenSSH uses the first value it finds.
+- **Add host:** the plus sign opens the fields for alias, host name, user, port and key. The block is placed before the first `Match` or wildcard `Host` block, because OpenSSH uses the first value it finds.
 - **Search (from version 3.9.0):** the magnifier or `Ctrl+F` (`Cmd+F` on macOS) opens the search in the text. The arrow on its left side adds a field for the replacement.
 - **Save:** the syntax is checked first. On an error the window shows the position and the file is not changed. Unknown keywords are not detected.
 - **Backup:** the previous version is kept as `config.bak`. Saving stops if another program changed the file in the meantime.
@@ -222,7 +222,7 @@ Open it from the settings icon in the main window. It edits the local `~/.ssh/co
 
 ![SSH server config editor](images/sshd-config-editor.png)
 
-From version 3.11.0. Open it from the settings icon in the main window. It edits `sshd_config` and the files that it includes, on this computer or on the connected server. The list at the top selects the computer. The two icons next to it switch between the form and the text; both show the same files.
+From version 4.0.0. Open it from the settings icon in the main window. It edits `sshd_config` and the files that it includes, on this computer or on the connected server. The list at the top selects the computer. The two icons next to it switch between the form and the text; both show the same files.
 
 - **Form:** the settings that are changed most often. "In use" shows the value of the running version of `sshd`, including its defaults. The tooltip of a field names the file that sets it. Only the line of the setting changes, everything else in the file stays. The arrow removes a setting, so that the default is used. `Match` blocks are only shown in the text.
 - **Text:** every file with line numbers, syntax colors and search.
@@ -283,7 +283,7 @@ Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). 
 
 ![Application settings](images/settings.png)
 
-The window has these sections from version 3.11.0. Changes take effect immediately.
+The window has these sections from version 4.0.0. Changes take effect immediately.
 
 | Section | Options |
 |---|---|
@@ -294,7 +294,7 @@ The window has these sections from version 3.11.0. Changes take effect immediate
 
 #### Git hosts
 
-From version 3.11.0. The list contains GitHub and GitLab. You can add other websites, for example the GitLab server of your company, and change or remove every entry. The application needs no access token and does not sign in to the website. A server in a VPN works while your computer is connected to the VPN.
+From version 4.0.0. The list contains GitHub and GitLab. You can add other websites, for example the GitLab server of your company, and change or remove every entry. The application needs no access token and does not sign in to the website. A server in a VPN works while your computer is connected to the VPN.
 
 ![Input for a Git host](images/git-host.png)
 
@@ -354,7 +354,7 @@ Servers that only support outdated algorithms (key exchange with SHA-1, CBC ciph
 
 ![Edit known_hosts](images/known-hosts.png)
 
-Displays every known host in a collapsible list. Each host shows its keys with type and SHA-256 fingerprint. Toggle buttons mark single keys or entire hosts for deletion on save. The **Remote** tab does the same on the connected server.
+Displays every known host in a collapsible list. Each host shows its keys with type and SHA-256 fingerprint. The trash can marks a single key or an entire host for deletion on save, and the arrow in its place takes the mark back. The **Remote** tab does the same on the connected server.
 
 - Only the marked entries are removed. Comments and all other lines stay unchanged.
 - Entries with a marker such as `@revoked` or `@cert-authority` are not listed, and they are kept.

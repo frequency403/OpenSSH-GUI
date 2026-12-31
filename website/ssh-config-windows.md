@@ -21,10 +21,10 @@ The file is called `config`, without an extension. It does not exist until you o
 
 ## Add a host with OpenSSH GUI
 
-1. Start OpenSSH GUI and click the window icon with the gear at the bottom right.
+1. Start OpenSSH GUI and click the window icon with the gear.
 2. Choose "Local user ssh config".
-3. Fill in the alias, host name, user, port and key at the top, then click the plus button.
-4. Click the green button. It checks the syntax and saves the file.
+3. Click the plus sign at the top right, fill in the alias, host name, user, port and key, and confirm with the green check mark. Before version 4.0.0, the fields are always visible and the plus button adds the host.
+4. Click the green button at the bottom. It checks the syntax and saves the file.
 
 ![SSH config editor with a form for new hosts above the config text]({{ '/assets/ssh-config-editor.png' | relative_url }}){: width="900" height="650"}
 

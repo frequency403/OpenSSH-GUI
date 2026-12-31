@@ -17,12 +17,12 @@ You need an SSH key and a login that already works, for example with a password.
 
 This works from version 3.8.0, on Windows, Linux and macOS.
 
-1. Click the connection icon at the bottom right and choose "Connect".
+1. Click the connection icon and choose "Connect".
 2. Enter the host name, the user and the password, or choose a host from your SSH config. Add a port with a colon, such as `web.example.com:2222`. On the first connection, compare the fingerprint of the server and confirm it.
 3. Click the green button with the cloud in the row of the key. It is visible only while you are connected. If the key has a passphrase, unlock it first with the blue button with the lock ("Provide Password" before version 3.9.0).
 4. Confirm the question.
 
-![Question before a key is uploaded to the connected server]({{ '/assets/upload-key.png' | relative_url }}){: width="436" height="147"}
+![Question before a key is uploaded to the connected server]({{ '/assets/upload-key.png' | relative_url }}){: width="436" height="152"}
 
 OpenSSH GUI adds the key and then logs in with it as a test.
 

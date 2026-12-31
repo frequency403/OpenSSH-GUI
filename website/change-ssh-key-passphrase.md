@@ -18,7 +18,7 @@ The passphrase protects the private key file on your computer. Changing it only 
 3. Click the button with the key and the exclamation mark at the top.
 4. Enter the new passphrase and confirm with OK. Leave the field empty to remove the passphrase.
 
-![Key details with the buttons to change the passphrase, rename and delete the key]({{ '/assets/key-details.png' | relative_url }}){: width="400" height="264"}
+![Key details with the buttons to change the passphrase, rename and delete the key]({{ '/assets/key-details.png' | relative_url }}){: width="480" height="237"}
 
 This also works for PuTTY `.ppk` files. The buttons are disabled for keys that OpenSSH GUI found through your SSH config.
 
