@@ -134,6 +134,11 @@ public sealed class UploadKeyUiTests : IDisposable
         await service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(authorizedKeys, Token);
         await WaitAsync(() => button.IsEffectivelyEnabled);
 
+        // Another program adds the key.
+        await File.WriteAllTextAsync(RemotePath(".ssh", "authorized_keys"), $"{publicKey}\n", Token);
+        window.Activate();
+        await WaitAsync(() => !button.IsEffectivelyEnabled);
+
         await service.CloseConnection(token: Token);
         await WaitAsync(() => !button.IsEffectivelyVisible);
         window.Close();

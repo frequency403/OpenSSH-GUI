@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net.Sockets;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Interfaces;
@@ -17,6 +18,8 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     /// <summary>The limit for connecting. It does not include the time the user needs to confirm a host key.</summary>
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(15);
 
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(5);
+
     private const int LoginTestAttempts = 5;
     private static readonly TimeSpan LoginTestInterval = TimeSpan.FromSeconds(1);
 
@@ -27,6 +30,8 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     private readonly IKnownHostKeyStore _knownHostKeyStore;
 
     private readonly ILogger<ServerConnectionService> _logger;
+
+    private long? _lastRefresh;
 
     /// <summary>
     ///     Indicates whether the current server connection is active.
@@ -100,6 +105,17 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
             _logger.LogError(e, "Error connecting to server");
             throw;
         }
+    }
+
+    /// <summary>
+    ///     Reads again which keys the server has, because others can change the file during the connection. It does nothing
+    ///     without a connection or shortly after the last call, and it only logs errors.
+    /// </summary>
+    public async ValueTask RefreshAuthorizedKeysAsync(CancellationToken token = default)
+    {
+        if (!IsConnected || (_lastRefresh is { } last && Stopwatch.GetElapsedTime(last) < RefreshInterval)) return;
+        _lastRefresh = Stopwatch.GetTimestamp();
+        await ReadAuthorizedKeysAsync(ServerConnection, token);
     }
 
     /// <summary>Reads which keys the server already has. The connection is usable without this information.</summary>
