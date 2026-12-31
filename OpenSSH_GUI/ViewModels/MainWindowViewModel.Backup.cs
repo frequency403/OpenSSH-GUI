@@ -17,6 +17,13 @@ public partial class MainWindowViewModel
 {
     private const string BackupExtension = ".zip";
 
+    private static FilePickerFileType BackupFileType { get; } = new("ZIP")
+    {
+        Patterns = [$"*{BackupExtension}"],
+        MimeTypes = ["application/zip"],
+        AppleUniformTypeIdentifiers = ["public.zip-archive"]
+    };
+
     /// <summary>Saves the backup in a file that the user chooses, and then shows its password once.</summary>
     [ReactiveCommand]
     private async Task CreateBackupAsync(CancellationToken cancellationToken = default)
@@ -40,7 +47,7 @@ public partial class MainWindowViewModel
                     Title = title,
                     SuggestedFileName = $"openssh-gui-backup-{DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}{BackupExtension}",
                     DefaultExtension = BackupExtension.TrimStart('.'),
-                    FileTypeChoices = [new FilePickerFileType("ZIP") { Patterns = [$"*{BackupExtension}"], MimeTypes = ["application/zip"], AppleUniformTypeIdentifiers = ["public.zip-archive"] }],
+                    FileTypeChoices = [BackupFileType],
                     ShowOverwritePrompt = true
                 });
             if (file is null) return;
@@ -57,6 +64,23 @@ public partial class MainWindowViewModel
             _logger.LogError(e, "Error creating a backup");
             await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
         }
+    }
+
+    /// <summary>Restores a backup that the user chooses.</summary>
+    [ReactiveCommand]
+    private async Task PickBackupToRestoreAsync(CancellationToken cancellationToken = default)
+    {
+        if (GetTopLevel() is not { StorageProvider: { } storageProvider }) return;
+        var files = await storageProvider.OpenFilePickerAsync(
+            new FilePickerOpenOptions
+            {
+                Title = StringsAndTexts.MainWindowRestoreBackupTitle,
+                FileTypeFilter = [BackupFileType]
+            });
+        if (files is not [var file]) return;
+        var errors = await RestoreBackupAsync(file.TryGetLocalPath() ?? file.Name, GetImportDirectory(), cancellationToken);
+        if (errors.Count > 0)
+            await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowRestoreBackupTitle, string.Join(Environment.NewLine, errors));
     }
 
     /// <summary>Asks for the password and restores what the user selects. Files with content are never replaced.</summary>

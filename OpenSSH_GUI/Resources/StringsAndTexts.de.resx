@@ -637,7 +637,7 @@ eval "$(ssh-agent)"</value>
         <value>Die Anmeldung damit ist fehlgeschlagen. Auf Windows-Servern gehören die Schlüssel von Administratoren in C:\ProgramData\ssh\administrators_authorized_keys.</value>
     </data>
     <data name="MainWindowImportKeyToolTip" xml:space="preserve">
-        <value>Private Schlüssel oder ein Backup importieren (oder die Dateien in dieses Fenster ziehen)</value>
+        <value>Private Schlüssel importieren (oder in dieses Fenster ziehen)</value>
     </data>
     <data name="MainWindowImportKeyTitle" xml:space="preserve">
         <value>Private Schlüssel importieren</value>

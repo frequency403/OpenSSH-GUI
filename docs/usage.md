@@ -114,7 +114,7 @@ From version 3.10.0, the star at the bottom right opens the repository on GitHub
 
 ### Import keys
 
-This works from version 3.9.0. Drag one or more private keys from the file manager into the main window, or choose them with the green button with an arrow. `.ppk`, OpenSSH and PEM files work, and a key with a passphrase does not have to be unlocked.
+This works from version 3.9.0. Drag one or more private keys from the file manager into the main window, or choose them with the yellow button with an arrow. `.ppk`, OpenSSH and PEM files work, and a key with a passphrase does not have to be unlocked.
 
 The keys are copied to the first directory in the lookup paths, normally `~/.ssh`. The original files stay where they are, and the copies can only be read by your user account on Linux and macOS. A `.pub` file next to an OpenSSH key is copied too. The format does not change; convert the key in the [key details](#key-details).
 
@@ -122,14 +122,14 @@ Existing files are never overwritten. If the name is already used, the applicati
 
 ### Back up and restore keys
 
-This works from version 3.10.0. The green button with the archive saves these files in one ZIP file, encrypted with AES-256:
+This works from version 3.10.0. **Create backup** in the options menu (gear, bottom right) saves these files in one ZIP file, encrypted with AES-256:
 
 - all keys of the main window with their `.pub` files. Locked keys are included and keep their passphrase
 - `config`, `known_hosts` and `authorized_keys` from `~/.ssh`, but no files that `config` includes
 
 The application then shows the password of the backup **once**. It is random, because the ZIP format protects short passwords badly. Store it in a password manager: the application does not save it, and nobody can open the backup without it. The names of the files in the backup are readable without the password.
 
-To restore a backup, drag it into the main window or choose it with the import button, also on another computer. After you entered the password, you select the files:
+To restore a backup, choose **Restore backup** in the same menu or drag the file into the main window, also on another computer. After you entered the password, you select the files:
 
 ![Selection of the files that are restored from a backup](images/restore-backup.png)
 

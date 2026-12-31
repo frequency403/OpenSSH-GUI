@@ -225,24 +225,11 @@
                     Command="{Binding PickKeysToImportCommand}"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Top"
-                    Background="{DynamicResource VerifiedBrush}">
+                    Background="{DynamicResource AccentBrush}">
                 <ToolTip.Tip>
                     <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowImportKeyToolTip}" />
                 </ToolTip.Tip>
                 <materialIcons:MaterialIcon Kind="Import" />
-            </Button>
-
-            <!-- Create Backup -->
-
-            <Button Name="CreateBackupButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowCreateBackupToolTip}"
-                    Command="{Binding CreateBackupCommand}"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Top"
-                    Background="{DynamicResource VerifiedBrush}">
-                <ToolTip.Tip>
-                    <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowCreateBackupToolTip}" />
-                </ToolTip.Tip>
-                <materialIcons:MaterialIcon Kind="ArchiveLockOutline" />
             </Button>
 
             <!-- Open Edit Known Host Window  -->
@@ -415,6 +402,23 @@
                                 Command="{Binding OpenEditSshConfigWindowCommand}">
                                 <MenuItem.Icon>
                                     <materialIcons:MaterialIcon Kind="AccountCogOutline" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Name="CreateBackupMenuItem"
+                                      Header="{x:Static openSshGui:StringsAndTexts.MainWindowCreateBackupTitle}"
+                                      ToolTip.Placement="Left"
+                                      ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowCreateBackupToolTip}"
+                                      Command="{Binding CreateBackupCommand}">
+                                <MenuItem.Icon>
+                                    <materialIcons:MaterialIcon Kind="ArchiveLockOutline" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Name="RestoreBackupMenuItem"
+                                      Header="{x:Static openSshGui:StringsAndTexts.MainWindowRestoreBackupTitle}"
+                                      Command="{Binding PickBackupToRestoreCommand}">
+                                <MenuItem.Icon>
+                                    <materialIcons:MaterialIcon Kind="ArchiveRefreshOutline" />
                                 </MenuItem.Icon>
                             </MenuItem>
                             <Separator />
