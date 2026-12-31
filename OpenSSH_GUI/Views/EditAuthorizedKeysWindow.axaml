@@ -13,13 +13,21 @@
         Title="{x:Static openSshGui:StringsAndTexts.MainWindowEditAuthorizedKeys}"
         Width="800"
         Height="600"
+        MinWidth="600"
+        MinHeight="300"
         ShowInTaskbar="True"
         ShowActivated="True"
         WindowStartupLocation="CenterOwner">
     <Window.DataTemplates>
         <DataTemplate DataType="authorizedKeys:AuthorizedKey">
             <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0 0 0 1" Margin="5">
-                <Grid ColumnDefinitions="* 3* 2* *">
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="KeyType" />
+                        <ColumnDefinition Width="3*" />
+                        <ColumnDefinition Width="2*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0"
                                Text="{Binding KeyType}"
                                HorizontalAlignment="Left" />
@@ -58,7 +66,7 @@
             <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
         </Style>
     </Window.Styles>
-    <Grid RowDefinitions="10* *" ColumnDefinitions="* *" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
+    <Grid RowDefinitions="* Auto" ColumnDefinitions="* *" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
         <TabControl Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="0" TabStripPlacement="Left"
                     HorizontalContentAlignment="Stretch">
             <TabItem Header="{x:Static openSshGui:StringsAndTexts.EditAuthorizedKeysLocal}" Margin="10">
@@ -66,7 +74,7 @@
                     <Label Content="{x:Static openSshGui:StringsAndTexts.AuthorizedKeysFileContentLocal}" />
                 </ToolTip.Tip>
                 <ScrollViewer>
-                    <ItemsControl ItemsSource="{Binding AuthorizedKeysFileLocal.AuthorizedKeys}" />
+                    <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding AuthorizedKeysFileLocal.AuthorizedKeys}" />
                 </ScrollViewer>
             </TabItem>
             <TabItem Header="{x:Static openSshGui:StringsAndTexts.EditAuthorizedKeysServer}" Margin="10"
@@ -77,9 +85,9 @@
                         <Label Content="{Binding ServerConnectionService.ServerConnection.ConnectionString}" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <Grid RowDefinitions="10* *" ColumnDefinitions="* *">
+                <Grid RowDefinitions="* Auto" ColumnDefinitions="* *">
                     <ScrollViewer Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="0">
-                        <ItemsControl ItemsSource="{Binding AuthorizedKeysFileRemote.AuthorizedKeys, FallbackValue={x:Null}}" />
+                        <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding AuthorizedKeysFileRemote.AuthorizedKeys, FallbackValue={x:Null}}" />
                     </ScrollViewer>
                     <ComboBox AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.AddKeyWindowAddKeyButtonToolTipText}" Grid.Row="1" Grid.Column="0"
                               HorizontalAlignment="Stretch"

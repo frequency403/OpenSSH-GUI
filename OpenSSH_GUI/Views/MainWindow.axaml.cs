@@ -1,9 +1,11 @@
 using System.Windows.Input;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
+using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Resources.Wrapper;
 using OpenSSH_GUI.ViewModels;
 
@@ -12,6 +14,10 @@ namespace OpenSSH_GUI.Views;
 [UsedImplicitly, ExcludeFromViewRegistration]
 public partial class MainWindow : WindowBase<MainWindowViewModel>, IDialogHost
 {
+    /// <summary>Widths of the key list, as a multiple of the font size.</summary>
+    private const double WidthForAllColumns = 80;
+    private const double WidthForFingerprintColumn = 71;
+
     private readonly ILogger<MainWindow> _logger;
 
     public MainWindow(ILogger<MainWindow> logger)
@@ -19,11 +25,35 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>, IDialogHost
         _logger = logger;
         InitializeComponent();
         KeyList.SelectionChanged += (_, _) => KeyList.ScrollIntoView(KeyList.SelectedItem, null);
+        KeyList.SizeChanged += (_, _) => FoldColumns();
         DragDrop.SetAllowDrop(this, true);
         DragDrop.AddDragEnterHandler(this, OnDrag);
         DragDrop.AddDragOverHandler(this, OnDrag);
         DragDrop.AddDragLeaveHandler(this, (_, _) => DropHint.IsVisible = false);
         DragDrop.AddDropHandler(this, OnDrop);
+    }
+
+    /// <summary>
+    ///     Shows the comment and then also the fingerprint below the file name when there is not enough space for their
+    ///     columns. The space they need depends on the font size.
+    /// </summary>
+    private void FoldColumns()
+    {
+        var width = KeyList.Bounds.Width / FontSize;
+        Fold(nameof(SshKeyFile.Comment), "fold-comment", width < WidthForAllColumns);
+        Fold(nameof(SshKeyFile.Fingerprint), "fold-fingerprint", width < WidthForFingerprintColumn);
+    }
+
+    private void Fold(string column, string styleClass, bool fold)
+    {
+        KeyList.Columns.Single(c => c.SortMemberPath == column).IsVisible = !fold;
+        KeyList.Classes.Set(styleClass, fold);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == FontSizeProperty && KeyList is { IsLoaded: true }) FoldColumns();
     }
 
     /// <summary>

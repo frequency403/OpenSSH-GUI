@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.Versioning;
+using System.Security.Authentication;
 using System.Security.Principal;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Interfaces;
@@ -16,6 +17,7 @@ public sealed class FileOwnershipService(ILogger<FileOwnershipService> logger) :
 {
     private const int WindowsPromptDismissed = 1223; // ERROR_CANCELLED
     private const int PkexecPromptDismissed = 126;
+    private const string PkexecNotAuthorized = "Not authorized"; // Not translated by pkexec
     private const string MacPromptDismissed = "(-128)"; // userCanceledErr
 
     /// <inheritdoc />
@@ -36,6 +38,9 @@ public sealed class FileOwnershipService(ILogger<FileOwnershipService> logger) :
         if (OperatingSystem.IsLinux() && process.ExitCode is PkexecPromptDismissed ||
             OperatingSystem.IsMacOS() && error.Contains(MacPromptDismissed, StringComparison.Ordinal))
             throw new OperationCanceledException("The prompt for elevated rights was dismissed.");
+        // The polkit agent of KDE reports a dismissed prompt like a wrong password.
+        if (OperatingSystem.IsLinux() && error.Contains(PkexecNotAuthorized, StringComparison.Ordinal))
+            throw new AuthenticationException($"The elevated rights to change the owner of {target} were not granted.");
         throw new IOException($"The owner of {target} was not changed ({Path.GetFileName(startInfo.FileName)}: {process.ExitCode}). {error}".TrimEnd());
     }
 

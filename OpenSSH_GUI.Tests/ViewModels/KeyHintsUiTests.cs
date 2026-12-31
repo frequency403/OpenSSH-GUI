@@ -1,8 +1,10 @@
 using System.Diagnostics;
+using System.Security.Authentication;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Material.Icons;
@@ -18,6 +20,8 @@ using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
+using OpenSSH_GUI.Dialogs.Models;
+using OpenSSH_GUI.Dialogs.Views;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.Tests.Headless;
 using OpenSSH_GUI.ViewModels;
@@ -29,7 +33,7 @@ using Xunit;
 
 namespace OpenSSH_GUI.Tests.ViewModels;
 
-/// <summary>Checks the hints in the key list of the main window and the correction of the file permissions.</summary>
+/// <summary>Checks the hints in the key list of the main window, the correction of the file permissions and the lock.</summary>
 [Trait("Category", "UI")]
 public sealed class KeyHintsUiTests : IDisposable
 {
@@ -45,6 +49,8 @@ public sealed class KeyHintsUiTests : IDisposable
         var messageBoxes = Substitute.For<IMessageBoxProvider>();
         messageBoxes.ShowMessageBoxAsync(Arg.Any<string>(), Arg.Do<string>(_messages.Add), Arg.Any<MessageBoxButtons>(), Arg.Any<MaterialIconKind>())
             .Returns(_ => _answer);
+        messageBoxes.ShowRetryMessageBoxAsync(null!, null!, null!).ReturnsForAnyArgs(async call => await call.Arg<Func<Task<bool?>>>()() is true);
+        messageBoxes.ShowSecureInputAsync(Arg.Any<SecureInputParams>()).Returns(call => EnterPasswordAsync(call.Arg<SecureInputParams>()));
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(messageBoxes);
@@ -84,6 +90,10 @@ public sealed class KeyHintsUiTests : IDisposable
         var window = await ShowWindowAsync(SshKeyFileSource.FromConfig(KeyPath));
         var button = Find<Button>(window, "RestrictPermissionsButton");
         button.IsEffectivelyVisible.ShouldBeTrue();
+        var row = button.FindAncestorOfType<DataGridRow>().ShouldNotBeNull();
+        var highlight = new SolidColorBrush(Colors.Orange);
+        window.Resources["WarningBackgroundBrush"] = highlight; // The application of the tests has no colors.
+        row.Background.ShouldBe(highlight);
 
         _answer = MessageBoxResult.No;
         await PressAsync(window, button);
@@ -94,6 +104,7 @@ public sealed class KeyHintsUiTests : IDisposable
         await PressAsync(window, button);
         await WaitAsync(() => !button.IsEffectivelyVisible);
         KeyFilePermissions.IsAccessibleByOthers(KeyPath).ShouldBeFalse();
+        row.Background.ShouldNotBe(highlight);
         _messages.Count.ShouldBe(2);
         await _ownership.DidNotReceiveWithAnyArgs().TakeOwnershipAsync(null!, Token);
         window.Close();
@@ -107,7 +118,7 @@ public sealed class KeyHintsUiTests : IDisposable
         CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
         AllowOthersToRead();
         Sudo("chown", "root", KeyPath).ShouldBe(0);
-        _ownership.TakeOwnershipAsync(KeyPath, Arg.Any<CancellationToken>()).Returns(_ =>
+        _ownership.TakeOwnershipAsync(KeyPath, Arg.Any<CancellationToken>()).Returns(_ => Task.FromException(new AuthenticationException()), _ =>
         {
             Sudo("chown", Environment.UserName, KeyPath).ShouldBe(0);
             return Task.CompletedTask;
@@ -116,14 +127,41 @@ public sealed class KeyHintsUiTests : IDisposable
         var button = Find<Button>(window, "RestrictPermissionsButton");
 
         await PressAsync(window, button);
+        await WaitAsync(() => _messages.Count is 3);
+        KeyFilePermissions.IsAccessibleByOthers(KeyPath).ShouldBeTrue();
+        await PressAsync(window, button);
         await WaitAsync(() => !button.IsEffectivelyVisible);
 
         _messages.ShouldBe(
         [
             string.Format(StringsAndTexts.MainWindowRestrictPermissionsQuestion, "id_test"),
+            string.Format(StringsAndTexts.MainWindowRestrictPermissionsElevationQuestion, "id_test"),
+            StringsAndTexts.MainWindowRestrictPermissionsNotGranted,
+            string.Format(StringsAndTexts.MainWindowRestrictPermissionsQuestion, "id_test"),
             string.Format(StringsAndTexts.MainWindowRestrictPermissionsElevationQuestion, "id_test")
         ]);
         KeyFilePermissions.IsAccessibleByOthers(KeyPath).ShouldBeFalse();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task LockButtons_UnlockTheKeyAndLockItAgain()
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519) { Encryption = new SshKeyEncryptionAes256("secret") });
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        var unlock = Find<Button>(window, "ProvidePasswordButton");
+        var forget = Find<Button>(window, "ForgetPasswordButton");
+        var git = Find<Button>(window, "GitButton");
+        forget.IsEffectivelyVisible.ShouldBeFalse();
+        git.IsEffectivelyEnabled.ShouldBeFalse();
+
+        Press(window, unlock);
+        await WaitAsync(() => forget.IsEffectivelyVisible && forget.IsEffectivelyEnabled && git.IsEffectivelyEnabled);
+        unlock.IsEffectivelyVisible.ShouldBeFalse();
+
+        Press(window, forget);
+        await WaitAsync(() => unlock.IsEffectivelyVisible && !git.IsEffectivelyEnabled);
+        forget.IsEffectivelyVisible.ShouldBeFalse();
         window.Close();
     }
 
@@ -171,6 +209,28 @@ public sealed class KeyHintsUiTests : IDisposable
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData(1250, 14)]
+    [InlineData(1097, 14)] // Full HD at 175 %
+    [InlineData(720, 14)]
+    [InlineData(1250, 24)]
+    public async Task KeyList_AnyWidthAndFontSize_ShowsCommentAndFingerprintOnce(double width, double fontSize)
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519) { Comment = "me@home" });
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        window.FontSize = fontSize;
+        window.Width = width;
+        Dispatcher.UIThread.RunJobs();
+
+        var key = _services.GetRequiredService<SshKeyManager>().SshKeys.Single();
+        var list = Find<DataGrid>(window, "KeyList");
+        var texts = list.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).ToList();
+        texts.Count(text => text.Text == "me@home").ShouldBe(1);
+        texts.Count(text => text.Text == key.Fingerprint).ShouldBe(1);
+        list.Columns.Where(column => column.IsVisible).Sum(column => column.ActualWidth).ShouldBeLessThanOrEqualTo(list.Bounds.Width);
+        window.Close();
+    }
+
     private async Task<MainWindow> ShowWindowAsync(SshKeyFileSource source)
     {
         _crawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(Arg.Any<CancellationToken>()).Returns(new[] { source }.ToAsyncEnumerable());
@@ -188,9 +248,27 @@ public sealed class KeyHintsUiTests : IDisposable
     {
         var expected = _messages.Count + 1;
         await WaitAsync(() => button.IsEffectivelyEnabled);
+        Press(window, button);
+        await WaitAsync(() => _messages.Count >= expected);
+    }
+
+    /// <summary>Uses the real dialog, because only it creates a result.</summary>
+    private static Task<SecureInputResult?> EnterPasswordAsync(SecureInputParams parameters)
+    {
+        var owner = new Window();
+        owner.Show();
+        var dialog = new SecureInputDialog(parameters);
+        var result = dialog.ShowDialog<SecureInputResult?>(owner);
+        Dispatcher.UIThread.RunJobs();
+        dialog.KeyTextInput("secret");
+        dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        return result;
+    }
+
+    private static void Press(MainWindow window, Button button)
+    {
         button.Focus(NavigationMethod.Tab).ShouldBeTrue();
         window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-        await WaitAsync(() => _messages.Count >= expected);
     }
 
     private static async Task WaitAsync(Func<bool> condition)

@@ -37,6 +37,13 @@
         </Style>
         <Style Selector=":is(Window)">
             <Setter Property="Icon" Value="{DynamicResource AppIcon}" />
+            <Setter Property="FontSize" Value="{DynamicResource SystemFontSize}" />
+        </Style>
+        <Style Selector="SelectableTextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource SystemFontSize}" />
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="FontSize" Value="{DynamicResource SystemFontSize}" />
         </Style>
         <Style Selector="TextBlock">
             <Setter Property="FontSize" Value="{DynamicResource SystemFontSize}" />

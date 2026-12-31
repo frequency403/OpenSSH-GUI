@@ -1,5 +1,22 @@
 # Changelog
 
+## [3.9.0](https://github.com/frequency403/OpenSSH-GUI/compare/v3.8.0...v3.9.0) (2026-12-30)
+
+
+### Features
+
+* adapt all windows to their size, the font size and the screen ([#131](https://github.com/frequency403/OpenSSH-GUI/issues/131)) ([cc43353](https://github.com/frequency403/OpenSSH-GUI/commit/cc43353b70d5c8618a877a268b25325bfefc905c))
+* add syntax colors, line numbers and search to the SSH config editor ([9fd2d9b](https://github.com/frequency403/OpenSSH-GUI/commit/9fd2d9b340b0e4c4e0f9ce0a177f4ae51e5e470b))
+* import private keys from files or by drag and drop ([#122](https://github.com/frequency403/OpenSSH-GUI/issues/122)) ([9c4a444](https://github.com/frequency403/OpenSSH-GUI/commit/9c4a4445a41de1a9a46e29224bfc08482971e830))
+* set a key up for GitHub and GitLab and sign commits with it ([#123](https://github.com/frequency403/OpenSSH-GUI/issues/123)) ([1454024](https://github.com/frequency403/OpenSSH-GUI/commit/14540245fe688a1d3657050ce9845578d38c7dc5))
+* unlock keys with the lock in the key list ([#128](https://github.com/frequency403/OpenSSH-GUI/issues/128)) ([bdbbc8f](https://github.com/frequency403/OpenSSH-GUI/commit/bdbbc8fe7eae8a782309d933efeb7bfcdb2da0b6))
+* warn about unsafe keys and correct file permissions on click ([#121](https://github.com/frequency403/OpenSSH-GUI/issues/121)) ([738b96f](https://github.com/frequency403/OpenSSH-GUI/commit/738b96f00ff72f8d9b07837f6948762a27bec663))
+
+
+### Bug Fixes
+
+* explain that the administrator rights were not granted ([#130](https://github.com/frequency403/OpenSSH-GUI/issues/130)) ([4dbcddd](https://github.com/frequency403/OpenSSH-GUI/commit/4dbcdddcc0d95648f5c97b9bb38c5d1aadeac203))
+
 ## [3.8.0](https://github.com/frequency403/OpenSSH-GUI/compare/v3.7.0...v3.8.0) (2026-12-29)
 
 

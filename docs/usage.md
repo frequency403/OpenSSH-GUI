@@ -11,7 +11,14 @@ All downloads are self-contained, so no .NET runtime is required.
 
 ### Windows
 
-Install with winget or run the setup file. The setup file is not code-signed, so Windows SmartScreen may show a warning.
+```powershell
+winget install frequency403.OpenSSHGUI
+
+# or with Chocolatey, in a shell with administrator rights
+choco install openssh-gui
+```
+
+You can also run the setup file. It is not code-signed, so Windows SmartScreen may show a warning. New versions can arrive later at winget and Chocolatey, because both check them first.
 
 ### Linux
 
@@ -90,10 +97,10 @@ All windows can be used with the keyboard, and buttons and fields have names for
 
 The main window lists all discovered SSH keys in a table. Each row shows:
 
-- Lock/key icon indicating whether the key is encrypted and whether the passphrase has been provided
-- Key algorithm (RSA, ECDSA, ED25519) and format (OpenSSH / PuTTY). A warning sign marks RSA keys with less than 3072 bits, the default of `ssh-keygen`. A shield appears when [other accounts can access the file](#restrict-file-permissions)
+- Lock icon: a crossed-out lock marks a key without a passphrase. The blue button with the lock asks for the passphrase and unlocks the key. After that, the purple button at the same place forgets the passphrase and locks the key again
+- Key algorithm (RSA, ECDSA, ED25519) and format (OpenSSH / PuTTY). A warning sign marks RSA keys with less than 3072 bits, the default of `ssh-keygen`. A shield at the start of the row and a colored row mean that [other accounts can access the file](#restrict-file-permissions)
 - File name; the tooltip shows the complete path
-- SHA-256 fingerprint; password-protected keys show a **Provide Password** button below it
+- SHA-256 fingerprint
 - Comment
 - Action buttons: upload the public key to the server (only while connected), export public key, export private key, set up the key for GitHub, GitLab and Git, open FileInfo window
 
@@ -115,7 +122,7 @@ Existing files are never overwritten. If the name is already used, the applicati
 
 ![Warning next to a key that other accounts can access](images/restrict-permissions.png)
 
-This works from version 3.9.0. SSH ignores a private key that other accounts can access ("UNPROTECTED PRIVATE KEY FILE"). The main window then shows a shield next to the key type. Click it and confirm:
+This works from version 3.9.0. SSH ignores a private key that other accounts can access ("UNPROTECTED PRIVATE KEY FILE"). The main window then colors the row of this key and shows a shield at its start. Click it and confirm:
 
 - **Linux and macOS:** group and others lose their rights, for example `644` becomes `600`.
 - **Windows:** only your account, SYSTEM and Administrators keep access, and the file no longer inherits permissions from its folder.
@@ -173,7 +180,7 @@ Open it from the settings icon in the main window. It edits the local `~/.ssh/co
 
 Open it with the purple button in the main window. The window lists the keys that the running SSH agent holds. Every change takes effect immediately, and the key files are never changed.
 
-- **Add:** choose a key at the bottom and click the green button. A key with a passphrase appears there after you unlocked it in the main window with **Provide Password**.
+- **Add:** choose a key at the bottom and click the green button. A key with a passphrase appears there after you unlocked it in the main window with the blue button with the lock.
 - **Remove:** remove a single key with the button in its row, or all keys with the button at the top.
 
 | System | Which agent is used |
