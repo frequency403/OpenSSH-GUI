@@ -1,9 +1,11 @@
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using OpenSSH_GUI.Tests.Headless;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -20,6 +22,7 @@ using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Resources.Wrapper;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
+using OpenSSH_GUI.Extensions;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.SshConfig.Extensions;
 using OpenSSH_GUI.ViewModels;
@@ -211,6 +214,29 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         window.Close();
     }
 
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Export_Copy_MarksOnlyThePrivateKeyAsConfidential(bool privateKey)
+    {
+        var window = await ShowAsync<MainWindow, MainWindowViewModel>(withLockedKey: true);
+        var viewModel = window.ViewModel!;
+        var key = viewModel.SshKeyManager.SshKeys.ShouldHaveSingleItem();
+        (await key.SetPasswordAsync("secret"u8.ToArray())).ShouldBeTrue();
+        ExportWindow? export = null;
+        _services!.GetRequiredService<IDialogHost>().ShowDialog(Arg.Do<ExportWindow>(dialog => export = dialog)).Returns(Task.CompletedTask);
+
+        ((ICommand)(privateKey ? viewModel.ShowPrivateKeyExportWindowCommand : viewModel.ShowPublicKeyExportWindowCommand)).Execute(key);
+        await WaitAsync(() => export is not null);
+        export!.Show();
+        var clipboard = export.Clipboard!;
+        await SubmitAsync(export, true);
+
+        (await clipboard.TryGetTextAsync())!.ShouldStartWith(privateKey ? "-----BEGIN OPENSSH PRIVATE KEY-----" : "ssh-ed25519 ");
+        (await clipboard.TryGetValueAsync(ConfidentialClipboardExtensions.ConfidentialFormat) is not null).ShouldBe(privateKey);
+        window.Close();
+    }
+
     [AvaloniaFact]
     public async Task Connect_EnterTestsTheConnection_EscapeCloses()
     {
@@ -326,6 +352,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         if (files is null) services.AddSingleton<ITextConfigFileService, TextConfigFileService>();
         else services.AddSingleton(files);
         services.RegisterViewWithViewModel<TView, TViewModel>();
+        services.RegisterViewWithViewModel<ExportWindow, ExportWindowViewModel>();
         _services = services.BuildServiceProvider();
         if (withLockedKey) await AddLockedKeyAsync(_services.GetRequiredService<SshKeyManager>());
         var window = await _services.ResolveViewAsync<TView, TViewModel>(token: Token);

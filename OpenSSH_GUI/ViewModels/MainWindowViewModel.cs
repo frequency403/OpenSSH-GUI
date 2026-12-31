@@ -240,12 +240,12 @@ public partial class MainWindowViewModel : ViewModelBase
 
         var encryption = key.Password.ToSshKeyEncryption();
         var content = await Task.Run(() => keyFile.ToOpenSshFormat(encryption), token);
-        await ShowExportWindow(key, content, null, token);
+        await ShowExportWindow(key, content, true, token);
     }
 
     [ReactiveCommand]
     private Task ShowPublicKeyExportWindow(SshKeyFile key, CancellationToken token = default) =>
-        ShowExportWindow(key, key.PublicKey, null, token);
+        ShowExportWindow(key, key.PublicKey, false, token);
 
     /// <summary>Adds the public key to the server that is connected, after a confirmation.</summary>
     [ReactiveCommand]
@@ -304,10 +304,9 @@ public partial class MainWindowViewModel : ViewModelBase
             _ => StringsAndTexts.MainWindowUploadKeyLoginFailed
         });
 
-    private async Task ShowExportWindow(SshKeyFile key, string content, string? windowTitle = null,
-        CancellationToken token = default)
+    private async Task ShowExportWindow(SshKeyFile key, string content, bool isConfidential, CancellationToken token)
     {
-        windowTitle ??= string.Format(
+        var windowTitle = string.Format(
             StringsAndTexts.MainWindowViewModelDynamicExportWindowTitle,
             key.KeyType, key.FileName);
         if (string.IsNullOrWhiteSpace(content))
@@ -319,7 +318,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         var view = await _serviceProvider
-            .ResolveViewAsync<ExportWindow, ExportWindowViewModel, ExportContent>(new ExportContent(windowTitle, content), token: token);
+            .ResolveViewAsync<ExportWindow, ExportWindowViewModel, ExportContent>(new ExportContent(windowTitle, content, IsConfidential: isConfidential), token: token);
         await _dialogHost.ShowDialog(view);
     }
 
