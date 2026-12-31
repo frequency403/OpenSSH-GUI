@@ -53,11 +53,14 @@
                         <TextBlock Text="{x:Static openSshGui:StringsAndTexts.EditAuthorizedKeysLocal}" VerticalAlignment="Center" />
                     </StackPanel>
                 </TabItem.Header>
-                <ScrollViewer>
-                    <Border Classes="card" VerticalAlignment="Top" IsVisible="{Binding AuthorizedKeysFileLocal.AuthorizedKeys.Count}">
-                        <ItemsControl ItemsSource="{Binding AuthorizedKeysFileLocal.AuthorizedKeys}" />
-                    </Border>
-                </ScrollViewer>
+                <Panel>
+                    <ScrollViewer>
+                        <Border Classes="card" VerticalAlignment="Top" IsVisible="{Binding AuthorizedKeysFileLocal.AuthorizedKeys.Count}">
+                            <ItemsControl ItemsSource="{Binding AuthorizedKeysFileLocal.AuthorizedKeys}" />
+                        </Border>
+                    </ScrollViewer>
+                    <TextBlock Classes="empty" IsVisible="{Binding !AuthorizedKeysFileLocal.AuthorizedKeys.Count}" Text="{x:Static openSshGui:StringsAndTexts.EditAuthorizedKeysWindowEmpty}" />
+                </Panel>
             </TabItem>
             <TabItem IsEnabled="{Binding ServerConnectionService.IsConnected}">
                 <TabItem.Header>
@@ -98,6 +101,7 @@
                             <ItemsControl ItemsSource="{Binding AuthorizedKeysFileRemote.AuthorizedKeys, FallbackValue={x:Null}}" />
                         </Border>
                     </ScrollViewer>
+                    <TextBlock Grid.Row="1" Classes="empty" IsVisible="{Binding !AuthorizedKeysFileRemote.AuthorizedKeys.Count, FallbackValue=False}" Text="{x:Static openSshGui:StringsAndTexts.EditAuthorizedKeysWindowEmpty}" />
                 </Grid>
             </TabItem>
         </TabControl>
