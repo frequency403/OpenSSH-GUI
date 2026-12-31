@@ -101,7 +101,9 @@ The application creates these paths if they do not exist:
 
 ## Windows and features
 
-All windows can be used with the keyboard, and buttons and fields have names for screen readers. In the windows for a new key, the server connection and the export, Enter confirms and Escape cancels. While no server is connected, Enter tests the connection. Windows that edit a file ignore both keys, so that nothing is saved by accident; in the SSH config editor, Enter in the fields for a new host adds it. If such a window is closed with unsaved changes, the application asks before it discards them.
+All windows can be used with the keyboard, and buttons and fields have names for screen readers. In the windows for a new key, the server connection and the export, Enter confirms and Escape cancels. Windows that edit a file ignore both keys, so that nothing is saved by accident; in the SSH config editor, Enter in the fields for a new host adds it. If such a window is closed with unsaved changes, the application asks before it discards them.
+
+Windows that can be resized open with the size they had when you closed them.
 
 ### Main window
 
@@ -114,9 +116,23 @@ The main window lists all discovered SSH keys in a table. Each row shows:
 - File name; the tooltip shows the complete path
 - SHA-256 fingerprint
 - Comment
-- Action buttons: upload the public key to the server (only while connected), export public key, export private key, set up the key for GitHub, GitLab and Git, open FileInfo window
+- Action buttons: upload the public key to the server (only while connected), copy the public key to the clipboard, export public key, export private key, set up the key for GitHub, GitLab and Git, open FileInfo window
 
-The fingerprint is also shown for locked keys. The exception is a locked key in an older PEM format without a `.pub` file. The export buttons work after you unlocked the key. The clipboard history of Windows and KDE does not keep a copied private key.
+The search field in the toolbar shows only the keys whose type, file name, fingerprint or comment contains the text. Escape clears it.
+
+A double click on a key opens its details, and a right click opens a menu with its actions. The keyboard shortcuts:
+
+| Shortcut | Action |
+|---|---|
+| Ctrl+N | New key |
+| Ctrl+F | Search |
+| F5 | Reload the keys from disk |
+| Ctrl+C | Copy the public key of the selected key |
+| Del | Delete the selected key, after a question |
+
+On macOS, use Cmd instead of Ctrl.
+
+The fingerprint is also shown for locked keys. The exception is a locked key in an older PEM format without a `.pub` file. The buttons to copy and export work after you unlocked the key. The clipboard history of Windows and KDE does not keep a copied private key.
 
 Keys are recognized by their content, so names with dots such as `server.example.com` work. Backup copies (`.bak`, `.old`) are left out.
 
@@ -319,10 +335,10 @@ Choose the provider and enter the web address. The other fields are filled in, a
 
 The connection window supports:
 
-- **Preconfigured connections** — the hosts from `~/.ssh/config`. Like `ssh`, a host without `IdentityFile` uses all unlocked keys, and a host without `User` uses your user name. From version 3.10.0, values from other matching `Host` blocks such as `Host *` count too, and the first value wins
+- **Preconfigured connections** — the hosts from `~/.ssh/config`. The application connects as soon as you choose one. Like `ssh`, a host without `IdentityFile` uses all unlocked keys, and a host without `User` uses your user name. From version 3.10.0, values from other matching `Host` blocks such as `Host *` count too, and the first value wins
 - Manual entry of hostname (with a port as `host:2222`), username, and either a password or a public key from the recognised key list
-- **Test connection** button — attempts a connection and shows a colour-coded status badge (unknown / success / failed)
-- After a successful test, the **Accept** button becomes active and establishes the session for the rest of the UI
+
+The window closes once the connection is established. While the application connects, the window shows the server, and Cancel ends the attempt. After a failure, the window stays open and shows the reason, so that you can correct the login.
 
 If `known_hosts` does not contain the key of the server, the application shows its fingerprint and asks. A warning at the top means that another key type is already known for this host.
 
@@ -340,7 +356,7 @@ Host internal
     ProxyJump bastion
 ```
 
-- Choose the host under the preconfigured connections, or enter an address that a `Host` line with `ProxyJump` matches. After the test, the tooltip of the status names the jump hosts.
+- Choose the host under the preconfigured connections, or enter an address that a `Host` line with `ProxyJump` matches. While the application connects, the window names the jump hosts.
 - User, port and key of a jump host come from its own `Host` block. The login there needs an unlocked key; a password only works for the last server.
 - The host key of every server on the way is checked, each under its own name in `known_hosts`.
 - If `ProxyJump` is in `Host *`, add `ProxyJump none` to the block of the jump host above it. Like `ssh`, the application stops at a loop otherwise.
@@ -354,7 +370,7 @@ Servers that only support outdated algorithms (key exchange with SHA-1, CBC ciph
 
 ![Edit known_hosts](images/known-hosts.png)
 
-Displays every known host in a collapsible list. Each host shows its keys with type and SHA-256 fingerprint. The trash can marks a single key or an entire host for deletion on save, and the arrow in its place takes the mark back. The **Remote** tab does the same on the connected server.
+Displays every known host in a collapsible list. Each host shows its keys with type and SHA-256 fingerprint. The trash can marks a single key or an entire host for deletion on save, and the arrow in its place takes the mark back. The **Remote** tab does the same on the connected server. The search field finds hosts, key types and fingerprints. A hashed host name can only be found by its complete name.
 
 - Only the marked entries are removed. Comments and all other lines stay unchanged.
 - Entries with a marker such as `@revoked` or `@cert-authority` are not listed, and they are kept.

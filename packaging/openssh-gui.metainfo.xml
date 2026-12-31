@@ -73,6 +73,10 @@
                     entries stay visible until you save. Unsaved changes are only discarded after a question.
                 </p>
                 <p>
+                    Search your keys and known hosts, copy a public key with one click, and use keyboard shortcuts or the menu of
+                    a right click. Connecting to a server takes one step, and windows keep their size.
+                </p>
+                <p>
                     Edit the sshd_config of a connected Linux server, as a form or as text. After a change, a second login
                     tests the access, and the previous version is restored if it fails. Outside of Flatpak, the
                     sshd_config of this computer can be edited, too.
