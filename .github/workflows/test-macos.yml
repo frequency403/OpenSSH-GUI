@@ -1,19 +1,19 @@
 name: Tests (macOS)
 
 # GitHub has few macOS runners, so this workflow only runs when a change can behave differently on macOS,
-# in the release pull request (which updates the manifest) and once per night.
+# in the release pull request (which updates the manifest) and once per week.
+# package.yml starts the app bundles.
 on:
   workflow_dispatch:
 
   schedule:
-    - cron: '37 2 * * *'
+    - cron: '37 2 * * 1'
 
   pull_request:
     paths:
       - '**/*.csproj'
       - 'Directory.Packages.props'
       - 'global.json'
-      - 'packaging/Package.targets'
       - 'OpenSSH_GUI/Program.cs'
       - 'OpenSSH_GUI/App.axaml.cs'
       - 'OpenSSH_GUI.Core/Configuration/**'
@@ -75,12 +75,3 @@ jobs:
 
       - name: All tests with trimmed libraries
         run: ./artifacts/tests/OpenSSH_GUI.Tests -preEnumerateTheories
-
-      # Creates the same bundle as package.yml, which cannot start it on Linux.
-      - name: Package the app bundle
-        run: dotnet build OpenSSH_GUI --configuration Release --runtime ${{ matrix.rid }} -t:Package
-
-      - name: Start the app bundle
-        env:
-          OPENSSH_GUI_BINARY: ${{ github.workspace }}/artifacts/${{ matrix.rid }}/OpenSSH GUI.app/Contents/MacOS/OpenSSH_GUI
-        run: dotnet test OpenSSH_GUI.slnx --configuration Release --no-build --filter-trait "Category=Package"
