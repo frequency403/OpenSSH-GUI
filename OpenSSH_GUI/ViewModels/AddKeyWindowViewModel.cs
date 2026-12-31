@@ -155,7 +155,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
 
     public static IDictionary<SshKeyType, string> DefaultKeyNames { get; } = Enum.GetValues<SshKeyType>()
         .Select(type =>
-            new KeyValuePair<SshKeyType, string>(type, string.Join("_", KeyPrefix, Enum.GetName(type)!.ToLower())))
+            new KeyValuePair<SshKeyType, string>(type, string.Join("_", KeyPrefix, Enum.GetName(type)!.ToLowerInvariant())))
         .ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
 
     public static SshKeyType[] SshKeyTypes { get; } = Enum.GetValues<SshKeyType>();
