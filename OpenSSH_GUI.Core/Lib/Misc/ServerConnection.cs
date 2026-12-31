@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.Collections.Frozen;
+using System.Net;
 using System.Text;
 using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
@@ -49,6 +50,13 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
 
     [ObservableAsProperty]
     public partial string ConnectionString { get; }
+
+    /// <summary>
+    ///     The Base64 encoded keys of the <c>authorized_keys</c> file, as of the last time it was read or saved. It is empty as
+    ///     long as the file was not read.
+    /// </summary>
+    [Reactive(SetModifier = AccessModifier.Private)]
+    private IReadOnlySet<string> _authorizedKeyBlobs = FrozenSet<string>.Empty;
 
     [Reactive(SetModifier = AccessModifier.Private)]
     private DateTime _connectionTime = DateTime.Now;
@@ -310,8 +318,13 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         await WriteRemoteFileAsync(SshConfigFiles.Known_Hosts, current with { Text = knownHostsFile.ApplyTo(current.Text) }, token);
     }
 
-    public async ValueTask<AuthorizedKeysFile> GetAuthorizedKeysFromServerAsync(CancellationToken token = default) =>
-        AuthorizedKeysFile.Parse((await ReadRemoteFileAsync(SshConfigFiles.Authorized_Keys, token)).Text);
+    /// <summary>Reads the <c>authorized_keys</c> file of the server and updates <see cref="AuthorizedKeyBlobs" />.</summary>
+    public async ValueTask<AuthorizedKeysFile> GetAuthorizedKeysFromServerAsync(CancellationToken token = default)
+    {
+        var file = AuthorizedKeysFile.Parse((await ReadRemoteFileAsync(SshConfigFiles.Authorized_Keys, token)).Text);
+        AuthorizedKeyBlobs = GetBlobs(file);
+        return file;
+    }
 
     /// <summary>
     ///     Whether saving the changes removes the last key from <c>authorized_keys</c> that this connection can log in with.
@@ -328,8 +341,12 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     {
         if (!authorizedKeysFile.ChangesMade) return;
         var current = await ReadRemoteFileAsync(SshConfigFiles.Authorized_Keys, token);
-        await WriteRemoteFileAsync(SshConfigFiles.Authorized_Keys, current with { Text = authorizedKeysFile.ApplyTo(current.Text) }, token);
+        var changed = current with { Text = authorizedKeysFile.ApplyTo(current.Text) };
+        await WriteRemoteFileAsync(SshConfigFiles.Authorized_Keys, changed, token);
+        AuthorizedKeyBlobs = GetBlobs(AuthorizedKeysFile.Parse(changed.Text));
     }
+
+    private static FrozenSet<string> GetBlobs(AuthorizedKeysFile file) => file.AuthorizedKeys.Select(key => key.Blob).ToFrozenSet();
 
     /// <summary>
     ///     Returns the SFTP path of the given file inside the remote user's SSH directory.

@@ -1329,6 +1329,12 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string MainWindowUploadKeyOnServer {
+            get {
+                return ResourceManager.GetString("MainWindowUploadKeyOnServer", resourceCulture);
+            }
+        }
+        
         public static string MainWindowUploadKeyTitle {
             get {
                 return ResourceManager.GetString("MainWindowUploadKeyTitle", resourceCulture);
