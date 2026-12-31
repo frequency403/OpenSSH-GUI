@@ -10,6 +10,12 @@
         <PublishSingleFile>true</PublishSingleFile>
         <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
         <SelfContained>true</SelfContained>
+        <PublishTrimmed>true</PublishTrimmed>
+        <!-- Removes unused code only from .NET and from packages that support it. The assemblies of this solution stay complete. -->
+        <TrimMode>partial</TrimMode>
+        <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+        <!-- PublishTrimmed turns it on, but it cannot bind SshConfiguration: the list of hosts stays empty. -->
+        <EnableConfigurationBindingGenerator>false</EnableConfigurationBindingGenerator>
         <ApplicationIcon>../images/openssh-gui.ico</ApplicationIcon>
         <IsPackable>false</IsPackable>
         <AssemblyTitle>OpenSSH GUI</AssemblyTitle>

@@ -155,6 +155,37 @@ jobs:
           path: OpenSSH-GUI-Setup.exe
           if-no-files-found: error
 
+  # All other tests use the complete libraries, but the published application only contains the code that the trimmer
+  # found. A missing member only shows when the code that needs it runs.
+  test-trimmed:
+    name: Tests with trimmed libraries on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest ]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Publish the tests
+        run: dotnet publish OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --output artifacts/tests
+
+      - name: Start the Windows SSH agent
+        if: runner.os == 'Windows'
+        run: Set-Service ssh-agent -StartupType Automatic -Status Running
+
+      - name: All tests
+        env:
+          OPENSSH_GUI_WINDOWS_AGENT: 1
+        run: ./artifacts/tests/OpenSSH_GUI.Tests -preEnumerateTheories
+
   start-linux:
     name: Start ${{ matrix.file }}
     needs: [ binaries, appimage ]
