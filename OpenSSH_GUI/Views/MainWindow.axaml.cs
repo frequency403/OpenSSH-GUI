@@ -15,8 +15,8 @@ namespace OpenSSH_GUI.Views;
 public partial class MainWindow : WindowBase<MainWindowViewModel>, IDialogHost
 {
     /// <summary>Widths of the key list, as a multiple of the font size.</summary>
-    private const double WidthForAllColumns = 80;
-    private const double WidthForFingerprintColumn = 71;
+    private const double WidthForAllColumns = 86;
+    private const double WidthForFingerprintColumn = 73;
 
     private readonly DataGridLength[] _columnWidths;
     private readonly ILogger<MainWindow> _logger;

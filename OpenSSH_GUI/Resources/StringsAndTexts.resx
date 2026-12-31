@@ -87,6 +87,9 @@
     <data name="MainWindowDataGridColumnHeadingFingerprintText" xml:space="preserve">
         <value>Fingerprint</value>
     </data>
+    <data name="MainWindowDataGridColumnHeadingKeyTypeAndStatusText" xml:space="preserve">
+        <value>Keytype &amp; Status</value>
+    </data>
     <data name="MainWindowDataGridColumnHeadingKeyTypeText" xml:space="preserve">
         <value>Keytype</value>
     </data>

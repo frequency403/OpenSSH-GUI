@@ -233,11 +233,12 @@
                    TextTrimming="CharacterEllipsis" />
     </DataTemplate>
     <DataTemplate x:Key="SshKeyTypeStyle" DataType="keys:SshKeyFile">
-        <!-- The columns for the shield and the lock have the same width in all rows, so that the icons are aligned. -->
+        <!-- The columns for the shield, the lock and the warning have the same width in all rows, so that the icons are aligned. -->
         <Grid VerticalAlignment="Center" HorizontalAlignment="Stretch">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" MinWidth="34" SharedSizeGroup="Shield" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Shield" />
                 <ColumnDefinition Width="Auto" MinWidth="34" SharedSizeGroup="Lock" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="Warning" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Button Name="RestrictPermissionsButton" Grid.Column="0" Padding="5" HorizontalAlignment="Left" VerticalAlignment="Center"
@@ -287,24 +288,25 @@
                 </Button>
             </Panel>
 
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left">
-                <Border Padding="5" BorderBrush="Transparent" VerticalAlignment="Center" IsVisible="{Binding IsPuttyKey}">
+            <Border Name="ShortRsaKeyHint" Grid.Column="2" Background="Transparent" Padding="4 8" VerticalAlignment="Center"
+                    IsVisible="{Binding IsShortRsaKey}">
+                <ToolTip.Tip>
+                    <TextBlock Text="{Binding KeyLength, StringFormat={x:Static openSshGui:StringsAndTexts.MainWindowShortRsaKey}}" />
+                </ToolTip.Tip>
+                <avalonia:MaterialIcon Name="ShortRsaKeyIcon" Kind="AlertOutline"
+                                       AutomationProperties.Name="{Binding KeyLength, StringFormat={x:Static openSshGui:StringsAndTexts.MainWindowShortRsaKey}}"
+                                       Foreground="{DynamicResource WarningBrush}" />
+            </Border>
+
+            <StackPanel Grid.Column="3" Orientation="Horizontal" HorizontalAlignment="Left">
+                <Border Padding="2 5" BorderBrush="Transparent" VerticalAlignment="Center" IsVisible="{Binding IsPuttyKey}">
                     <avalonia:MaterialIcon Kind="KeyChain" Foreground="{DynamicResource AccentHoverBrush}" />
                 </Border>
-                <Border Padding="5" BorderBrush="Transparent" VerticalAlignment="Center" IsVisible="{Binding !IsPuttyKey}">
+                <Border Padding="2 5" BorderBrush="Transparent" VerticalAlignment="Center" IsVisible="{Binding !IsPuttyKey}">
                     <avalonia:MaterialIcon Kind="FileKeyOutline"
                                            Foreground="{DynamicResource VerifiedBrush}" />
                 </Border>
                 <TextBlock Padding="5" Text="{Binding KeyType}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                <Border Name="ShortRsaKeyHint" Background="Transparent" Padding="8" VerticalAlignment="Center"
-                        IsVisible="{Binding IsShortRsaKey}">
-                    <ToolTip.Tip>
-                        <TextBlock Text="{Binding KeyLength, StringFormat={x:Static openSshGui:StringsAndTexts.MainWindowShortRsaKey}}" />
-                    </ToolTip.Tip>
-                    <avalonia:MaterialIcon Name="ShortRsaKeyIcon" Kind="AlertOutline"
-                                           AutomationProperties.Name="{Binding KeyLength, StringFormat={x:Static openSshGui:StringsAndTexts.MainWindowShortRsaKey}}"
-                                           Foreground="{DynamicResource WarningBrush}" />
-                </Border>
             </StackPanel>
         </Grid>
     </DataTemplate>

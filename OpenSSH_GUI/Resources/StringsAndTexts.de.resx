@@ -120,6 +120,9 @@
     <data name="MainWindowDataGridColumnHeadingFingerprintText" xml:space="preserve">
         <value>Fingerabdruck</value>
     </data>
+    <data name="MainWindowDataGridColumnHeadingKeyTypeAndStatusText" xml:space="preserve">
+        <value>Schlüsselart &amp; Status</value>
+    </data>
     <data name="MainWindowDataGridColumnHeadingKeyTypeText" xml:space="preserve">
         <value>Schlüsselart</value>
     </data>

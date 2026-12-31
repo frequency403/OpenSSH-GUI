@@ -272,6 +272,24 @@ public sealed class KeyHintsUiTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task KeyList_MinimumWidthWhileConnected_ShowsAllStatusIconsAndActions()
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.RSA) { KeyLength = 2048 });
+        AllowOthersToRead();
+        var other = Path.Combine(_directory.FullName, "id_other");
+        SshKey.Generate(other, FileMode.CreateNew, new SshKeyGenerateInfo(SshKeyType.ED25519));
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath), SshKeyFileSource.FromDisk(other));
+        foreach (var upload in window.GetVisualDescendants().OfType<Button>().Where(button => button.Name == "UploadKeyButton")) upload.IsVisible = true;
+        var list = Find<DataGrid>(window, "KeyList");
+        list.Columns[0].Header = null; // The font of the headless platform is much wider than a real one.
+        window.Width = window.MinWidth;
+        Dispatcher.UIThread.RunJobs();
+
+        list.Columns.Where(column => column.IsVisible).Sum(column => column.ActualWidth).ShouldBeLessThanOrEqualTo(list.Bounds.Width);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public async Task KeyList_WiderAgain_GivesTheFingerprintItsSpaceBack()
     {
         CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
