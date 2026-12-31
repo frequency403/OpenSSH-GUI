@@ -60,6 +60,7 @@ public sealed class DirectoryCrawlerTests : IDisposable
     [Fact]
     public async Task Search_InTheSandbox_ReportsKeysThatThePackageCannotAccess()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows does not read the home directory from a variable.");
         CreateKey(LookupPath, "id_visible");
         var invisible = Path.Combine(_home.FullName, "keys", "id_work");
         var crawler = await CreateCrawlerAsync(
