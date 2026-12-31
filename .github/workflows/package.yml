@@ -87,6 +87,7 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends rpm appstream
 
       # The links to the screenshots contain the version, and its tag does not exist before the release.
+      # appimagetool would check the links, so AppImageArgs switches its own check off.
       - name: Check the metadata for software centers
         run: appstreamcli validate --no-net --explain packaging/openssh-gui.metainfo.xml
 
