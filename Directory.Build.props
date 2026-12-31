@@ -10,6 +10,8 @@
         <Copyright>Copyright (c) Oliver Schantz and contributors</Copyright>
         <PackageProjectUrl>https://frequency403.github.io/OpenSSH-GUI/</PackageProjectUrl>
         <RepositoryUrl>https://github.com/frequency403/OpenSSH-GUI</RepositoryUrl>
+        <!-- Name of the .desktop file on Linux. Wayland finds the icon of the application with it. -->
+        <ApplicationId>io.github.frequency403.OpenSSH-GUI</ApplicationId>
         <VersionPrefix>3.10.0</VersionPrefix>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
@@ -23,6 +25,10 @@
         <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
             <_Parameter1>SourceUrl</_Parameter1>
             <_Parameter2>$(RepositoryUrl)</_Parameter2>
+        </AssemblyAttribute>
+        <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+            <_Parameter1>ApplicationId</_Parameter1>
+            <_Parameter2>$(ApplicationId)</_Parameter2>
         </AssemblyAttribute>
     </ItemGroup>
     

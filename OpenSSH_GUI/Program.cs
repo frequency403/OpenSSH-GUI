@@ -26,12 +26,6 @@ internal sealed class Program
     public const string AppName = "OpenSSH GUI";
     public const string VersionEnvVar = "RUNNING_VERSION";
 
-    /// <summary>
-    ///     The name of the <c>.desktop</c> file. Wayland has no window icons: the desktop finds the icon of the application
-    ///     with this id.
-    /// </summary>
-    private const string WaylandAppId = "io.github.frequency403.OpenSSH-GUI";
-
     private static string GetHostVersion(Assembly? assembly) => assembly?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
                                                                     ?.InformationalVersion
                                                                 ?? Assembly.GetEntryAssembly()?.GetName().Version?.ToString()
@@ -82,7 +76,8 @@ internal sealed class Program
             .UsePlatformDetect()
             // Uses X11 when there is no Wayland compositor. Has no effect on Windows and macOS.
             .UseWaylandWithFallback()
-            .With(new WaylandPlatformOptions { AppId = WaylandAppId })
+            // Wayland has no window icons: the desktop finds the icon through the .desktop file with this name.
+            .With(new WaylandPlatformOptions { AppId = Assembly.GetExecutingAssembly().GetMetadata("ApplicationId") })
             .WithInterFont()
             // The start must not depend on fonts of the operating system.
             .With(new FontManagerOptions { DefaultFamilyName = "fonts:Inter#Inter" })
