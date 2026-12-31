@@ -34,6 +34,10 @@ public static class Converter
         new(values => values.ToArray() is [PrivateKeyFile key, IReadOnlySet<string> blobs] &&
                       AuthorizedKey.TryParse(key.ToOpenSshPublicFormat()) is { } entry && blobs.Contains(entry.Blob));
 
+    /// <summary>A check mark for the key whose public key was just copied. The values are the key and the copied key.</summary>
+    public static FuncMultiValueConverter<object?, MaterialIconKind> CopyIconConverter { get; } =
+        new(values => values.ToArray() is [SshKeyFile key, SshKeyFile copied] && ReferenceEquals(key, copied) ? MaterialIconKind.Check : MaterialIconKind.ContentCopy);
+
     public static FuncValueConverter<ThemeVariant, MaterialIconKind> ThemeIconConverter { get; } = new(variant => variant switch
     {
         ThemeVariant.Dark => MaterialIconKind.WeatherNight,

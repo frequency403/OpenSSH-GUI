@@ -75,7 +75,10 @@
                 <Button Classes="quiet" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowAddKeyToolTip}"
                         Command="{Binding OpenCreateKeyWindowCommand}">
                     <ToolTip.Tip>
-                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowAddKeyToolTip}" />
+                        <StackPanel>
+                            <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowAddKeyToolTip}" />
+                            <Label Classes="label" Content="{x:Static openSshGui:Shortcuts.NewKey}" />
+                        </StackPanel>
                     </ToolTip.Tip>
                     <materialIcons:MaterialIcon Foreground="{DynamicResource VerifiedBrush}" Kind="KeyAdd" />
                 </Button>
@@ -133,6 +136,13 @@
                     <materialIcons:MaterialIcon Foreground="{DynamicResource NavigationActiveBrush}" Kind="KeyChainVariant" />
                 </Button>
             </StackPanel>
+            <TextBox Name="SearchTextBox" Grid.Column="1" Classes="search" MaxWidth="320" Margin="12 0" VerticalAlignment="Center" HorizontalAlignment="Stretch"
+                     Text="{Binding SearchText}" PlaceholderText="{x:Static openSshGui:StringsAndTexts.Search}"
+                     AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.Search}" ToolTip.Tip="{x:Static openSshGui:Shortcuts.Search}">
+                <TextBox.InnerLeftContent>
+                    <materialIcons:MaterialIcon Kind="Magnify" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
 
                 <!-- Connection -->
@@ -230,6 +240,7 @@
                         <MenuFlyout Placement="BottomEdgeAlignedRight">
                             <MenuItem
                                 Header="{x:Static openSshGui:StringsAndTexts.MainWindowSettingsMenuReloadKeysFromDisk}"
+                                InputGesture="{x:Static openSshGui:Shortcuts.Reload}"
                                 Command="{Binding ReloadKeysCommand}">
                                 <MenuItem.Icon>
                                     <materialIcons:MaterialIcon Kind="Reload" />
@@ -354,7 +365,49 @@
                   AutoGenerateColumns="False"
                   GridLinesVisibility="Horizontal"
                   HeadersVisibility="Column"
-                  ItemsSource="{Binding SshKeyManager.SshKeys}">
+                  ClipboardCopyMode="None"
+                  ItemsSource="{Binding Keys}">
+                <DataGrid.ContextFlyout>
+                    <MenuFlyout Placement="Pointer">
+                        <MenuItem Name="UnlockMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowProvidePassword}" IsVisible="{Binding SelectedKey.NeedsPassword}"
+                                  Command="{Binding ProvidePasswordCommand}" CommandParameter="{Binding SelectedKey}">
+                            <MenuItem.Icon>
+                                <materialIcons:MaterialIcon Kind="EncryptionOutline" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Name="CopyMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowCopyPublicKey}" IsEnabled="{Binding !SelectedKey.NeedsPassword}" InputGesture="{x:Static openSshGui:Shortcuts.CopyPublicKey}"
+                                  Command="{Binding CopyPublicKeyCommand}" CommandParameter="{Binding SelectedKey}">
+                            <MenuItem.Icon>
+                                <materialIcons:MaterialIcon Kind="ContentCopy" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Name="ExportPublicMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}" IsEnabled="{Binding !SelectedKey.NeedsPassword}"
+                                  Command="{Binding ShowPublicKeyExportWindowCommand}" CommandParameter="{Binding SelectedKey}">
+                            <MenuItem.Icon>
+                                <materialIcons:MaterialIcon Kind="KeyOutline" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Name="ExportPrivateMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText}" IsEnabled="{Binding !SelectedKey.NeedsPassword}"
+                                  Command="{Binding ShowPrivateKeyExportWindowCommand}" CommandParameter="{Binding SelectedKey}">
+                            <MenuItem.Icon>
+                                <materialIcons:MaterialIcon Kind="ShieldKeyOutline" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Name="DetailsMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowOpenFileInfoWindow}"
+                                  Command="{Binding OpenFileInfoWindowCommand}" CommandParameter="{Binding SelectedKey.KeyFileInfo.KeyFileSource}">
+                            <MenuItem.Icon>
+                                <materialIcons:MaterialIcon Kind="FileCogOutline" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Name="DeleteMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsDeleteKeyToolTipText}" InputGesture="{x:Static openSshGui:Shortcuts.Delete}"
+                                  Command="{Binding DeleteKeyCommand}" CommandParameter="{Binding SelectedKey}">
+                            <MenuItem.Icon>
+                                <materialIcons:MaterialIcon Kind="TrashCanOutline" Foreground="{DynamicResource DangerBrush}" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </MenuFlyout>
+                </DataGrid.ContextFlyout>
                 <DataGrid.Columns>
 
                     <!-- Key type and status column -->
@@ -459,6 +512,7 @@
                 </DataGrid.Columns>
             </DataGrid>
         </Border>
+        <TextBlock Name="NoMatchesText" Grid.Row="1" Classes="empty" IsVisible="{Binding HasNoMatches}" Text="{x:Static openSshGui:StringsAndTexts.SearchNoMatches}" />
         <!-- Shown while there are no keys -->
         <StackPanel Name="NoKeysPanel" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
             <StackPanel.IsVisible>

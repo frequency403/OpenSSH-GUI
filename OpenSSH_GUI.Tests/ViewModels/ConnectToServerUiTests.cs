@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -22,7 +24,6 @@ using OpenSSH_GUI.Tests.Core.Services;
 using OpenSSH_GUI.Tests.Headless;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
-using ReactiveUI.Primitives;
 using Shouldly;
 using SshNet.Keygen;
 using Xunit;
@@ -60,7 +61,7 @@ public sealed class ConnectToServerUiTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task HostWithProxyJump_SelectedOrEntered_ConnectsThroughTheJumpHost()
+    public async Task HostWithProxyJump_SelectedOrEntered_ConnectsThroughTheJumpHostAndCloses()
     {
         SshTestServer.SkipIfMissing();
         CreateKey("host");
@@ -84,31 +85,68 @@ public sealed class ConnectToServerUiTests : IDisposable
              """, Token);
         _services = CreateServices();
         (await _services.GetRequiredService<SshKeyManager>().GenerateNewKey(login, new SshKeyGenerateInfo(SshKeyType.ED25519))).ThrowIfFailure();
-        var window = await _services.ResolveViewAsync<ConnectToServerWindow, ConnectToServerViewModel>(token: Token);
-        var viewModel = window.ViewModel!;
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
-        var expected = string.Format(
-            StringsAndTexts.ConnectToServerSshConnectionStringWithJumpHosts, Environment.UserName, $"localhost:{port}", "127.0.0.1");
+        var service = _services.GetRequiredService<ServerConnectionService>();
+        var window = await ShowAsync();
 
         var hosts = window.GetControl<ComboBox>("SelectConnectionFromConfig");
         hosts.SelectedItem = hosts.Items.OfType<SshHostSettings>().Single(host => host.HostName == "localhost");
-        await WaitAsync(() => viewModel.CanConnectToServer);
-        viewModel.StatusButtonToolTip.ShouldBe(expected);
+        await WaitAsync(() => !window.IsVisible);
+        CheckConnection();
 
-        await viewModel.ResetCommand.Execute().FirstAsync();
+        await service.CloseConnection(token: Token);
+        window = await ShowAsync();
+        var viewModel = window.ViewModel!;
         viewModel.HostName = $"localhost:{port}";
         viewModel.Username = Environment.UserName;
         viewModel.AuthWithPublicKey = true;
         viewModel.AuthWithAllKeys = true;
         Dispatcher.UIThread.RunJobs();
         window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-        await WaitAsync(() => viewModel.CanConnectToServer);
-        viewModel.StatusButtonToolTip.ShouldBe(expected);
+        await WaitAsync(() => !window.IsVisible);
+        CheckConnection();
 
         (await File.ReadAllLinesAsync(GetPath(".ssh", "known_hosts"), Token)).Select(line => line.Split(' ')[0])
             .ShouldBe([$"[127.0.0.1]:{jumpPort}", $"[localhost]:{port}"]);
-        window.Close();
+        return;
+
+        void CheckConnection()
+        {
+            service.IsConnected.ShouldBeTrue();
+            window.ViewModel!.Progress.ShouldBe(string.Format(
+                StringsAndTexts.ConnectToServerConnectingWithJumpHosts, $"{Environment.UserName}@localhost:{port}", "127.0.0.1"));
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ServerDoesNotAnswer_CancelEndsTheAttempt()
+    {
+        // Accepts the connection, but never sends the greeting of an SSH server.
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        _services = CreateServices();
+        var service = _services.GetRequiredService<ServerConnectionService>();
+        var window = await ShowAsync();
+        var viewModel = window.ViewModel!;
+        viewModel.HostName = $"127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}";
+        viewModel.Username = "me";
+        viewModel.Password = "secret";
+        Dispatcher.UIThread.RunJobs();
+
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        await WaitAsync(() => window.GetControl<Border>("ConnectingRow").IsEffectivelyVisible);
+        window.IsVisible.ShouldBeTrue();
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+
+        await WaitAsync(() => !window.IsVisible && !viewModel.IsConnecting);
+        service.IsConnected.ShouldBeFalse();
+    }
+
+    private async Task<ConnectToServerWindow> ShowAsync()
+    {
+        var window = await _services!.ResolveViewAsync<ConnectToServerWindow, ConnectToServerViewModel>(token: Token);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        return window;
     }
 
     private ServiceProvider CreateServices()
@@ -118,7 +156,7 @@ public sealed class ConnectToServerUiTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(Application.Current!);
-        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddSshConfig(GetPath(".ssh", "config"), false, false).Build());
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddSshConfig(GetPath(".ssh", "config"), true, false).Build());
         services.AddSingleton(prompt);
         services.AddSingleton<IKnownHostKeyStore>(new KnownHostKeyStore(NullLogger<KnownHostKeyStore>.Instance, GetPath(".ssh", "known_hosts")));
         services.AddSingleton(Substitute.For<IMessageBoxProvider>());

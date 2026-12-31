@@ -46,7 +46,7 @@
         </StackPanel>
     </DataTemplate>
     <DataTemplate x:Key="SshKeyExportButtons" DataType="keys:SshKeyFile">
-        <UniformGrid Rows="1" Columns="0" ColumnSpacing="4" HorizontalAlignment="Right">
+        <StackPanel Orientation="Horizontal" Spacing="4">
             <Button Classes="quiet" Name="UploadKeyButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowUploadKey}"
                     HorizontalAlignment="Stretch" ToolTip.ShowOnDisabled="True"
                     IsVisible="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ServerConnectionService.IsConnected}"
@@ -77,6 +77,29 @@
                 </ToolTip.Tip>
                 <StackPanel>
                     <avalonia:MaterialIcon Foreground="{DynamicResource VerifiedBrush}" Kind="CloudUploadOutline" />
+                </StackPanel>
+            </Button>
+            <Button Classes="quiet" Name="CopyPublicKeyButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowCopyPublicKey}"
+                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}" ToolTip.ShowOnDisabled="True"
+                    Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).CopyPublicKeyCommand}"
+                    CommandParameter="{Binding .}">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowCopyPublicKey}" />
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowKeyPasswordProtectedLocked}"
+                               Foreground="{DynamicResource DangerBrush}"
+                               IsVisible="{Binding NeedsPassword}" />
+                    </StackPanel>
+                </ToolTip.Tip>
+                <StackPanel>
+                    <avalonia:MaterialIcon Foreground="{DynamicResource VerifiedBrush}">
+                        <avalonia:MaterialIcon.Kind>
+                            <MultiBinding Converter="{x:Static converters:Converter.CopyIconConverter}">
+                                <Binding Path="." />
+                                <Binding Path="$parent[Window].((viewModels:MainWindowViewModel)DataContext).CopiedKey" />
+                            </MultiBinding>
+                        </avalonia:MaterialIcon.Kind>
+                    </avalonia:MaterialIcon>
                 </StackPanel>
             </Button>
             <Button Classes="quiet" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}"
@@ -193,7 +216,7 @@
                     <avalonia:MaterialIcon Foreground="{DynamicResource NavigationActiveBrush}" Kind="FileCogOutline" />
                 </StackPanel>
             </Button>
-        </UniformGrid>
+        </StackPanel>
     </DataTemplate>
     <DataTemplate x:Key="SshKeyFingerprintStyle" DataType="keys:SshKeyFile">
         <TextBlock Classes="label" Text="{Binding Fingerprint}" HorizontalAlignment="Left" VerticalAlignment="Center"

@@ -23,6 +23,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     private const int LoginTestAttempts = 5;
     private static readonly TimeSpan LoginTestInterval = TimeSpan.FromSeconds(1);
 
+    private readonly SemaphoreSlim _connectLock = new(1, 1);
     private readonly MultipleDisposable _disposables = new();
 
     private readonly IHostKeyTrustPrompt _hostKeyTrustPrompt;
@@ -91,6 +92,8 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     public async ValueTask<bool> EstablishConnection(ConnectionCredentials connectionCredentials,
         CancellationToken token = default)
     {
+        // One attempt after the other. Otherwise a slow one that was cancelled could replace the connection of the next one.
+        await _connectLock.WaitAsync(token);
         try
         {
             DisposeCurrentConnection();
@@ -98,12 +101,19 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
             (ServerConnection, var usable) = await ConnectWithPromptAsync(
                 connectionCredentials, (connection, timeout) => connection.ConnectToServerAsync(timeout), token);
             if (IsConnected) await ReadAuthorizedKeysAsync(ServerConnection, token);
-            return usable;
+            if (!token.IsCancellationRequested) return usable;
+            DisposeCurrentConnection();
+            ServerConnection = ServerConnection.Empty;
+            throw new OperationCanceledException(token);
         }
-        catch (Exception e)
+        catch (Exception e) when (!token.IsCancellationRequested)
         {
             _logger.LogError(e, "Error connecting to server");
             throw;
+        }
+        finally
+        {
+            _connectLock.Release();
         }
     }
 

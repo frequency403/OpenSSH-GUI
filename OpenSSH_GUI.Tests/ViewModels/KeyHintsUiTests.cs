@@ -418,6 +418,63 @@ public sealed class KeyHintsUiTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task KeyList_Search_ShowsOnlyMatchingKeysUntilEscape()
+    {
+        var window = await ShowWindowAsync(
+            CreateKey("id_home", new SshKeyGenerateInfo(SshKeyType.ED25519) { Comment = "me@home" }),
+            CreateKey("id_work", new SshKeyGenerateInfo(SshKeyType.ED25519) { Comment = "me@office" }));
+        window.GetControl<TextBox>("SearchTextBox").Focus();
+        window.KeyTextInput("OFFICE");
+        Dispatcher.UIThread.RunJobs();
+        window.ViewModel!.Keys.Cast<SshKeyFile>().ShouldHaveSingleItem().FileName.ShouldBe("id_work");
+
+        window.KeyTextInput("x");
+        Dispatcher.UIThread.RunJobs();
+        window.GetControl<TextBlock>("NoMatchesText").IsEffectivelyVisible.ShouldBeTrue();
+
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        window.ViewModel.Keys.Count.ShouldBe(2);
+        window.GetControl<TextBlock>("NoMatchesText").IsEffectivelyVisible.ShouldBeFalse();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task KeyList_DeleteKey_AsksWithTheNameAndIsIgnoredInTheSearchField()
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        var messageBoxes = _services.GetRequiredService<IMessageBoxProvider>();
+        window.ViewModel!.SelectedKey = window.ViewModel.SshKeyManager.SshKeys.Single();
+
+        window.GetControl<TextBox>("SearchTextBox").Focus();
+        window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        await messageBoxes.DidNotReceiveWithAnyArgs().ConfirmRemovalAsync(null!, null!);
+
+        window.GetControl<DataGrid>("KeyList").Focus();
+        window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        await messageBoxes.Received(1).ConfirmRemovalAsync(Arg.Any<string>(), Arg.Is<string>(question => question.Contains("id_test")));
+        File.Exists(KeyPath).ShouldBeTrue();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task CopyPublicKeyButton_CopiesThePublicKey()
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519) { Comment = "me@home" });
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        var key = window.ViewModel!.SshKeyManager.SshKeys.Single();
+
+        Press(window, Find<Button>(window, "CopyPublicKeyButton"));
+
+        await WaitAsync(() => window.ViewModel.CopiedKey == key);
+        (await window.Clipboard!.TryGetTextAsync()).ShouldNotBeNull().Trim().ShouldBe(key.PublicKey.Trim());
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public async Task KeyList_WiderAgain_GivesTheFingerprintItsSpaceBack()
     {
         CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));

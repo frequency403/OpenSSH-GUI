@@ -8,6 +8,9 @@ using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
+using ReactiveUI;
+using ReactiveUI.Primitives;
+using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
 
 namespace OpenSSH_GUI.ViewModels;
@@ -24,6 +27,12 @@ public partial class EditKnownHostsWindowViewModel(
     private KnownHostsFile _fileLocal = KnownHostsFile.Parse(string.Empty);
     private KnownHostsFile? _fileRemote;
     private bool _isSaved;
+    private IReadOnlyList<KnownHost> _allLocal = [];
+    private IReadOnlyList<KnownHost> _allRemote = [];
+
+    /// <summary>The text shown instead of an empty list.</summary>
+    [Reactive(SetModifier = AccessModifier.Private)] private string _emptyText = StringsAndTexts.EditKnownHostsWindowEmpty;
+    [Reactive] private string? _searchText;
 
     [Reactive] private IReadOnlyList<KnownHost> _knownHostsLocal = [];
     [Reactive] private IReadOnlyList<KnownHost> _knownHostsRemote = [];
@@ -63,14 +72,25 @@ public partial class EditKnownHostsWindowViewModel(
     public override async ValueTask InitializeAsync(CancellationToken cancellationToken = default)
     {
         _fileLocal = KnownHostsFile.Parse(await fileService.ReadAsync(FilePath, cancellationToken));
-        KnownHostsLocal = Sort(_fileLocal);
+        _allLocal = Sort(_fileLocal);
         if (serverConnectionService.IsConnected)
         {
             _fileRemote = await serverConnectionService.ServerConnection.GetKnownHostsFromServerAsync(cancellationToken);
-            KnownHostsRemote = Sort(_fileRemote);
+            _allRemote = Sort(_fileRemote);
         }
 
+        this.WhenAnyValue(vm => vm.SearchText).Subscribe(Search).DisposeWith(Disposables);
         await base.InitializeAsync(cancellationToken);
+    }
+
+    private void Search(string? searchText)
+    {
+        var text = searchText?.Trim() ?? string.Empty;
+        EmptyText = text.Length == 0 ? StringsAndTexts.EditKnownHostsWindowEmpty : StringsAndTexts.SearchNoMatches;
+        KnownHostsLocal = Filter(_allLocal);
+        KnownHostsRemote = Filter(_allRemote);
+
+        IReadOnlyList<KnownHost> Filter(IReadOnlyList<KnownHost> hosts) => text.Length == 0 ? hosts : [..hosts.Where(host => host.Matches(text))];
     }
 
     private static IReadOnlyList<KnownHost> Sort(KnownHostsFile file) => [..file.KnownHosts.OrderBy(host => host.Host, StringComparer.OrdinalIgnoreCase)];

@@ -69,6 +69,11 @@ public partial class SubmitButtons : UserControl
             nameof(UseDefaultKeys),
             c => c.UseDefaultKeys, (c, v) => c.UseDefaultKeys = v);
 
+    public static readonly DirectProperty<SubmitButtons, bool> IsBusyProperty =
+        AvaloniaProperty.RegisterDirect<SubmitButtons, bool>(nameof(IsBusy), c => c.IsBusy);
+
+    private IDisposable? _isExecuting;
+
     public SubmitButtons() { InitializeComponent(); }
 
     public bool AbortButtonContentEnabled
@@ -107,8 +112,21 @@ public partial class SubmitButtons : UserControl
     public ReactiveCommand<bool, RxVoid> BooleanSubmit
     {
         get;
-        set => SetAndRaise(BooleanSubmitProperty, ref field, value);
+        set
+        {
+            SetAndRaise(BooleanSubmitProperty, ref field, value);
+            _isExecuting?.Dispose();
+            _isExecuting = value?.IsExecuting.Subscribe(isExecuting => IsBusy = isExecuting);
+        }
     } = ReactiveCommand.Create<bool, RxVoid>(_ => new RxVoid());
+
+
+    /// <summary>Whether <see cref="BooleanSubmit" /> is executing. The submit button shows it.</summary>
+    public bool IsBusy
+    {
+        get;
+        private set => SetAndRaise(IsBusyProperty, ref field, value);
+    }
 
 
     public bool AbortButtonEnabled

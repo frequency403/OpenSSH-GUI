@@ -132,15 +132,6 @@
     <data name="ConnectWindowUseAllKeys" xml:space="preserve">
         <value>Use all keys</value>
     </data>
-    <data name="ConnectWindowTestConnection" xml:space="preserve">
-        <value>Test connection</value>
-    </data>
-    <data name="ConnectWindowResetValues" xml:space="preserve">
-        <value>Reset values</value>
-    </data>
-    <data name="ConnectWindowAcceptConnection" xml:space="preserve">
-        <value>Accept connection</value>
-    </data>
     <data name="AuthorizedKeysFileContentLocal" xml:space="preserve">
         <value>File content from local machine</value>
     </data>
@@ -196,29 +187,8 @@
         <value>Filename does already exist!</value>
     </data>
     <!-- ReSharper disable once NotOverriddenInSpecificCulture -->
-    <data name="ConnectToServerStatusBase" xml:space="preserve">
-        <value>Status: {0}</value>
-    </data>
-    <data name="ConnectToServerStatusUnknown" xml:space="preserve">
-        <value>unknown</value>
-    </data>
-    <data name="ConnectToServerStatusUntested" xml:space="preserve">
-        <value>not yet tested</value>
-    </data>
-    <data name="ConnectToServerStatusFailed" xml:space="preserve">
-        <value>failed</value>
-    </data>
-    <data name="ConnectToServerStatusSuccess" xml:space="preserve">
-        <value>success</value>
-    </data>
     <data name="ConnectToServerValidationError" xml:space="preserve">
         <value>Missing hostname/ip, username or password!</value>
-    </data>
-    <data name="ConnectToServerSshConnectionString" xml:space="preserve">
-        <value>Connected to ssh://{0}@{1}</value>
-    </data>
-    <data name="ConnectToServerSshConnectionStringWithJumpHosts" xml:space="preserve">
-        <value>Connected to ssh://{0}@{1} via {2}</value>
     </data>
     <data name="MainWindowConnectMenuConnect" xml:space="preserve">
         <value>Connect</value>
@@ -933,5 +903,20 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="EditAuthorizedKeysWindowEmpty" xml:space="preserve">
         <value>No authorized keys</value>
+    </data>
+    <data name="ConnectToServerConnecting" xml:space="preserve">
+        <value>Connecting to {0}</value>
+    </data>
+    <data name="ConnectToServerConnectingWithJumpHosts" xml:space="preserve">
+        <value>Connecting to {0} via {1}</value>
+    </data>
+    <data name="Search" xml:space="preserve">
+        <value>Search</value>
+    </data>
+    <data name="SearchNoMatches" xml:space="preserve">
+        <value>No matches</value>
+    </data>
+    <data name="MainWindowCopyPublicKey" xml:space="preserve">
+        <value>Copy public key</value>
     </data>
 </root>
