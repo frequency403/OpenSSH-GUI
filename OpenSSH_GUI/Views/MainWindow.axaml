@@ -459,6 +459,27 @@
                 </DataGrid.Columns>
             </DataGrid>
         </Border>
+        <!-- Shown while there are no keys -->
+        <StackPanel Name="NoKeysPanel" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+            <StackPanel.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                    <Binding Path="!SshKeyManager.SshKeys.Count" />
+                    <Binding Path="!SshKeyManager.Processing" />
+                </MultiBinding>
+            </StackPanel.IsVisible>
+            <TextBlock Classes="empty" Text="{x:Static openSshGui:StringsAndTexts.MainWindowNoKeys}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
+                <Button Classes="quiet" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowAddKeyToolTip}"
+                        ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowAddKeyToolTip}" Command="{Binding OpenCreateKeyWindowCommand}">
+                    <materialIcons:MaterialIcon Width="40" Height="40" Foreground="{DynamicResource VerifiedBrush}" Kind="KeyAdd" />
+                </Button>
+                <Button Classes="quiet" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowImportKeyToolTip}"
+                        ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowImportKeyToolTip}" Command="{Binding PickKeysToImportCommand}">
+                    <materialIcons:MaterialIcon Width="40" Height="40" Foreground="{DynamicResource AccentBrush}" Kind="Import" />
+                </Button>
+            </StackPanel>
+        </StackPanel>
+
         <!-- Shown while files are dragged over the window -->
 
         <Border Name="DropHint" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" IsHitTestVisible="False"

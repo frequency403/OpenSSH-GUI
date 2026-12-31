@@ -72,11 +72,49 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         var path = await WriteAsync("known_hosts", $"# my servers\na ssh-ed25519 {KeyBlob}\nb ssh-ed25519 {KeyBlob}\n");
         var window = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
         window.ViewModel!.KnownHostsLocal.Single(host => host.Host == "a").KeysDeletionSwitch();
+        _messageBoxes.ConfirmRemovalAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
 
         await SubmitAsync(window, save);
 
         window.IsVisible.ShouldBeFalse();
         (await File.ReadAllTextAsync(path, Token)).ShouldBe(expected);
+    }
+
+    [AvaloniaFact]
+    public async Task UnsavedChanges_WindowIsClosed_AreOnlyDiscardedAfterAQuestion()
+    {
+        await WriteAsync("known_hosts", $"a ssh-ed25519 {KeyBlob}\n");
+        await WriteAsync("authorized_keys", $"ssh-ed25519 {KeyBlob}\n");
+        await WriteAsync("config", "Host a\n");
+        var knownHosts = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
+        knownHosts.ViewModel!.KnownHostsLocal[0].KeysDeletionSwitch();
+        await CheckAsync(knownHosts);
+        var authorizedKeys = await ShowAsync<EditAuthorizedKeysWindow, EditAuthorizedKeysViewModel>();
+        authorizedKeys.ViewModel!.AuthorizedKeysFileLocal.AuthorizedKeys[0].MarkedForDeletion = true;
+        await CheckAsync(authorizedKeys);
+        var config = await ShowAsync<EditSshConfigWindow, EditSshConfigViewModel>();
+        config.ViewModel!.Document.Text = "Host b\n";
+        await CheckAsync(config);
+        return;
+
+        async Task CheckAsync(Window window)
+        {
+            _messageBoxes.ClearReceivedCalls();
+            var answer = new TaskCompletionSource<bool>();
+            _messageBoxes.ConfirmRemovalAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(_ => answer.Task);
+            window.Close();
+            window.Close(); // For example a second click while the question is open.
+            window.IsVisible.ShouldBeTrue();
+            await _messageBoxes.Received(1).ConfirmRemovalAsync(Arg.Any<string>(), Arg.Any<string>());
+            answer.SetResult(false);
+            Dispatcher.UIThread.RunJobs();
+            window.IsVisible.ShouldBeTrue();
+
+            _messageBoxes.ConfirmRemovalAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
+            window.Close();
+            Dispatcher.UIThread.RunJobs();
+            window.IsVisible.ShouldBeFalse();
+        }
     }
 
     [AvaloniaFact]

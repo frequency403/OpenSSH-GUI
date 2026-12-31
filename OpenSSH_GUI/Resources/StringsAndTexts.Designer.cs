@@ -1533,9 +1533,9 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string EditSshdConfigWindowDiscardChanges {
+        public static string DiscardChanges {
             get {
-                return ResourceManager.GetString("EditSshdConfigWindowDiscardChanges", resourceCulture);
+                return ResourceManager.GetString("DiscardChanges", resourceCulture);
             }
         }
         
@@ -1812,6 +1812,24 @@ namespace OpenSSH_GUI.Resources {
         public static string ApplicationSettingsGitHostInvalidUser {
             get {
                 return ResourceManager.GetString("ApplicationSettingsGitHostInvalidUser", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowNoKeys {
+            get {
+                return ResourceManager.GetString("MainWindowNoKeys", resourceCulture);
+            }
+        }
+        
+        public static string EditKnownHostsWindowEmpty {
+            get {
+                return ResourceManager.GetString("EditKnownHostsWindowEmpty", resourceCulture);
+            }
+        }
+        
+        public static string EditAuthorizedKeysWindowEmpty {
+            get {
+                return ResourceManager.GetString("EditAuthorizedKeysWindowEmpty", resourceCulture);
             }
         }
     }

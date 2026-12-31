@@ -120,6 +120,9 @@ public class App(
         if (Current is null) return;
         var materialIconSize = fontSize + 4;
         Current.Resources[MaterialIconSize] = materialIconSize;
+        // The theme uses these sizes for menus, buttons, input fields and tooltips.
+        Current.Resources["ControlContentThemeFontSize"] = fontSize;
+        Current.Resources["ToolTipContentThemeFontSize"] = fontSize;
     }
 
     /// <summary>

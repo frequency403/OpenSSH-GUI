@@ -38,6 +38,7 @@ public sealed partial class EditSshdConfigViewModel : ViewModelBase
 
     [Reactive] private bool _isIdle = true;
     private bool _isLoadingFields;
+    private bool _isSaved;
     private Location? _loadedLocation;
     [Reactive] private SshdConfigDocument? _selectedFile;
     [Reactive] private Location _selectedLocation;
@@ -99,13 +100,16 @@ public sealed partial class EditSshdConfigViewModel : ViewModelBase
         await base.InitializeAsync(cancellationToken);
     }
 
+    /// <inheritdoc />
+    public override Task<bool> CanCloseAsync() => _isSaved || !HasChanges
+        ? Task.FromResult(true)
+        : _messageBoxProvider.ConfirmRemovalAsync(StringsAndTexts.EditSshdConfigWindowTitle, StringsAndTexts.DiscardChanges);
+
     /// <summary>Reads the files of the selected computer. Changes are only discarded after a question.</summary>
     [ReactiveCommand]
     private async Task ChangeLocationAsync(CancellationToken cancellationToken = default)
     {
-        if (HasChanges && await _messageBoxProvider.ShowMessageBoxAsync(
-                StringsAndTexts.EditSshdConfigWindowTitle, StringsAndTexts.EditSshdConfigWindowDiscardChanges,
-                MessageBoxButtons.YesNo, MaterialIconKind.AlertOutline) is not MessageBoxResult.Yes)
+        if (!await CanCloseAsync())
         {
             SelectedLocation = _loadedLocation!;
             return;
@@ -142,7 +146,7 @@ public sealed partial class EditSshdConfigViewModel : ViewModelBase
                 await _messageBoxProvider.ShowMessageBoxAsync(
                     StringsAndTexts.EditSshdConfigWindowTitle,
                     string.Format(StringsAndTexts.EditSshdConfigWindowIneffective, string.Join('\n', ineffective)), icon: MaterialIconKind.AlertOutline);
-            CloseOnBooleanSubmit = true;
+            CloseOnBooleanSubmit = _isSaved = true;
         }
         catch (OperationCanceledException)
         {

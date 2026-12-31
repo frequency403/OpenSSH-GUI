@@ -181,7 +181,7 @@
         <value>Connect to server</value>
     </data>
     <data name="MainWindowViewModelDeleteKeyQuestionTextPair" xml:space="preserve">
-        <value>Really delete the SSH keypair?</value>
+        <value>Delete the key {0} and all of its files? This cannot be undone.</value>
     </data>
     <data name="MainWindowDisconnectBoxTitle" xml:space="preserve">
         <value>Disconnect from Server</value>
@@ -764,7 +764,7 @@ eval "$(ssh-agent)"</value>
     <data name="EditSshdConfigWindowSave" xml:space="preserve">
         <value>Check, save, reload the service and close</value>
     </data>
-    <data name="EditSshdConfigWindowDiscardChanges" xml:space="preserve">
+    <data name="DiscardChanges" xml:space="preserve">
         <value>Discard the unsaved changes?</value>
     </data>
     <data name="EditSshdConfigWindowConfirmServer" xml:space="preserve">
@@ -924,5 +924,14 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="ApplicationSettingsThemeLight" xml:space="preserve">
         <value>Light</value>
+    </data>
+    <data name="MainWindowNoKeys" xml:space="preserve">
+        <value>No keys found</value>
+    </data>
+    <data name="EditKnownHostsWindowEmpty" xml:space="preserve">
+        <value>No known servers</value>
+    </data>
+    <data name="EditAuthorizedKeysWindowEmpty" xml:space="preserve">
+        <value>No authorized keys</value>
     </data>
 </root>

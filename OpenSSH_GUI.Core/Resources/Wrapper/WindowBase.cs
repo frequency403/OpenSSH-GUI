@@ -30,6 +30,8 @@ public abstract class WindowBase<TViewModel> : ReactiveWindow<TViewModel>
     private const double TitleBarHeight = 40;
 
     private Size? _designSize;
+    private bool _canClose;
+    private bool _isAsking;
 
     public required ILogger<WindowBase<TViewModel>> Logger { get; set; }
     public required IServiceProvider Services { get; set; }
@@ -60,6 +62,42 @@ public abstract class WindowBase<TViewModel> : ReactiveWindow<TViewModel>
         base.OnPropertyChanged(change);
         // The user cannot enlarge these windows. The size of all others belongs to the user once they are open.
         if (change.Property == FontSizeProperty && !CanResize) FitSize();
+    }
+
+    /// <summary>
+    ///     Asks before changes are lost, no matter how the window is closed. The end of the session of the operating system is
+    ///     not delayed.
+    /// </summary>
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        if (e.Cancel || _canClose || ViewModel is null || e.CloseReason is WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown) return;
+        if (_isAsking)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        var answer = ViewModel.CanCloseAsync();
+        if (answer is { IsCompletedSuccessfully: true, Result: true }) return;
+        e.Cancel = true;
+        CloseAfter(answer);
+    }
+
+    private async void CloseAfter(Task<bool> answer)
+    {
+        _isAsking = true;
+        try
+        {
+            _canClose = await answer;
+        }
+        catch (Exception e)
+        {
+            Logger.LogError(e, "Error asking about unsaved changes");
+        }
+
+        _isAsking = false;
+        if (_canClose) Close();
     }
 
     /// <summary>Enlarges the window with the font, up to the size of the screen. Sizes set by the content stay unset.</summary>

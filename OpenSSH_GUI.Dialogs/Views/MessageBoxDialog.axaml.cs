@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Data.Converters;
 using Avalonia.Interactivity;
 using Material.Icons;
 using OpenSSH_GUI.Dialogs.Enums;
@@ -14,7 +15,11 @@ namespace OpenSSH_GUI.Dialogs.Views;
 /// </summary>
 public partial class MessageBoxDialog : Window
 {
+    /// <summary>The width where a text wraps, which depends on the font size of the settings.</summary>
+    public static readonly FuncValueConverter<double, double> TextWidthConverter = new(fontSize => fontSize * 25);
+
     private bool _isInternalClose;
+
     /// <summary>
     ///     Initialises a new <see cref="MessageBoxDialog" /> with the provided <see cref="MessageBoxParams" />.
     /// </summary>
@@ -27,6 +32,11 @@ public partial class MessageBoxDialog : Window
         PART_Message.Text = @params.Message;
 
         ApplyButtons(@params.Buttons);
+        if (@params.IsDestructive)
+        {
+            PART_YesButton.Classes.Add("destructive");
+            PART_NoButton.Classes.Add("destructive");
+        }
 
         ApplyIcon(@params.Icon);
     }
@@ -54,6 +64,7 @@ public partial class MessageBoxDialog : Window
             case MessageBoxButtons.YesNo:
                 PART_YesButton.IsVisible = true;
                 PART_NoButton.IsVisible = true;
+                PART_NoButton.IsCancel = true;
                 break;
 
             case MessageBoxButtons.YesNoCancel:

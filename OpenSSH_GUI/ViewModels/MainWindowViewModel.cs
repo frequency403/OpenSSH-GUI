@@ -392,10 +392,9 @@ public partial class MainWindowViewModel : ViewModelBase
     [ReactiveCommand]
     private async Task DeleteKeyAsync(SshKeyFile sshKeyFile, CancellationToken cancellationToken = default)
     {
-        if (await _messageBoxProvider.ShowMessageBoxAsync(
+        if (await _messageBoxProvider.ConfirmRemovalAsync(
                 string.Format(StringsAndTexts.MainWindowViewModelDeleteKeyTitleText, sshKeyFile.FileName),
-                StringsAndTexts.MainWindowViewModelDeleteKeyQuestionTextPair, MessageBoxButtons.YesNo,
-                MaterialIconKind.QuestionBoxOutline) is MessageBoxResult.Yes)
+                string.Format(StringsAndTexts.MainWindowViewModelDeleteKeyQuestionTextPair, sshKeyFile.FileName)))
             if (await SshKeyManager.TryDeleteKeyAsync(sshKeyFile, cancellationToken) is
                 { IsSuccess: false, Exception: { } error })
                 await _messageBoxProvider.ShowMessageBoxAsync(

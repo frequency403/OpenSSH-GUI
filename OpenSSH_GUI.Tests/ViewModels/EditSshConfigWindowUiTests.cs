@@ -14,6 +14,7 @@ using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Services;
+using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.Resources.Controls;
 using OpenSSH_GUI.ViewModels;
@@ -30,6 +31,7 @@ namespace OpenSSH_GUI.Tests.ViewModels;
 public sealed class EditSshConfigWindowUiTests : IDisposable
 {
     private static readonly string HomeVariable = OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME";
+    private readonly IMessageBoxProvider _messageBoxes = Substitute.For<IMessageBoxProvider>();
     private readonly DirectoryInfo _home = Directory.CreateTempSubdirectory("openssh-gui-ui-");
     private readonly string? _originalHome = Environment.GetEnvironmentVariable(HomeVariable);
     private readonly ServiceProvider _services;
@@ -41,6 +43,7 @@ public sealed class EditSshConfigWindowUiTests : IDisposable
 
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton(_messageBoxes);
         services.AddSingleton(Application.Current!);
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
@@ -103,6 +106,7 @@ public sealed class EditSshConfigWindowUiTests : IDisposable
         window.ViewModel!.ErrorText.ShouldContain("(2,");
         (await File.ReadAllTextAsync(ConfigPath, Token)).ShouldBe(original);
 
+        _messageBoxes.ConfirmRemovalAsync(Arg.Any<string>(), Arg.Any<string>()).Returns(true);
         await SubmitAsync(window, false);
         window.IsVisible.ShouldBeFalse();
     }

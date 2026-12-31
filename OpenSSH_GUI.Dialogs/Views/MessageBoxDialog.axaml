@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
         xmlns:resources="clr-namespace:OpenSSH_GUI.Dialogs.Resources"
+        xmlns:views="clr-namespace:OpenSSH_GUI.Dialogs.Views"
         x:Class="OpenSSH_GUI.Dialogs.Views.MessageBoxDialog"
         MinWidth="440"
         SizeToContent="WidthAndHeight"
@@ -13,6 +14,21 @@
         ExtendClientAreaToDecorationsHint="False"
         Closing="Window_OnClosing">
     <!-- ReSharper disable InconsistentNaming -->
+    <Window.Styles>
+        <!-- Green confirms and red cancels. If "Yes" removes something, it is red, and "No" has no color. -->
+        <Style Selector="Button#PART_YesButton">
+            <Setter Property="Background" Value="{DynamicResource VerifiedBrush}" />
+        </Style>
+        <Style Selector="Button#PART_NoButton">
+            <Setter Property="Background" Value="{DynamicResource RevokedBrush}" />
+        </Style>
+        <Style Selector="Button#PART_YesButton.destructive">
+            <Setter Property="Background" Value="{DynamicResource RevokedBrush}" />
+        </Style>
+        <Style Selector="Button#PART_NoButton.destructive">
+            <Setter Property="Background" Value="{DynamicResource NeutralButtonBrush}" />
+        </Style>
+    </Window.Styles>
     <Border Padding="24 20 24 16">
         <Grid RowDefinitions="*,16,Auto">
 
@@ -39,8 +55,7 @@
                 <TextBlock x:Name="PART_Message"
                            TextWrapping="Wrap"
                            VerticalAlignment="Center"
-                           MaxWidth="340"
-                           FontSize="14" />
+                           MaxWidth="{Binding $self.FontSize, Converter={x:Static views:MessageBoxDialog.TextWidthConverter}}" />
             </StackPanel>
 
             <!-- Spacer -->
@@ -61,14 +76,14 @@
                     <avalonia:MaterialIcon Kind="Cancel" />
                 </Button>
                 <Button Classes="filled" x:Name="PART_NoButton"
-                        ToolTip.Tip="{x:Static resources:DialogTexts.No}" AutomationProperties.Name="{x:Static resources:DialogTexts.No}" Background="{DynamicResource RevokedBrush}" MinHeight="32" HorizontalContentAlignment="Center"
+                        ToolTip.Tip="{x:Static resources:DialogTexts.No}" AutomationProperties.Name="{x:Static resources:DialogTexts.No}" MinHeight="32" HorizontalContentAlignment="Center"
                         MinWidth="88"
                         IsVisible="False"
                         Click="OnNoClick">
                     <avalonia:MaterialIcon Kind="Close" />
                 </Button>
                 <Button Classes="filled" x:Name="PART_YesButton"
-                        ToolTip.Tip="{x:Static resources:DialogTexts.Yes}" AutomationProperties.Name="{x:Static resources:DialogTexts.Yes}" Background="{DynamicResource VerifiedBrush}" MinHeight="32" HorizontalContentAlignment="Center"
+                        ToolTip.Tip="{x:Static resources:DialogTexts.Yes}" AutomationProperties.Name="{x:Static resources:DialogTexts.Yes}" MinHeight="32" HorizontalContentAlignment="Center"
                         MinWidth="88"
                         IsVisible="False"
                         Click="OnYesClick">

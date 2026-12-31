@@ -107,6 +107,12 @@ public abstract partial class ViewModelBase : ReactiveObject, IDisposable, IAsyn
     }
 
     /// <summary>
+    ///     Asks the user whether changes that are not saved can be discarded. The window stays open when the answer is
+    ///     <see langword="false" />.
+    /// </summary>
+    public virtual Task<bool> CanCloseAsync() => Task.FromResult(true);
+
+    /// <summary>
     ///     Triggers a request to close the associated view or component.
     /// </summary>
     /// <remarks>

@@ -106,9 +106,12 @@
                         <TextBlock Text="{x:Static openSshGui:StringsAndTexts.EditKnownHostsLocal}" VerticalAlignment="Center" />
                     </StackPanel>
                 </TabItem.Header>
-                <ScrollViewer>
-                    <ItemsControl Name="KnownHostsLocalControl" ItemsSource="{Binding KnownHostsLocal}" Classes="hosts" />
-                </ScrollViewer>
+                <Panel>
+                    <ScrollViewer>
+                        <ItemsControl Name="KnownHostsLocalControl" ItemsSource="{Binding KnownHostsLocal}" Classes="hosts" />
+                    </ScrollViewer>
+                    <TextBlock Classes="empty" IsVisible="{Binding !KnownHostsLocal.Count}" Text="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowEmpty}" />
+                </Panel>
             </TabItem>
             <TabItem IsEnabled="{Binding ServerConnectionService.IsConnected}">
                 <TabItem.Header>
@@ -117,9 +120,12 @@
                         <TextBlock Text="{x:Static openSshGui:StringsAndTexts.EditKnownHostsRemote}" VerticalAlignment="Center" />
                     </StackPanel>
                 </TabItem.Header>
-                <ScrollViewer>
-                    <ItemsControl ItemsSource="{Binding KnownHostsRemote}" Classes="hosts" />
-                </ScrollViewer>
+                <Panel>
+                    <ScrollViewer>
+                        <ItemsControl ItemsSource="{Binding KnownHostsRemote}" Classes="hosts" />
+                    </ScrollViewer>
+                    <TextBlock Classes="empty" IsVisible="{Binding !KnownHostsRemote.Count}" Text="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowEmpty}" />
+                </Panel>
             </TabItem>
         </TabControl>
         <controls:SubmitButtons Grid.Row="1" BooleanSubmit="{Binding BooleanSubmitCommand}"

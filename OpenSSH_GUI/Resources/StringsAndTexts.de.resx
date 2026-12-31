@@ -181,7 +181,7 @@
         <value>Verbindung schließen</value>
     </data>
     <data name="MainWindowViewModelDeleteKeyQuestionTextPair" xml:space="preserve">
-        <value>SSH-Schlüsselpaar wiklich löschen?</value>
+        <value>Schlüssel {0} mit allen zugehörigen Dateien löschen? Das kann nicht rückgängig gemacht werden.</value>
     </data>
     <data name="AddKeyWindowFilenameError" xml:space="preserve">
         <value>Dateiname exisitert bereits!</value>
@@ -754,7 +754,7 @@ eval "$(ssh-agent)"</value>
     <data name="EditSshdConfigWindowSave" xml:space="preserve">
         <value>Prüfen, speichern, Dienst neu laden und schließen</value>
     </data>
-    <data name="EditSshdConfigWindowDiscardChanges" xml:space="preserve">
+    <data name="DiscardChanges" xml:space="preserve">
         <value>Nicht gespeicherte Änderungen verwerfen?</value>
     </data>
     <data name="EditSshdConfigWindowConfirmServer" xml:space="preserve">
@@ -914,5 +914,14 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="ApplicationSettingsThemeLight" xml:space="preserve">
         <value>Hell</value>
+    </data>
+    <data name="MainWindowNoKeys" xml:space="preserve">
+        <value>Keine Schlüssel gefunden</value>
+    </data>
+    <data name="EditKnownHostsWindowEmpty" xml:space="preserve">
+        <value>Keine bekannten Server</value>
+    </data>
+    <data name="EditAuthorizedKeysWindowEmpty" xml:space="preserve">
+        <value>Keine autorisierten Schlüssel</value>
     </data>
 </root>

@@ -82,10 +82,7 @@ public sealed partial class SshAgentWindowViewModel(
     [ReactiveCommand]
     private async Task RemoveAllKeysAsync(CancellationToken cancellationToken = default)
     {
-        if (await messageBoxProvider.ShowMessageBoxAsync(
-                StringsAndTexts.SshAgentWindowRemoveAll,
-                StringsAndTexts.SshAgentWindowRemoveAllQuestion,
-                MessageBoxButtons.YesNo, MaterialIconKind.QuestionBoxOutline) is not MessageBoxResult.Yes) return;
+        if (!await messageBoxProvider.ConfirmRemovalAsync(StringsAndTexts.SshAgentWindowRemoveAll, StringsAndTexts.SshAgentWindowRemoveAllQuestion)) return;
         await ChangeAsync(() => agentService.RemoveAllAsync(cancellationToken), cancellationToken);
     }
 

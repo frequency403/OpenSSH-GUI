@@ -58,8 +58,7 @@
                 </ItemsControl>
             </Border>
         </ScrollViewer>
-        <TextBlock Name="EmptyTextBlock" Grid.Row="1" IsVisible="{Binding IsEmpty}"
-                   HorizontalAlignment="Center" VerticalAlignment="Center"
+        <TextBlock Name="EmptyTextBlock" Grid.Row="1" Classes="empty" IsVisible="{Binding IsEmpty}"
                    Text="{x:Static openSshGui:StringsAndTexts.SshAgentWindowEmpty}" />
 
         <StackPanel Name="UnavailablePanel" Grid.Row="1" IsVisible="{Binding !IsAvailable}" Spacing="10"

@@ -25,6 +25,7 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
     private readonly ITextConfigFileService _fileService;
     private readonly ILogger<EditAuthorizedKeysViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
+    private bool _isSaved;
 
     [Reactive(SetModifier = AccessModifier.Private)]
     private bool _addButtonEnabled;
@@ -61,6 +62,11 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
     /// <summary>Whether there is a key that can be added.</summary>
     public bool KeyAddPossible => SshKeyManager.SshKeys.Count > 0;
 
+    /// <inheritdoc />
+    public override Task<bool> CanCloseAsync() => _isSaved || !(AuthorizedKeysFileLocal.ChangesMade || AuthorizedKeysFileRemote is { ChangesMade: true })
+        ? Task.FromResult(true)
+        : _messageBoxProvider.ConfirmRemovalAsync(StringsAndTexts.MainWindowEditAuthorizedKeys, StringsAndTexts.DiscardChanges);
+
     protected override async Task BooleanSubmitAsync(bool inputParameter,
         CancellationToken cancellationToken = default)
     {
@@ -69,9 +75,7 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
         try
         {
             if (AuthorizedKeysFileRemote is { } changed && ServerConnectionService.ServerConnection.WouldLockOut(changed) &&
-                await _messageBoxProvider.ShowMessageBoxAsync(
-                    StringsAndTexts.EditAuthorizedKeysLockOutTitle, StringsAndTexts.EditAuthorizedKeysLockOutText,
-                    MessageBoxButtons.YesNo, MaterialIconKind.AlertOutline) is not MessageBoxResult.Yes)
+                !await _messageBoxProvider.ConfirmRemovalAsync(StringsAndTexts.EditAuthorizedKeysLockOutTitle, StringsAndTexts.EditAuthorizedKeysLockOutText))
             {
                 CloseOnBooleanSubmit = false;
                 return;
@@ -85,6 +89,7 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
 
             if (AuthorizedKeysFileRemote is { } remote)
                 await ServerConnectionService.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(remote, cancellationToken);
+            _isSaved = true;
         }
         catch (Exception e)
         {

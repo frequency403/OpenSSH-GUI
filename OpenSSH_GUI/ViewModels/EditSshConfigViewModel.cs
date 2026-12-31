@@ -7,6 +7,7 @@ using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Git;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
+using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.SshConfig.Editing;
 using OpenSSH_GUI.SshConfig.Exceptions;
@@ -20,7 +21,8 @@ namespace OpenSSH_GUI.ViewModels;
 public sealed partial class EditSshConfigViewModel(
     ILogger<EditSshConfigViewModel> logger,
     ITextConfigFileService fileService,
-    SshKeyManager sshKeyManager) : ViewModelBase
+    SshKeyManager sshKeyManager,
+    IMessageBoxProvider messageBoxProvider) : ViewModelBase
 {
     /// <summary>The text in the editor, with its undo history.</summary>
     [Reactive] private TextDocument _document = new();
@@ -36,6 +38,7 @@ public sealed partial class EditSshConfigViewModel(
     [Reactive] private decimal? _newHostPort;
     [Reactive] private string _newHostUser = string.Empty;
     private string _originalText = string.Empty;
+    private bool _isSaved;
 
     /// <summary>The file that is edited.</summary>
     public string FilePath { get; } = SshConfigFiles.Config.GetPathOfFile();
@@ -56,6 +59,15 @@ public sealed partial class EditSshConfigViewModel(
         await base.InitializeAsync(cancellationToken);
     }
 
+    private bool HasChanges => WithNewLinesOfFile(Document.Text) != WithNewLinesOfFile(_originalText);
+
+    /// <inheritdoc />
+    public override Task<bool> CanCloseAsync() => _isSaved || !HasChanges
+        ? Task.FromResult(true)
+        : messageBoxProvider.ConfirmRemovalAsync(StringsAndTexts.EditSshConfigWindowTitle, StringsAndTexts.DiscardChanges);
+
+    private string WithNewLinesOfFile(string text) => text.ReplaceLineEndings(SshConfigTextEditor.DetectNewLine(_originalText));
+
     /// <inheritdoc />
     protected override async Task BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
     {
@@ -63,10 +75,11 @@ public sealed partial class EditSshConfigViewModel(
         if (!inputParameter) return;
         try
         {
-            var text = Document.Text.ReplaceLineEndings(SshConfigTextEditor.DetectNewLine(_originalText));
-            if (text == _originalText.ReplaceLineEndings(SshConfigTextEditor.DetectNewLine(_originalText))) return;
+            if (!HasChanges) return;
+            var text = WithNewLinesOfFile(Document.Text);
             SshConfigTextEditor.Validate(text, Path.GetDirectoryName(FilePath));
             await fileService.WriteAsync(FilePath, text, _originalText, cancellationToken);
+            _isSaved = true;
         }
         catch (Exception e)
         {

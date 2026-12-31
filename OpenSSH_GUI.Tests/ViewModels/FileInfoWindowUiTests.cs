@@ -1,4 +1,4 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using OpenSSH_GUI.Tests.Headless;
@@ -101,13 +101,7 @@ public sealed class FileInfoWindowUiTests : IDisposable
             ?? throw new InvalidOperationException("The SSH key has no path.");
         var closed = false;
 
-        _messageBoxes
-            .ShowMessageBoxAsync(
-                Arg.Any<string>(),
-                Arg.Any<string>(),
-                Arg.Any<MessageBoxButtons>(),
-                Arg.Any<MaterialIconKind>())
-            .Returns(MessageBoxResult.No);
+        _messageBoxes.ConfirmRemovalAsync(Arg.Any<string>(), Arg.Is<string>(text => text.Contains("id_DeleteKey"))).Returns(false);
 
         var window = await ShowAsync(key);
 
@@ -119,11 +113,7 @@ public sealed class FileInfoWindowUiTests : IDisposable
         var deleteKeyButton = window.FindControl<Button>("DeleteKeyButton")!;
         Click(window, deleteKeyButton);
 
-        await _messageBoxes.Received(1).ShowMessageBoxAsync(
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<MessageBoxButtons>(),
-            Arg.Any<MaterialIconKind>());
+        await _messageBoxes.Received(1).ConfirmRemovalAsync(Arg.Any<string>(), Arg.Any<string>());
 
         File.Exists(keyPath).ShouldBeTrue();
         closed.ShouldBeFalse();
@@ -139,13 +129,7 @@ public sealed class FileInfoWindowUiTests : IDisposable
             ?? throw new InvalidOperationException("The SSH key has no path.");
         var closed = false;
 
-        _messageBoxes
-            .ShowMessageBoxAsync(
-                Arg.Any<string>(),
-                Arg.Any<string>(),
-                Arg.Any<MessageBoxButtons>(),
-                Arg.Any<MaterialIconKind>())
-            .Returns(MessageBoxResult.Yes);
+        _messageBoxes.ConfirmRemovalAsync(Arg.Any<string>(), Arg.Is<string>(text => text.Contains("id_DeleteKey"))).Returns(true);
 
         var window = await ShowAsync(key);
         window.Closed += (sender, eventArgs) =>
@@ -158,11 +142,7 @@ public sealed class FileInfoWindowUiTests : IDisposable
 
         await WaitAsync(() => !File.Exists(keyPath) && closed);
 
-        await _messageBoxes.Received(1).ShowMessageBoxAsync(
-            Arg.Any<string>(),
-            Arg.Any<string>(),
-            Arg.Any<MessageBoxButtons>(),
-            Arg.Any<MaterialIconKind>());
+        await _messageBoxes.Received(1).ConfirmRemovalAsync(Arg.Any<string>(), Arg.Any<string>());
 
         File.Exists(keyPath).ShouldBeFalse();
         closed.ShouldBeTrue();

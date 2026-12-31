@@ -74,6 +74,9 @@
     <Color x:Key="RevokedColor">#FF9B2020</Color>
     <SolidColorBrush x:Key="RevokedBrush" Color="{StaticResource RevokedColor}" />
 
+    <!-- Button that keeps everything as it is, next to a red button that removes something -->
+    <SolidColorBrush x:Key="NeutralButtonBrush" Color="#5F6B7A" />
+
     <Color x:Key="ExpiredColor">#FFC05A00</Color>
     <SolidColorBrush x:Key="ExpiredBrush" Color="{StaticResource ExpiredColor}" />
 
