@@ -169,7 +169,7 @@ The Flatpak version cannot ask for administrator rights. Change the owner in a t
 
 ![Question before a key is uploaded to the connected server](images/upload-key.png)
 
-This works from version 3.8.0. [Connect to the server](#connect-to-server) first. Then each key has a green button with a cloud. A key with a passphrase must be unlocked before. After a confirmation, the public key is added to `~/.ssh/authorized_keys` on the connected server, like with `ssh-copy-id`. Existing lines are kept, and a key that is already there is not added again.
+This works from version 3.8.0. [Connect to the server](#connect-to-server) first. Then each key has a green button with a cloud. A key with a passphrase must be unlocked before. After a confirmation, the public key is added to `~/.ssh/authorized_keys` on the connected server, like with `ssh-copy-id`. Existing lines are kept, and the button is disabled for a key that is already there.
 
 Afterwards the application logs in with the key as a test and shows the result. The open connection stays as it is.
 

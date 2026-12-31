@@ -1,8 +1,12 @@
 using Avalonia.Data.Converters;
+using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.Git;
 using OpenSSH_GUI.Core.Lib.Keys;
+using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Resources;
+using Renci.SshNet;
 using SshNet.Keygen;
+using SshNet.Keygen.Extensions;
 
 namespace OpenSSH_GUI.Converters;
 
@@ -20,6 +24,14 @@ public static class Converter
     /// <summary>Joins a <see cref="GitHost" /> and a <see cref="SshKeyFile" /> into the parameter of a command.</summary>
     public static FuncMultiValueConverter<object?, GitHostKey?> GitHostKeyConverter { get; } =
         new(values => values.ToArray() is [GitHost host, SshKeyFile key] ? new GitHostKey(host, key) : null);
+
+    /// <summary>
+    ///     Whether the connected server already has a key. The values are the <see cref="SshKeyFile.PrivateKeyFile" />, which is
+    ///     missing while the key is locked, and the <see cref="ServerConnection.AuthorizedKeyBlobs" />.
+    /// </summary>
+    public static FuncMultiValueConverter<object?, bool> IsKeyOnServerConverter { get; } =
+        new(values => values.ToArray() is [PrivateKeyFile key, IReadOnlySet<string> blobs] &&
+                      AuthorizedKey.TryParse(key.ToOpenSshPublicFormat()) is { } entry && blobs.Contains(entry.Blob));
 
     public static FuncValueConverter<object?, int> NullToColumnSpanConverter { get; } = new(o => o is null ? 2 : 1);
 

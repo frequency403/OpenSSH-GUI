@@ -105,8 +105,7 @@ public sealed class UploadKeyUiTests : IDisposable
         button.IsEffectivelyVisible.ShouldBeFalse();
 
         var service = _services.GetRequiredService<ServerConnectionService>();
-        (await service.EstablishConnection(new KeyConnectionCredentials(_server.Address, Environment.UserName, login), Token)).ShouldBeTrue();
-        await WaitAsync(() => button.IsEffectivelyVisible);
+        await ConnectAsync();
 
         _answer = MessageBoxResult.No;
         await PressAsync(window, button, 1);
@@ -119,9 +118,31 @@ public sealed class UploadKeyUiTests : IDisposable
         var publicKey = (await File.ReadAllTextAsync($"{login.AbsoluteFilePath}.pub", Token)).Trim();
         (await File.ReadAllTextAsync(RemotePath(".ssh", "authorized_keys"), Token)).ShouldBe($"{publicKey}\n");
 
+        await WaitAsync(() => !button.IsEffectivelyEnabled);
+        ToolTip.SetIsOpen(button, true);
+        Dispatcher.UIThread.RunJobs();
+        ((Control)ToolTip.GetTip(button)!).GetVisualDescendants().OfType<Label>().Where(label => label.IsEffectivelyVisible)
+            .Select(label => label.Content).ShouldBe([StringsAndTexts.MainWindowUploadKey, StringsAndTexts.MainWindowUploadKeyOnServer]);
+        ToolTip.SetIsOpen(button, false);
+
+        // The key is known again after a new connection, and it can be uploaded again after it was removed from the server.
+        await service.CloseConnection(token: Token);
+        await ConnectAsync();
+        button.IsEffectivelyEnabled.ShouldBeFalse();
+        var authorizedKeys = await service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);
+        authorizedKeys.AuthorizedKeys.ShouldHaveSingleItem().MarkedForDeletion = true;
+        await service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(authorizedKeys, Token);
+        await WaitAsync(() => button.IsEffectivelyEnabled);
+
         await service.CloseConnection(token: Token);
         await WaitAsync(() => !button.IsEffectivelyVisible);
         window.Close();
+
+        async Task ConnectAsync()
+        {
+            (await service.EstablishConnection(new KeyConnectionCredentials(_server.Address, Environment.UserName, login), Token)).ShouldBeTrue();
+            await WaitAsync(() => button.IsEffectivelyVisible);
+        }
     }
 
     private string LocalPath(params string[] parts) => Path.Combine([_directory.FullName, "local", ..parts]);

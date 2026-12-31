@@ -47,16 +47,31 @@
     <DataTemplate x:Key="SshKeyExportButtons" DataType="keys:SshKeyFile">
         <UniformGrid Rows="1" Columns="0" ColumnSpacing="10" HorizontalAlignment="Center">
             <Button Name="UploadKeyButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowUploadKey}" Padding="5" Background="{DynamicResource VerifiedBrush}"
-                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}" ToolTip.ShowOnDisabled="True"
+                    HorizontalAlignment="Stretch" ToolTip.ShowOnDisabled="True"
                     IsVisible="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ServerConnectionService.IsConnected}"
                     Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).UploadPublicKeyCommand}"
                     CommandParameter="{Binding .}">
+                <!-- The tag is true when the server already has the key. -->
+                <Button.Tag>
+                    <MultiBinding Converter="{x:Static converters:Converter.IsKeyOnServerConverter}">
+                        <Binding Path="PrivateKeyFile" />
+                        <Binding Path="$parent[Window].((viewModels:MainWindowViewModel)DataContext).ServerConnectionService.ServerConnection.AuthorizedKeyBlobs" />
+                    </MultiBinding>
+                </Button.Tag>
+                <Button.IsEnabled>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="!NeedsPassword" />
+                        <Binding Path="!$self.Tag" />
+                    </MultiBinding>
+                </Button.IsEnabled>
                 <ToolTip.Tip>
                     <StackPanel>
                         <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowUploadKey}" />
                         <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowKeyPasswordProtectedLocked}"
                                Foreground="{DynamicResource DangerBrush}"
                                IsVisible="{Binding NeedsPassword}" />
+                        <Label Name="KeyOnServerHint" Content="{x:Static openSshGui:StringsAndTexts.MainWindowUploadKeyOnServer}"
+                               IsVisible="{Binding #UploadKeyButton.Tag}" />
                     </StackPanel>
                 </ToolTip.Tip>
                 <StackPanel>

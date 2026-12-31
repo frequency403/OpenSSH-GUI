@@ -622,6 +622,9 @@ eval "$(ssh-agent)"</value>
     <data name="MainWindowUploadKey" xml:space="preserve">
         <value>Upload the public key to the connected server</value>
     </data>
+    <data name="MainWindowUploadKeyOnServer" xml:space="preserve">
+        <value>The server already has this key</value>
+    </data>
     <data name="MainWindowUploadKeyTitle" xml:space="preserve">
         <value>Upload public key</value>
     </data>

@@ -92,12 +92,26 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
             ServerConnection = ServerConnection.Empty;
             (ServerConnection, var usable) = await ConnectWithPromptAsync(
                 connectionCredentials, (connection, timeout) => connection.ConnectToServerAsync(timeout), token);
+            if (IsConnected) await ReadAuthorizedKeysAsync(ServerConnection, token);
             return usable;
         }
         catch (Exception e)
         {
             _logger.LogError(e, "Error connecting to server");
             throw;
+        }
+    }
+
+    /// <summary>Reads which keys the server already has. The connection is usable without this information.</summary>
+    private async ValueTask ReadAuthorizedKeysAsync(ServerConnection connection, CancellationToken token)
+    {
+        try
+        {
+            await connection.GetAuthorizedKeysFromServerAsync(token);
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "The authorized keys of the server could not be read");
         }
     }
 
