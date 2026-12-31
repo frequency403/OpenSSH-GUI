@@ -190,8 +190,8 @@ public sealed class FileInfoWindowUiTests : IDisposable
         var formatAfter = window.ViewModel.KeyFile.Format;
         var textAfter = formatLabel.Text;
 
-        window.ViewModel.KeyFile.Format.ShouldBe(SshKeyFormat.PuTTYv2);
-        formatLabel.Text.ShouldBe(SshKeyFormat.PuTTYv2.ToString());
+        formatAfter.ShouldBe(SshKeyFormat.PuTTYv2);
+        textAfter.ShouldBe(SshKeyFormat.PuTTYv2.ToString());
 
         window.Close();
     }
