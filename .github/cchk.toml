@@ -1,0 +1,16 @@
+# Rules for the title and the commits of a pull request, checked by .github/workflows/pr-title.yml.
+# https://commit-check.com/configuration/
+[commit]
+conventional_commits = true
+allow_commit_types = [ "feat", "fix", "docs", "style", "refactor", "perf", "test", "build", "ci", "chore", "revert" ]
+# The button "Update branch" creates merge commits.
+allow_merge_commits = true
+# release-please does not understand: Revert "feat: ...". Write "revert: ..." instead.
+allow_revert_commits = false
+allow_fixup_commits = false
+allow_wip_commits = false
+# Only the format counts, not the wording.
+subject_capitalized = false
+subject_imperative = false
+subject_max_length = 0
+subject_min_length = 0
