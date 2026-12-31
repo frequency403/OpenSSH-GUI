@@ -69,6 +69,13 @@ jobs:
       - name: All tests
         run: dotnet test OpenSSH_GUI.slnx --configuration Release --no-build
 
+      # Like the job test-trimmed in package.yml.
+      - name: Publish the tests
+        run: dotnet publish OpenSSH_GUI.Tests/OpenSSH_GUI.Tests.csproj --configuration Release --output artifacts/tests
+
+      - name: All tests with trimmed libraries
+        run: ./artifacts/tests/OpenSSH_GUI.Tests -preEnumerateTheories
+
       # Creates the same bundle as package.yml, which cannot start it on Linux.
       - name: Package the app bundle
         run: dotnet build OpenSSH_GUI --configuration Release --runtime ${{ matrix.rid }} -t:Package

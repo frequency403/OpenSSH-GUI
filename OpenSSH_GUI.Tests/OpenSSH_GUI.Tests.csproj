@@ -4,6 +4,11 @@
     <IsTestProject>true</IsTestProject>
     <OutputType>Exe</OutputType>
     <SelfContained>true</SelfContained>
+    <!-- "dotnet publish" trims the libraries as in the released application, so the tests can run with them. -->
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>partial</TrimMode>
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <EnableConfigurationBindingGenerator>false</EnableConfigurationBindingGenerator>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia.Headless" />
