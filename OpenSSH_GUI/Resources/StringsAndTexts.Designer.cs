@@ -723,6 +723,12 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string MainWindowStarOnGitHub {
+            get {
+                return ResourceManager.GetString("MainWindowStarOnGitHub", resourceCulture);
+            }
+        }
+        
         public static string MainWindowHelpMenuAbout {
             get {
                 return ResourceManager.GetString("MainWindowHelpMenuAbout", resourceCulture);

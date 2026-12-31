@@ -110,6 +110,8 @@ Keys are recognized by their content, so names with dots such as `server.example
 
 Hosts from `~/.ssh/config` are offered for a quick connection.
 
+From version 3.10.0, the star at the bottom right opens the repository on GitHub, where you can give the project a star. The application itself sends nothing.
+
 ### Import keys
 
 This works from version 3.9.0. Drag one or more private keys from the file manager into the main window, or choose them with the green button with an arrow. `.ppk`, OpenSSH and PEM files work, and a key with a passphrase does not have to be unlocked.

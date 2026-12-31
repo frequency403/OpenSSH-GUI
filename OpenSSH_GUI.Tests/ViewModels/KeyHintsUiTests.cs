@@ -232,6 +232,31 @@ public sealed class KeyHintsUiTests : IDisposable
         window.Close();
     }
 
+    [AvaloniaTheory]
+    [InlineData(14)]
+    [InlineData(24)]
+    public async Task BottomButtons_MinimumWidth_AreCompletelyVisible(double fontSize)
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        window.FontSize = fontSize;
+        window.Width = window.MinWidth;
+        Dispatcher.UIThread.RunJobs();
+
+        var list = Find<DataGrid>(window, "KeyList");
+        var buttons = window.GetVisualDescendants().OfType<Button>()
+            .Where(button => button.IsEffectivelyVisible && !list.IsVisualAncestorOf(button))
+            .Select(button => (button.Name, Area: new Rect(button.Bounds.Size).TransformToAABB(button.TransformToVisual(window)!.Value), button.DesiredSize, button.Margin))
+            .OrderBy(button => button.Area.X)
+            .ToList();
+        buttons[^1].Name.ShouldBe("StarButton");
+        buttons.ShouldAllBe(button => button.Area.Width + 0.5 >= button.DesiredSize.Deflate(button.Margin).Width);
+        buttons[0].Area.X.ShouldBeGreaterThanOrEqualTo(0);
+        buttons[^1].Area.Right.ShouldBeLessThanOrEqualTo(window.ClientSize.Width);
+        foreach (var (left, right) in buttons.Zip(buttons.Skip(1))) left.Area.Right.ShouldBeLessThanOrEqualTo(right.Area.X);
+        window.Close();
+    }
+
     private async Task<MainWindow> ShowWindowAsync(SshKeyFileSource source)
     {
         _crawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(Arg.Any<CancellationToken>()).Returns(new[] { source }.ToAsyncEnumerable());

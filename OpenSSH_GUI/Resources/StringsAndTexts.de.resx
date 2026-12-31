@@ -216,6 +216,9 @@
     <data name="MainWindowSettingsMenuLocalUserSshConfig" xml:space="preserve">
         <value>SSH-Konfiguration (Lokaler Nutzer)</value>
     </data>
+    <data name="MainWindowStarOnGitHub" xml:space="preserve">
+        <value>Dem Projekt auf GitHub einen Stern geben</value>
+    </data>
     <data name="MainWindowHelpMenuAbout" xml:space="preserve">
         <value>Über OpenSSH-GUI</value>
     </data>
