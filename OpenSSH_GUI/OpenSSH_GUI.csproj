@@ -31,6 +31,7 @@
         <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Condition="'$(Configuration)' == 'Debug'"/>
         <PackageReference Include="Avalonia.Desktop"/>
         <PackageReference Include="Avalonia.Themes.Fluent"/>
+        <PackageReference Include="Avalonia.Wayland"/>
         <PackageReference Include="Avalonia.Fonts.Inter"/>
         <PackageReference Include="Material.Icons"/>
         <PackageReference Include="Material.Icons.Avalonia"/>

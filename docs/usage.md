@@ -56,7 +56,13 @@ chmod +x OpenSSH-GUI-linux-x64
 ./OpenSSH-GUI-linux-x64
 ```
 
-The Flatpak version runs in a sandbox and only has access to `~/.ssh`. If the SSH config names a key in another folder, an icon appears next to the number of keys, and its tooltip shows the file. [Flatseal](https://flathub.org/apps/com.github.tchx84.Flatseal) or this command gives the application access to a folder:
+From version 3.11.0, the application runs natively on Wayland and uses X11 when there is no suitable Wayland compositor. Avalonia, the UI framework, calls its Wayland support an early stage. If something does not work, start the application with X11:
+
+```bash
+WAYLAND_DISPLAY= openssh-gui
+```
+
+The Flatpak version runs in a sandbox and only has access to `~/.ssh`. If the SSH config names a key in another folder, an icon appears next to the number of keys, and its tooltip shows the file. Dragging keys from a file manager into the window only works if the Flatpak has access to their folder; the import button always works. [Flatseal](https://flathub.org/apps/com.github.tchx84.Flatseal) or this command gives the application access to a folder:
 
 ```bash
 flatpak override --user --filesystem=~/keys io.github.frequency403.OpenSSH-GUI

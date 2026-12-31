@@ -42,6 +42,10 @@
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
         <Style Selector=":is(Control)">
             <Setter Property="ToolTip.ShowDelay" Value="0" />
+            <!-- Not at the pointer: on Wayland without title bars of the desktop (GNOME), the tooltip would cover it and take the click. -->
+            <!-- https://github.com/AvaloniaUI/Avalonia/issues/22780 -->
+            <Setter Property="ToolTip.Placement" Value="Bottom" />
+            <Setter Property="ToolTip.VerticalOffset" Value="4" />
         </Style>
         <Style Selector=":is(Window)">
             <Setter Property="Icon" Value="{DynamicResource AppIcon}" />
