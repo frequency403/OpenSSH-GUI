@@ -101,7 +101,7 @@ The application creates these paths if they do not exist:
 
 ## Windows and features
 
-All windows can be used with the keyboard, and buttons and fields have names for screen readers. In the windows for a new key, the server connection and the export, Enter confirms and Escape cancels. While no server is connected, Enter tests the connection. Windows that edit a file ignore both keys, so that nothing is saved or discarded by accident; in the SSH config editor, Enter in the fields for a new host adds it.
+All windows can be used with the keyboard, and buttons and fields have names for screen readers. In the windows for a new key, the server connection and the export, Enter confirms and Escape cancels. While no server is connected, Enter tests the connection. Windows that edit a file ignore both keys, so that nothing is saved by accident; in the SSH config editor, Enter in the fields for a new host adds it. If such a window is closed with unsaved changes, the application asks before it discards them.
 
 ### Main window
 
@@ -275,7 +275,7 @@ Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). 
 
 - **Change password** — prompts for the new passphrase via a secure input dialog
 - **Rename** — moves both halves, prompts for overwrite if a conflict is detected
-- **Delete** — removes all associated files from disk
+- **Delete** — removes all associated files from disk, after a question with the name of the key
 - **Convert format** — the SplitButton converts to the default target; the dropdown allows choosing any other available format
 - **Password field** — shows masked passphrase with a toggle-visibility eye button and a copy-to-clipboard button. The clipboard history of Windows and KDE does not keep a copied passphrase
 
@@ -287,7 +287,7 @@ The window has these sections from version 4.0.0. Changes take effect immediatel
 
 | Section | Options |
 |---|---|
-| Appearance | Theme: like the system, dark or light. Font size: the arrow restores the default |
+| Appearance | Theme: like the system, dark or light. Font size of all windows, dialogs, menus and tooltips: the arrow restores the default |
 | Lookup Paths | Add or remove folders that are searched for keys. `~/.ssh` cannot be removed |
 | Git hosts | The entries in the menu of the Git button, see below |
 | Logs and cache | Log level (Verbose, Debug, Information, Warning, Error, Fatal); delete log files older than 7, 14, 21 or 28 days; open the cache folder or clear it completely |
