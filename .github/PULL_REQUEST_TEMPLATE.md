@@ -2,6 +2,9 @@
 Thank you for contributing to OpenSSH-GUI! 🎉
 
 Please fill out the sections below. This helps us review faster.
+
+Start the title and every commit with a type, for example "fix: ...", "feat: ...", "test: ..." or "docs: ...".
+The types are explained in CONTRIBUTING.md. A check requires them.
 -->
 
 ## Summary
@@ -17,6 +20,7 @@ Closes #<issue_number> (if applicable)
 - [ ] Breaking change (fix or feature that would cause existing functionality to change)
 - [ ] Documentation update
 - [ ] Refactoring (no functional change)
+- [ ] Tests only
 
 ## Testing Performed
 

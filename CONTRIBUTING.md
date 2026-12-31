@@ -42,7 +42,19 @@ For larger changes, start a discussion first, so that nobody works on something 
 ## Pull requests
 
 - Keep a pull request small and limited to one topic.
-- Start the title with a type: `fix: ...`, `feat: ...`, `docs: ...`, `ci: ...` or `build: ...`. Write the commits the same way, the changelog is made from them.
+- Start the title and every commit with a type in lower case. The changelog is made from them, and the check `Conventional title` must pass before a merge:
+
+  | Type | Use it for |
+  |---|---|
+  | `feat: ...` | A new feature for users |
+  | `fix: ...` | A corrected bug that users could notice |
+  | `perf: ...` | A faster or smaller application |
+  | `test: ...` | Tests only, also new ones |
+  | `docs: ...` | Documentation only |
+  | `refactor: ...` | Code changes without a new behavior |
+  | `build: ...`, `ci: ...` | Packages, build and workflows |
+
+  If the check fails, its summary names the commits. Correct them with `git rebase -i` and `git push --force-with-lease`.
 - Add new texts of the user interface to `StringsAndTexts.resx` and `StringsAndTexts.de.resx`.
 - Do not change version numbers or `CHANGELOG.md`, the release process does that.
 - The build and all tests must pass without new warnings.
