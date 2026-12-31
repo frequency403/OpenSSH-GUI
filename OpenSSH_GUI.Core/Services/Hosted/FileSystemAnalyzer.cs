@@ -5,72 +5,31 @@ using OpenSSH_GUI.Core.Extensions;
 
 namespace OpenSSH_GUI.Core.Services.Hosted;
 
+/// <summary>Creates the missing files in <c>~/.ssh</c> before the first window opens.</summary>
 public class FileSystemAnalyzer(ILogger<FileSystemAnalyzer> logger) : IHostedService
 {
-    private CancellationTokenSource _cts = new();
-    private Task _doWorkTask = Task.CompletedTask;
-
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        try
-        {
-            _cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            _doWorkTask = DoWork(_cts.Token);
-            return Task.CompletedTask;
-        }
-        catch (Exception exception)
-        {
-            return Task.FromException(exception);
-        }
-    }
+        SshConfigFilesExtension.ValidateDirectories(logger);
 
-    public async Task StopAsync(CancellationToken cancellationToken)
-    {
-        await _cts.CancelAsync();
-        await _doWorkTask;
-    }
-
-    private async Task DoWork(CancellationToken cancellationToken)
-    {
-        try
-        {
-            var baseSshPath = SshConfigFilesExtension.GetBaseSshPath();
-            cancellationToken.ThrowIfCancellationRequested();
-            var unixPlatform = !OperatingSystem.IsWindows();
-#pragma warning disable CA1416
-            if (!Directory.Exists(baseSshPath))
-                if (unixPlatform)
-                    Directory.CreateDirectory(
-                        baseSshPath,
-                        UnixFileMode.UserRead |
-                        UnixFileMode.UserWrite |
-                        UnixFileMode.UserExecute); // 700
-                else
-                    Directory.CreateDirectory(baseSshPath);
-#pragma warning restore CA1416
-        }
-        catch (Exception e)
-        {
-            logger.LogError(e, "Error creating config path");
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
         // sshd_config belongs to the server. An empty one would replace the defaults of the operating system.
-        foreach (var pathOfFile in Enum.GetValues<SshConfigFiles>().Where(e => e is not SshConfigFiles.Sshd_Config).Select(e => e.GetPathOfFile())
-                     .Where(e => !string.IsNullOrWhiteSpace(e) && !File.Exists(e)))
+        foreach (var path in Enum.GetValues<SshConfigFiles>().Where(file => file is not SshConfigFiles.Sshd_Config).Select(file => file.GetPathOfFile()).Where(path => !File.Exists(path)))
         {
-            logger.LogInformation("Creating file {pathOfFile}", pathOfFile);
+            logger.LogInformation("Creating file {pathOfFile}", path);
             try
             {
-                cancellationToken.ThrowIfCancellationRequested();
                 var options = new FileStreamOptions { Mode = FileMode.OpenOrCreate, Access = FileAccess.Write };
                 if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
-                await using var fileStream = new FileStream(pathOfFile, options);
+                new FileStream(path, options).Dispose();
             }
             catch (Exception e)
             {
-                logger.LogError(e, "Error creating file {pathOfFile}", pathOfFile);
+                logger.LogError(e, "Error creating file {pathOfFile}", path);
             }
         }
+
+        return Task.CompletedTask;
     }
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
