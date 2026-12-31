@@ -12,11 +12,14 @@ public interface ISshBackupService
     /// </summary>
     string CreatePassword();
 
-    /// <summary>Creates the backup in memory. Locked keys are copied as they are and keep their passphrase.</summary>
-    /// <returns>The encrypted ZIP file, or <see langword="null" /> if there is nothing to save.</returns>
+    /// <summary>
+    ///     Creates the backup in memory. Locked keys are copied as they are and keep their passphrase. Files that
+    ///     <c>config</c> includes are only saved if they are below <c>~/.ssh</c>.
+    /// </summary>
+    /// <returns>The backup, or <see langword="null" /> if there is nothing to save.</returns>
     /// <exception cref="IOException">A file could not be read. There is no incomplete backup.</exception>
     /// <exception cref="UnauthorizedAccessException">A file could not be read. There is no incomplete backup.</exception>
-    Task<byte[]?> CreateAsync(IEnumerable<SshKeyFile> keys, string password, CancellationToken cancellationToken = default);
+    Task<SshBackupArchive?> CreateAsync(IEnumerable<SshKeyFile> keys, string password, CancellationToken cancellationToken = default);
 
     /// <summary>Whether the file is a ZIP file in which every entry is encrypted with AES.</summary>
     bool IsBackup(string path);
@@ -32,7 +35,7 @@ public interface ISshBackupService
     /// <summary>Whether the file is missing or empty, so that restoring it loses nothing.</summary>
     bool CanRestore(SshBackupFile file);
 
-    /// <summary>Writes a configuration file, but never replaces one that has content.</summary>
+    /// <summary>Writes a configuration file and creates its directory, but never replaces one that has content.</summary>
     /// <exception cref="IOException">The file has content.</exception>
     Task RestoreAsync(SshBackupFile file);
 }

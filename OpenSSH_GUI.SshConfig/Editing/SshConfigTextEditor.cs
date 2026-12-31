@@ -75,6 +75,14 @@ public static class SshConfigTextEditor
     }
 
     /// <summary>
+    ///     Returns the patterns of all <c>Include</c> lines, also of those in <c>Host</c> and <c>Match</c> blocks. Lines with
+    ///     syntax errors do not matter.
+    /// </summary>
+    /// <param name="text">The configuration text.</param>
+    public static IReadOnlyList<string> GetIncludePatterns(string text) =>
+        [..SplitLines(text).Select(ReadTokens).Where(tokens => tokens is [var keyword, ..] && keyword.Equals("Include", StringComparison.OrdinalIgnoreCase)).SelectMany(tokens => tokens[1..])];
+
+    /// <summary>
     ///     Returns the line ending used in <paramref name="text" />, or the platform default if there is none.
     /// </summary>
     /// <param name="text">The configuration text.</param>
@@ -115,6 +123,28 @@ public static class SshConfigTextEditor
         if (path.Any(c => char.IsControl(c) || c == '"'))
             throw new ArgumentException($"'{path}' is not a valid path.", nameof(path));
         return path.Any(c => char.IsWhiteSpace(c) || c == CommentMarker) ? $"\"{path}\"" : path;
+    }
+
+    /// <returns>The keyword and its values without quotes and comments.</returns>
+    private static List<string> ReadTokens(string line)
+    {
+        var content = line.Trim();
+        var end = content.AsSpan().IndexOfAny(" \t=");
+        if (end <= 0 || content[0] == CommentMarker) return [];
+        List<string> tokens = [content[..end]];
+        var rest = content[end..].TrimStart();
+        if (rest.StartsWith('=')) rest = rest[1..].TrimStart();
+        while (rest is [not CommentMarker, ..])
+        {
+            var isQuoted = rest[0] is '"' or '\'';
+            if (isQuoted) end = rest.IndexOf(rest[0], 1);
+            else end = rest.AsSpan().IndexOfAny(' ', '\t');
+            if (end < 0) end = rest.Length;
+            tokens.Add(rest[(isQuoted ? 1 : 0)..end]);
+            rest = rest[Math.Min(end + 1, rest.Length)..].TrimStart();
+        }
+
+        return tokens;
     }
 
     private static BlockHeader? ReadHeader(string line)

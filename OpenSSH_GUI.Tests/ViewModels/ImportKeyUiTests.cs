@@ -140,14 +140,21 @@ public sealed class ImportKeyUiTests : IDisposable
         await CreateKeyAsync("id_lost");
         foreach (var name in (string[])["id_listed", "id_lost"])
             (await Manager.ImportKeyAsync(HomePath("Downloads", name), HomePath(".ssh"), token: Token)).ThrowIfFailure();
-        foreach (var name in (string[])["config", "known_hosts", "authorized_keys"])
+        foreach (var name in (string[])["known_hosts", "authorized_keys"])
             await File.WriteAllTextAsync(HomePath(".ssh", name), $"# {name}\n", Token);
+        await File.WriteAllTextAsync(HomePath(".ssh", "config"), "Include conf.d/*\n", Token);
+        var included = Directory.CreateDirectory(HomePath(".ssh", "conf.d"));
+        await File.WriteAllTextAsync(HomePath(".ssh", "conf.d", "work"), "User work\n", Token);
+        const string certificate = "ssh-ed25519-cert-v01@openssh.com AAAA\n";
+        await File.WriteAllTextAsync(HomePath(".ssh", "id_lost-cert.pub"), certificate, Token);
         var service = _services.GetRequiredService<ISshBackupService>();
-        await File.WriteAllBytesAsync(HomePath("Downloads", "backup.zip"), (await service.CreateAsync(Manager.SshKeys, "password", Token))!, Token);
+        await File.WriteAllBytesAsync(HomePath("Downloads", "backup.zip"), (await service.CreateAsync(Manager.SshKeys, "password", Token))!.Content, Token);
         var lost = Manager.SshKeys.Single(key => key.FileName == "id_lost");
         var content = await File.ReadAllTextAsync(lost.AbsoluteFilePath!, Token);
         (await Manager.TryDeleteKeyAsync(lost, Token)).ThrowIfFailure();
+        File.Delete(HomePath(".ssh", "id_lost-cert.pub"));
         File.Delete(HomePath(".ssh", "config"));
+        included.Delete(true);
         File.Delete(HomePath(".ssh", "known_hosts"));
         await File.WriteAllTextAsync(HomePath(".ssh", "authorized_keys"), "changed", Token);
         _messageBoxes.ShowSecureInputAsync(Arg.Any<SecureInputParams>())
@@ -174,12 +181,13 @@ public sealed class ImportKeyUiTests : IDisposable
         var window = await ShowAsync();
 
         await DropAsync(window, DragDropEffects.Copy, "backup.zip");
-        await WaitAsync(() => File.Exists(HomePath(".ssh", "config")));
+        await WaitAsync(() => File.Exists(HomePath(".ssh", "conf.d", "work")));
 
         passwordResults.ShouldBe([false, true]);
-        choices.ShouldBe([("id_listed", false, false), ("id_lost", true, true), ("config", true, true), ("known_hosts", false, true), ("authorized_keys", false, false)]);
-        Files(".ssh").ShouldBe(["authorized_keys", "config", "id_listed", "id_listed.pub", "id_lost", "id_lost.pub"]);
+        choices.ShouldBe([("id_listed", false, false), ("id_lost", true, true), ("config", true, true), ("known_hosts", false, true), ("authorized_keys", false, false), ("conf.d/work", true, true)]);
+        Files(".ssh").ShouldBe(["authorized_keys", "config", "id_listed", "id_listed.pub", "id_lost", "id_lost-cert.pub", "id_lost.pub"]);
         (await File.ReadAllTextAsync(HomePath(".ssh", "id_lost"), Token)).ShouldBe(content);
+        (await File.ReadAllTextAsync(HomePath(".ssh", "id_lost-cert.pub"), Token)).ShouldBe(certificate);
         (await File.ReadAllTextAsync(HomePath(".ssh", "authorized_keys"), Token)).ShouldBe("changed");
         Manager.SshKeys.Select(key => key.FileName).ShouldBe(["id_listed", "id_lost"]);
         _messages.ShouldBeEmpty();

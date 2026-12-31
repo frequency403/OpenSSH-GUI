@@ -77,8 +77,8 @@
                     The application runs natively on Wayland. X11 is still used when there is no suitable Wayland compositor.
                 </p>
                 <p>
-                    A backup also contains certificates and the files that the SSH config includes. Keys that a server
-                    already has can no longer be uploaded a second time, and the key list shows the complete key type after
+                    A backup also contains certificates and the files in ~/.ssh that the SSH config includes. Keys that a
+                    server already has can no longer be uploaded a second time, and the key list shows the complete key type after
                     it was reloaded.
                 </p>
             </description>

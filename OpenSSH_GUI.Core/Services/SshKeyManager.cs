@@ -476,7 +476,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         async Task<KeyContent> ReadAsync()
         {
             sourcePath = Path.GetFullPath(sourcePath);
-            if (FindKey(sourcePath) is { } listedKey) return new KeyContent([], null, listedKey);
+            if (FindKey(sourcePath) is { } listedKey) return new KeyContent([], null, ListedKey: listedKey);
             if (!File.Exists(sourcePath) || PrivateKeyHeader.Read(sourcePath) is not { } format)
                 throw new InvalidDataException($"{sourcePath} is not a private key.");
             var publicKeyPath = Path.WithOpenSshPublicKeyExtension(sourcePath);
@@ -495,7 +495,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     public ValueTask<KeyManagerOperationResult<SshKeyFile>> ImportKeyAsync(SshBackupKey key, string directory,
         string? newFileName = null, CancellationToken token = default) =>
         // The import clears the content, but the backup is still needed to try another name.
-        ImportAsync(() => Task.FromResult(new KeyContent([..key.PrivateKey], key.PublicKey)), directory, newFileName ?? key.FileName, token);
+        ImportAsync(() => Task.FromResult(new KeyContent([..key.PrivateKey], key.PublicKey, key.Certificate)), directory, newFileName ?? key.FileName, token);
 
     private async ValueTask<KeyManagerOperationResult<SshKeyFile>> ImportAsync(Func<Task<KeyContent>> readAsync, string directory,
         string newFileName, CancellationToken token)
@@ -506,7 +506,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         SshKeyFile? key = null;
         try
         {
-            (content, var publicKey, var listedKey) = await readAsync();
+            (content, var publicKey, var certificate, var listedKey) = await readAsync();
             if (listedKey is not null) return KeyManagerOperationResult.Success(listedKey);
             if (PrivateKeyHeader.Read(new MemoryStream(content)) is not { } format)
                 throw new InvalidDataException($"{newFileName} is not a private key.");
@@ -525,6 +525,9 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
 
             // Latin-1 maps every byte to one character, so the copy is identical.
             if (format is SshKeyFormat.OpenSSH && publicKey is not null) await CopyAsync(publicKey, format.ChangeExtension(targetPath));
+            // An existing certificate can be newer than the one in the backup.
+            var certificatePath = Path.WithCertificateExtension(targetPath);
+            if (format is SshKeyFormat.OpenSSH && certificate is not null && !Path.Exists(certificatePath)) await CopyAsync(certificate, certificatePath);
             await CopyAsync(content, targetPath);
 
             key = _keyFactory.Create();
@@ -557,8 +560,9 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
 
     /// <param name="PrivateKey">The bytes of the private key file.</param>
     /// <param name="PublicKey">The bytes of the public key file, if there is one.</param>
+    /// <param name="Certificate">The bytes of the certificate, if there is one.</param>
     /// <param name="ListedKey">The key in the collection if it does not have to be imported.</param>
-    private sealed record KeyContent(byte[] PrivateKey, byte[]? PublicKey, SshKeyFile? ListedKey = null);
+    private sealed record KeyContent(byte[] PrivateKey, byte[]? PublicKey, byte[]? Certificate = null, SshKeyFile? ListedKey = null);
 
     private SshKeyFile? FindKey(string path) => _sshKeysInternal.FirstOrDefault(key => Path.FileSystemComparer.Equals(key.AbsoluteFilePath, path));
 
