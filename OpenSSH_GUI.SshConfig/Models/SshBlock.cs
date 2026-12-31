@@ -6,7 +6,7 @@ namespace OpenSSH_GUI.SshConfig.Models;
 ///     Base record for a <c>Host</c> or <c>Match</c> block within an SSH configuration file.
 ///     A block encompasses all directives from its header line to the next block header or end of file.
 /// </summary>
-public abstract record SshBlock
+public closed record SshBlock
 {
     private protected SshBlock(
         ImmutableArray<SshLineItem> items,
