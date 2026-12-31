@@ -22,7 +22,7 @@ This works from version 3.8.0, on Windows, Linux and macOS.
 3. Click the green button with the cloud in the row of the key. It is visible only while you are connected. If the key has a passphrase, unlock it first with the blue button with the lock ("Provide Password" before version 3.9.0).
 4. Confirm the question.
 
-![Question before a key is uploaded to the connected server]({{ '/assets/upload-key.png' | relative_url }}){: width="438" height="169"}
+![Question before a key is uploaded to the connected server]({{ '/assets/upload-key.png' | relative_url }}){: width="436" height="147"}
 
 OpenSSH GUI adds the key and then logs in with it as a test.
 
