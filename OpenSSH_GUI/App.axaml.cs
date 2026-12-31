@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -90,6 +91,13 @@ public class App(
         {
             logger.LogError(e, "Unhandled error during application initialization");
         }
+    }
+
+    /// <summary>Opens the same page as "About" in the help menu of the main window.</summary>
+    private void OnAboutClick(object? sender, EventArgs e)
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: MainWindow { ViewModel: { } viewModel } })
+            ((ICommand)viewModel.OpenBrowserCommand).Execute(2);
     }
 
     private void ApplyConfiguration()

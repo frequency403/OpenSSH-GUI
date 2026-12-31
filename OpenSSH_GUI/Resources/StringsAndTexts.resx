@@ -245,7 +245,7 @@
         <value>Give the project a star on GitHub</value>
     </data>
     <data name="MainWindowHelpMenuAbout" xml:space="preserve">
-        <value>About</value>
+        <value>About OpenSSH GUI</value>
     </data>
     <data name="MainWindowSettingsMenuReloadKeysFromDisk" xml:space="preserve">
         <value>Reload keys from disk</value>

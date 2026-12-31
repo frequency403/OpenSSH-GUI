@@ -2,8 +2,15 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="OpenSSH_GUI.App"
              Name="OpenSSH GUI"
+             xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"
              xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              RequestedThemeVariant="Default">
+    <!-- The application menu of macOS. Without it, Avalonia adds "About Avalonia". macOS adds the other entries. -->
+    <NativeMenu.Menu>
+        <NativeMenu>
+            <NativeMenuItem Header="{x:Static openSshGui:StringsAndTexts.MainWindowHelpMenuAbout}" Click="OnAboutClick" />
+        </NativeMenu>
+    </NativeMenu.Menu>
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
