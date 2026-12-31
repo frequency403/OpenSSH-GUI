@@ -73,6 +73,7 @@ public sealed class GitSetupUiTests : IDisposable
         services.AddSingleton<ITextConfigFileService, TextConfigFileService>();
         services.AddSingleton<IGitConfigService, GitConfigService>();
         services.AddSingleton<SshKeyManager>();
+        services.AddSingleton<ISshBackupService, SshBackupService>();
         services.AddTransient<SshKeyFile>();
         services.RegisterViewWithViewModel<MainWindow, MainWindowViewModel>();
         services.RegisterViewWithViewModel<EditSshConfigWindow, EditSshConfigViewModel>();

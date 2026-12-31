@@ -10,6 +10,7 @@ OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH
 - edit `known_hosts` and `authorized_keys` locally, and on remote servers over SFTP;
 - upload a public key to the connected server and test the login (`ServerConnectionService.InstallPublicKeyAsync`);
 - set a key up for GitHub and GitLab: open the key page, add a `Host` block, test the login, sign commits (`MainWindowViewModel.Git.cs`);
+- save keys and SSH files in an encrypted backup and restore them (`ISshBackupService`, `MainWindowViewModel.Backup.cs`);
 - verify server host keys against `known_hosts` (TOFU);
 - parse `ssh_config`/`sshd_config` and expose them through `Microsoft.Extensions.Configuration`.
 
@@ -92,7 +93,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
   - The VM is resolved in `WindowBase.WindowInitialize` via `GetRequiredKeyedService<TViewModel>(typeof(TViewModel).Name)`, which also sets `ViewModel.GetTopLevel`.
   - **Naming is enforced at startup** (`InvalidOperationException` otherwise): `XWindow` ↔ `XViewModel` (e.g. `ApplicationSettingsWindow`/`ApplicationSettingsViewModel`), or a VM name that starts with the view name and ends in `ViewModel` (e.g. `FileInfoWindow`/`FileInfoWindowViewModel`). Identical view and VM names are rejected.
 - **Opening windows:** `serviceProvider.ResolveViewAsync<TView, TViewModel>()` or `ResolveViewAsync<TView, TViewModel, TParam>(param)`. Each call creates a DI scope, calls `InitializeAsync`, checks `IsInitialized`, and disposes the scope on `Window.Closed`. There is no ViewLocator, no routing, no `ViewModelViewHost`.
-- **Runtime parameters** go through `InitializeAsync(TParam)` (VM derives from `ViewModelBase<TParam>`, view from `WindowBase<TVM, TParam>`; e.g. `ExportWindow` uses `(string WindowTitle, string Export)`, `FileInfoWindow` uses `SshKeyFileSource`), `Load(...)` (`SshKeyFile`) or `WithCredentials(...)` (`ServerConnection`). Never through constructors.
+- **Runtime parameters** go through `InitializeAsync(TParam)` (VM derives from `ViewModelBase<TParam>`, view from `WindowBase<TVM, TParam>`; e.g. `ExportWindow` uses `ExportContent`, `FileInfoWindow` uses `SshKeyFileSource`), `Load(...)` (`SshKeyFile`) or `WithCredentials(...)` (`ServerConnection`). Never through constructors.
 - `Window` (singleton) and `IDialogHost` (transient) both forward to the keyed `MainWindow`, which owns dialogs. Use `IMessageBoxProvider`; never construct dialogs from ViewModels.
 
 ### MVVM
@@ -185,6 +186,7 @@ Changes here need tests and careful review.
    - Known gap: `GenerateNewKey` has no operation log or backup.
    - `ImportKeyAsync` copies the files byte by byte and never overwrites or changes an existing file, including the source. The main window accepts dropped files only with `DragDropEffects.Copy`: after a move, the file manager deletes the original key.
    - Backups are `FileInfo.CopyTo` copies named `<file>.bak` in `~/.ssh/<AppDomain FriendlyName>/<guid>/` (directories `0700`), next to `operation_log.log`. Every operation has its own directory, because other instances can run at the same time. Do not log key material. After a success the directory of this operation is deleted best-effort; cleanup exceptions are swallowed. After an error it stays, and later operations never delete it, because it can contain the only copy of a key.
+   - `SshBackupService` creates the backup files of the user, which is something else. Keep these rules: the application generates the password, because ZIP encryption derives keys with only 1000 PBKDF2 iterations; the decrypted content stays in memory and is only used after every entry was authenticated; directories in entry names are ignored; keys go through `SshKeyManager.ImportKeyAsync`, and `config`, `known_hosts` and `authorized_keys` replace only a missing or empty file. Private keys are never sent to a server (decision of the maintainer).
 5. **Config-provided keys:** keys from `ssh_config` `IdentityFile` (`SshKeyFileSource.FromConfig`, `ProvidedByConfig`) stay read-only in the UI (`FileChangesAllowed`, `CanChangeFileName`). The exception are their file permissions, see 2.
 6. **SFTP and remote files** (`ServerConnection`):
    - Remote paths are relative to the SFTP home directory (`.ssh/<file>`).

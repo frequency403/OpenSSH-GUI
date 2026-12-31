@@ -321,6 +321,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
         services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();
         services.AddSingleton<SshKeyManager>();
+        services.AddSingleton<ISshBackupService, SshBackupService>();
         services.AddTransient<SshKeyFile>();
         if (files is null) services.AddSingleton<ITextConfigFileService, TextConfigFileService>();
         else services.AddSingleton(files);

@@ -14,8 +14,10 @@
         x:Class="OpenSSH_GUI.Views.ExportWindow"
         x:DataType="viewModels:ExportWindowViewModel"
         Title="{Binding WindowTitle}">
-    <Grid RowDefinitions="* Auto" Margin="20 10">
-        <ScrollViewer Grid.Row="0">
+    <Grid RowDefinitions="Auto * Auto" RowSpacing="10" Margin="20 10">
+        <TextBlock Name="HintText" Grid.Row="0" TextWrapping="Wrap" Text="{Binding Hint}"
+                   IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <ScrollViewer Grid.Row="1">
             <SelectableTextBlock
                 Background="{DynamicResource OverlayBrush}"
                 Foreground="{DynamicResource ForegroundPrimaryBrush}"
@@ -24,7 +26,7 @@
                 Name="ExportedText"
                 Text="{Binding Export}" TextWrapping="Wrap" />
         </ScrollViewer>
-        <controls:SubmitButtons UseDefaultKeys="True" Grid.Row="1"
+        <controls:SubmitButtons UseDefaultKeys="True" Grid.Row="2"
                                 BooleanSubmit="{Binding BooleanSubmitCommand}"
                                 SubmitButtonContent="{avalonia:MaterialIconExt Kind=ClipboardTextOutline}"
                                 SubmitButtonTooltip="{x:Static openSshGui:StringsAndTexts.ExportWindowCopyToClipboardToolTipText}" />
