@@ -74,16 +74,16 @@ public sealed class SshdConfigService : ISshdConfigService
 
     private async Task<SshdConfigSession> OpenOnServerAsync(CancellationToken token)
     {
-        var server = _connections.ServerConnection;
-        if (server.ServerOs is not (PlatformID.Unix or PlatformID.MacOSX)) throw new SshdConfigException(SshdConfigError.NotSupported);
+        var server = _connections.ServerConnection ?? throw new InvalidOperationException("There is no connection to a server.");
+        if (!server.IsUnix) throw new SshdConfigException(SshdConfigError.NotSupported);
         RemoteRights? rights = null;
         byte[] password = [];
         var input = SshdConfigScript.CreateRead(_serverPath);
-        var output = await server.RunSshdConfigScriptAsync(null, input, token);
+        var output = await server.Shell.RunSshdConfigScriptAsync(null, input, token);
         if (output.ExitCode is SshdConfigScript.NotReadable)
         {
             (rights, password) = await RequestRightsAsync(server, token);
-            output = await server.RunSshdConfigScriptAsync(rights, (byte[])[..password, ..input], token);
+            output = await server.Shell.RunSshdConfigScriptAsync(rights, (byte[])[..password, ..input], token);
         }
 
         ThrowOnError(output);
@@ -126,7 +126,7 @@ public sealed class SshdConfigService : ISshdConfigService
         throw new SshdConfigException(output.ExitCode is 0 ? SshdConfigError.LockedOut : SshdConfigError.NotRestored, output.Error.Trim());
 
         ValueTask<CommandOutput> RunAsync(byte[] input) =>
-            server.RunSshdConfigScriptAsync(session.Rights, (byte[])[..session.Password, ..input], CancellationToken.None);
+            server.Shell.RunSshdConfigScriptAsync(session.Rights, (byte[])[..session.Password, ..input], CancellationToken.None);
     }
 
     /// <summary>
@@ -140,11 +140,11 @@ public sealed class SshdConfigService : ISshdConfigService
 
     private async Task<(RemoteRights Rights, byte[] Password)> RequestRightsAsync(ServerConnection server, CancellationToken token)
     {
-        var rights = await server.GetRightsAsync(token);
+        var rights = await server.Shell.GetRightsAsync(token);
         if (rights is not RemoteRights.SudoWithPassword) return (rights, []);
         using var input = await _passwordPrompt.RequestPasswordAsync(server.ConnectionString) ?? throw new OperationCanceledException("No password was entered.");
         byte[] password = [..input.Value.Span, (byte)'\n'];
-        var output = await server.CheckSudoPasswordAsync(password, token);
+        var output = await server.Shell.CheckSudoPasswordAsync(password, token);
         if (output.ExitCode is 0) return (rights, password);
         password.AsSpan().Clear();
         throw new SshdConfigException(SshdConfigError.NotPermitted, output.Error.Trim());

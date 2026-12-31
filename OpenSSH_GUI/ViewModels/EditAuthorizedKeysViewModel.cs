@@ -6,6 +6,7 @@ using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.Keys;
+using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
@@ -26,6 +27,9 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
     private readonly ILogger<EditAuthorizedKeysViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
     private bool _isSaved;
+
+    /// <summary>The server of <see cref="AuthorizedKeysFileRemote" />. The changes go to the same one.</summary>
+    private ServerConnection? _server;
 
     [Reactive(SetModifier = AccessModifier.Private)]
     private bool _addButtonEnabled;
@@ -74,7 +78,7 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
         if (!inputParameter) return;
         try
         {
-            if (AuthorizedKeysFileRemote is { } changed && ServerConnectionService.ServerConnection.WouldLockOut(changed) &&
+            if (AuthorizedKeysFileRemote is { } changed && _server!.WouldLockOut(changed) &&
                 !await _messageBoxProvider.ConfirmRemovalAsync(StringsAndTexts.EditAuthorizedKeysLockOutTitle, StringsAndTexts.EditAuthorizedKeysLockOutText))
             {
                 CloseOnBooleanSubmit = false;
@@ -88,7 +92,7 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
             }
 
             if (AuthorizedKeysFileRemote is { } remote)
-                await ServerConnectionService.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(remote, cancellationToken);
+                await _server!.WriteAuthorizedKeysChangesToServerAsync(remote, cancellationToken);
             _isSaved = true;
         }
         catch (Exception e)
@@ -103,8 +107,11 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
     {
         AuthorizedKeysFileLocal = AuthorizedKeysFile.Parse(await _fileService.ReadAsync(FilePath, cancellationToken));
         if (ServerConnectionService.IsConnected)
-            AuthorizedKeysFileRemote =
-                await ServerConnectionService.ServerConnection.GetAuthorizedKeysFromServerAsync(cancellationToken);
+        {
+            _server = ServerConnectionService.ServerConnection!;
+            AuthorizedKeysFileRemote = await _server.GetAuthorizedKeysFromServerAsync(cancellationToken);
+        }
+
         await base.InitializeAsync(cancellationToken);
     }
 

@@ -150,7 +150,7 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
     /// <summary>The logins at the servers that <c>ProxyJump</c> puts before the host. They always use keys.</summary>
     private IReadOnlyList<ConnectionCredentials> GetJumpHosts(SshHostSettings settings) =>
     [
-        .._sshConfiguration.GetJumpHosts(settings).Select(jumpHost => new MultiKeyConnectionCredentials(
+        .._sshConfiguration.GetJumpHosts(settings).Select(jumpHost => new KeyConnectionCredentials(
             $"[{jumpHost.HostName}]:{jumpHost.Port ?? 22}", jumpHost.User ?? Environment.UserName, GetKeys(jumpHost)))
     ];
 
@@ -160,7 +160,7 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         HostName = GetAddress(hostSettings);
         Username = hostSettings.User!;
         AuthWithPublicKey = AuthWithAllKeys = true;
-        return new MultiKeyConnectionCredentials(HostName, Username, GetKeys(hostSettings))
+        return new KeyConnectionCredentials(HostName, Username, GetKeys(hostSettings))
         {
             JumpHosts = GetJumpHosts(hostSettings)
         };
@@ -174,8 +174,8 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
             throw new ArgumentException(StringsAndTexts.ConnectToServerValidationError);
         ConnectionCredentials credentials = AuthWithPublicKey switch
         {
-            true when AuthWithAllKeys => new MultiKeyConnectionCredentials(HostName, Username, SshKeyManager.SshKeys),
-            true => new KeyConnectionCredentials(HostName, Username, SelectedPublicKey),
+            true when AuthWithAllKeys => new KeyConnectionCredentials(HostName, Username, SshKeyManager.SshKeys),
+            true => new KeyConnectionCredentials(HostName, Username, SelectedPublicKey!),
             false => new PasswordConnectionCredentials(HostName, Username, Password)
         };
 
@@ -207,7 +207,6 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
                 return;
             }
 
-            await _serverConnectionService.CloseConnection(false, CancellationToken.None);
             ErrorMessage = StringsAndTexts.ConnectToServerConnectionFailed;
         }
         catch (Exception e)

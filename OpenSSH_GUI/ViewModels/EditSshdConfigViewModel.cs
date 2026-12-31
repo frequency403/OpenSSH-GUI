@@ -51,8 +51,8 @@ public sealed partial class EditSshdConfigViewModel : ViewModelBase
         _service = service;
         _messageBoxProvider = messageBoxProvider;
         var local = new Location(StringsAndTexts.EditSshdConfigWindowThisComputer, false);
-        Locations = !connections.IsConnected ? [local]
-            : [new Location(connections.ServerConnection.ConnectionString, true), ..service.IsLocalAvailable ? (Location[])[local] : []];
+        Locations = connections is not { IsConnected: true, ServerConnection: { } server } ? [local]
+            : [new Location(server.ConnectionString, true), ..service.IsLocalAvailable ? (Location[])[local] : []];
         _selectedLocation = Locations[0];
 
         foreach (var field in Fields)

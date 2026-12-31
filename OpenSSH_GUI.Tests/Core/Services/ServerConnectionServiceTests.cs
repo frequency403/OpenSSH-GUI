@@ -54,7 +54,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
         var address = await StartServerAsync();
         SshKeyFile[] keys = [await LoadKeyAsync(CreateKey("locked", "secret")), await LoadKeyAsync(CreateKey("other")), await LoadKeyAsync(ClientKeyPath)];
 
-        (await _service.EstablishConnection(new MultiKeyConnectionCredentials(address, Environment.UserName, keys), Token)).ShouldBeTrue();
+        (await _service.EstablishConnection(new KeyConnectionCredentials(address, Environment.UserName, keys), Token)).ShouldBeTrue();
 
         _service.IsConnected.ShouldBeTrue();
         await _prompt.Received(1).ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>(), Arg.Any<IReadOnlyList<string>>());
@@ -123,10 +123,10 @@ public sealed class ServerConnectionServiceTests : IDisposable
         await File.WriteAllTextAsync(path, "# keep\nno-pty ssh-ed25519 AAAA old key\n", Token);
         var newKey = (await LoadKeyAsync(CreateKey("new"))).AuthorizedKey;
 
-        var file = await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);
+        var file = await _service.ServerConnection!.GetAuthorizedKeysFromServerAsync(Token);
         file.AuthorizedKeys.ShouldHaveSingleItem().MarkedForDeletion = true;
         file.Add(newKey).ShouldBeTrue();
-        await _service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(file, Token);
+        await _service.ServerConnection!.WriteAuthorizedKeysChangesToServerAsync(file, Token);
 
         (await File.ReadAllTextAsync(path, Token)).ShouldBe($"# keep\n{newKey.Line}\n");
     }
@@ -152,12 +152,12 @@ public sealed class ServerConnectionServiceTests : IDisposable
         var own = (await LoadKeyAsync(ClientKeyPath)).AuthorizedKey;
         await File.WriteAllTextAsync(
             Path.Combine(RemoteSshDirectory, "authorized_keys"), $"{own.Line}\nssh-ed25519 AAAA other\n", Token);
-        var file = await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);
+        var file = await _service.ServerConnection!.GetAuthorizedKeysFromServerAsync(Token);
 
         file.AuthorizedKeys[1].MarkedForDeletion = true;
-        _service.ServerConnection.WouldLockOut(file).ShouldBeFalse();
+        _service.ServerConnection!.WouldLockOut(file).ShouldBeFalse();
         file.AuthorizedKeys[0].MarkedForDeletion = true;
-        _service.ServerConnection.WouldLockOut(file).ShouldBeTrue();
+        _service.ServerConnection!.WouldLockOut(file).ShouldBeTrue();
     }
 
     [AvaloniaFact]
@@ -166,9 +166,9 @@ public sealed class ServerConnectionServiceTests : IDisposable
         await ConnectAsync();
         Directory.Delete(RemoteSshDirectory, true);
 
-        var file = await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);
+        var file = await _service.ServerConnection!.GetAuthorizedKeysFromServerAsync(Token);
         file.Add((await LoadKeyAsync(ClientKeyPath)).AuthorizedKey);
-        await _service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(file, Token);
+        await _service.ServerConnection!.WriteAuthorizedKeysChangesToServerAsync(file, Token);
 
 #pragma warning disable CA1416
         File.GetUnixFileMode(Path.Combine(RemoteSshDirectory, "authorized_keys")).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
@@ -193,10 +193,10 @@ public sealed class ServerConnectionServiceTests : IDisposable
         }
 
         await ConnectAsync(address);
-        var file = await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);
+        var file = await _service.ServerConnection!.GetAuthorizedKeysFromServerAsync(Token);
         file.Add((await LoadKeyAsync(ClientKeyPath)).AuthorizedKey);
         await WithDirectoryAccessAsync(directoryIsReadOnly, async () =>
-            await Should.ThrowAsync<Exception>(async () => await _service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(file, Token)));
+            await Should.ThrowAsync<Exception>(async () => await _service.ServerConnection!.WriteAuthorizedKeysChangesToServerAsync(file, Token)));
 
         (await File.ReadAllTextAsync(path, Token)).ShouldBe(content);
     }
@@ -245,12 +245,12 @@ public sealed class ServerConnectionServiceTests : IDisposable
         var path = Path.Combine(RemoteSshDirectory, "authorized_keys");
         await File.WriteAllTextAsync(path, "ssh-ed25519 AAAA a comment that is longer than the new content of the file, so it has to be shortened, "
                                            + "because otherwise the rest of the old line would stay behind the new line\n", Token);
-        var file = await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);
+        var file = await _service.ServerConnection!.GetAuthorizedKeysFromServerAsync(Token);
         file.AuthorizedKeys.ShouldHaveSingleItem().MarkedForDeletion = true;
         var newKey = (await LoadKeyAsync(ClientKeyPath)).AuthorizedKey;
         file.Add(newKey);
 
-        await WithDirectoryAccessAsync(true, async () => await _service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(file, Token));
+        await WithDirectoryAccessAsync(true, async () => await _service.ServerConnection!.WriteAuthorizedKeysChangesToServerAsync(file, Token));
 
         (await File.ReadAllTextAsync(path, Token)).ShouldBe($"{newKey.Line}\n");
     }
@@ -262,9 +262,9 @@ public sealed class ServerConnectionServiceTests : IDisposable
         var path = Path.Combine(RemoteSshDirectory, "known_hosts");
         await File.WriteAllTextAsync(path, "# keep\na ssh-ed25519 AAAA\nb ssh-ed25519 AAAA\n", Token);
 
-        var file = await _service.ServerConnection.GetKnownHostsFromServerAsync(Token);
+        var file = await _service.ServerConnection!.GetKnownHostsFromServerAsync(Token);
         file.KnownHosts[0].KeysDeletionSwitch();
-        await _service.ServerConnection.WriteKnownHostsToServerAsync(file, Token);
+        await _service.ServerConnection!.WriteKnownHostsToServerAsync(file, Token);
 
         (await File.ReadAllTextAsync(path, Token)).ShouldBe("# keep\nb ssh-ed25519 AAAA\n");
     }
@@ -315,7 +315,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
         await disconnected.WaitAsync(TimeSpan.FromMinutes(1), Token);
 
         _service.IsConnected.ShouldBeFalse();
-        _service.ServerConnection.ConnectionString.ShouldBeEmpty();
+        _service.ServerConnection!.ConnectionString.ShouldBeEmpty();
     }
 
     [AvaloniaTheory]
@@ -329,7 +329,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
         (await _service.EstablishConnection(credentials, Token)).ShouldBeTrue();
         (await _service.EstablishConnection(credentials, Token)).ShouldBeTrue();
 
-        (await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token)).AuthorizedKeys.ShouldBeEmpty();
+        (await _service.ServerConnection!.GetAuthorizedKeysFromServerAsync(Token)).AuthorizedKeys.ShouldBeEmpty();
         (await File.ReadAllLinesAsync(Path.Combine(_directory.FullName, "client_known_hosts"), Token)).Select(line => line.Split(' ')[0])
             .ShouldBe([GetKnownHostsName(_jumpServer!), GetKnownHostsName(_server!)]);
         await _prompt.ReceivedWithAnyArgs(2).ConfirmUnknownHostKeyAsync(null!, null!);
@@ -385,7 +385,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
 
         (await _service.InstallPublicKeyAsync(await LoadKeyAsync(CreateKey("new")), Token)).ShouldBe(new KeyInstallation(true, PlatformID.Unix, true));
 
-        (await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token)).AuthorizedKeys.ShouldHaveSingleItem();
+        (await _service.ServerConnection!.GetAuthorizedKeysFromServerAsync(Token)).AuthorizedKeys.ShouldHaveSingleItem();
     }
 
     [AvaloniaFact]
@@ -403,7 +403,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
     [AvaloniaFact]
     public async Task EstablishConnection_WithOnlyLockedKeys_FailsWithExplanation()
     {
-        var credentials = new MultiKeyConnectionCredentials("localhost", "user", [await LoadKeyAsync(CreateKey("locked", "secret"))]);
+        var credentials = new KeyConnectionCredentials("localhost", "user", [await LoadKeyAsync(CreateKey("locked", "secret"))]);
 
         (await Should.ThrowAsync<InvalidOperationException>(async () => await _service.EstablishConnection(credentials, Token)))
             .Message.ShouldContain("unlocked");
@@ -458,9 +458,9 @@ public sealed class ServerConnectionServiceTests : IDisposable
 
     private async Task AddRemoteKeyAsync(AuthorizedKey key)
     {
-        var file = await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token);
+        var file = await _service.ServerConnection!.GetAuthorizedKeysFromServerAsync(Token);
         file.Add(key).ShouldBeTrue();
-        await _service.ServerConnection.WriteAuthorizedKeysChangesToServerAsync(file, Token);
+        await _service.ServerConnection!.WriteAuthorizedKeysChangesToServerAsync(file, Token);
     }
 
     private async Task AddKnownHostAsync(string address, string hostKeyPath)

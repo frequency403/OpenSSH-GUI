@@ -8,6 +8,7 @@ using OpenSSH_GUI.Core.Lib.Misc;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
+using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
 using Renci.SshNet.Common;
 
@@ -45,16 +46,9 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     [ObservableAsProperty]
     public partial bool IsConnected { get; }
 
-    /// <summary>
-    ///     Gets or sets the server connection instance associated with the service.
-    /// </summary>
-    /// <remarks>
-    ///     This property represents the current server connection being managed. It can be used
-    ///     to retrieve or update the instance of the server connection. Setting this property
-    ///     raises an internal change notification.
-    /// </remarks>
+    /// <summary>The connection to the server, or <see langword="null" />. It stays when the server ends it, see <see cref="IsConnected" />.</summary>
     [Reactive(SetModifier = AccessModifier.Private)]
-    private ServerConnection _serverConnection = ServerConnection.Empty;
+    private ServerConnection? _serverConnection;
 
     public ServerConnectionService(ILogger<ServerConnectionService> logger, IKnownHostKeyStore knownHostKeyStore,
         IHostKeyTrustPrompt hostKeyTrustPrompt)
@@ -63,7 +57,8 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         _knownHostKeyStore = knownHostKeyStore;
         _hostKeyTrustPrompt = hostKeyTrustPrompt;
 
-        _isConnectedHelper = this.WhenAnyValue(vm => vm.ServerConnection.IsConnected)
+        _isConnectedHelper = this.WhenAnyValue(vm => vm.ServerConnection)
+            .SwitchMap(connection => connection is null ? Signal.Return(false) : connection.WhenAnyValue(server => server.IsConnected))
             .ToProperty(this, obj => obj.IsConnected)
             .DisposeWith(_disposables);
     }
@@ -71,7 +66,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     public void Dispose()
     {
         _disposables.Dispose();
-        _serverConnection.Dispose();
+        _serverConnection?.Dispose();
     }
 
     /// <summary>
@@ -96,15 +91,19 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         await _connectLock.WaitAsync(token);
         try
         {
-            DisposeCurrentConnection();
-            ServerConnection = ServerConnection.Empty;
-            (ServerConnection, var usable) = await ConnectWithPromptAsync(
+            CloseCurrentConnection();
+            var (connection, usable) = await ConnectWithPromptAsync(
                 connectionCredentials, (connection, timeout) => connection.ConnectToServerAsync(timeout), token);
-            if (IsConnected) await ReadAuthorizedKeysAsync(ServerConnection, token);
-            if (!token.IsCancellationRequested) return usable;
-            DisposeCurrentConnection();
-            ServerConnection = ServerConnection.Empty;
-            throw new OperationCanceledException(token);
+            if (usable) await ReadAuthorizedKeysAsync(connection, token);
+            if (usable && !token.IsCancellationRequested)
+            {
+                ServerConnection = connection;
+                return true;
+            }
+
+            connection.Dispose();
+            token.ThrowIfCancellationRequested();
+            return false;
         }
         catch (Exception e) when (!token.IsCancellationRequested)
         {
@@ -123,9 +122,9 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     /// </summary>
     public async ValueTask RefreshAuthorizedKeysAsync(CancellationToken token = default)
     {
-        if (!IsConnected || (_lastRefresh is { } last && Stopwatch.GetElapsedTime(last) < RefreshInterval)) return;
+        if (!IsConnected || ServerConnection is not { } connection || (_lastRefresh is { } last && Stopwatch.GetElapsedTime(last) < RefreshInterval)) return;
         _lastRefresh = Stopwatch.GetTimestamp();
-        await ReadAuthorizedKeysAsync(ServerConnection, token);
+        await ReadAuthorizedKeysAsync(connection, token);
     }
 
     /// <summary>Reads which keys the server already has. The connection is usable without this information.</summary>
@@ -165,7 +164,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     /// <exception cref="InvalidOperationException">There is no connection to a server.</exception>
     public async ValueTask<KeyInstallation> InstallPublicKeyAsync(SshKeyFile key, CancellationToken token = default)
     {
-        var server = ServerConnection;
+        var server = ServerConnection ?? throw new InvalidOperationException("There is no connection to a server.");
         try
         {
             var authorizedKeys = await server.GetAuthorizedKeysFromServerAsync(token);
@@ -189,7 +188,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     /// <returns>Whether the server accepts the login.</returns>
     public async ValueTask<bool> TestCurrentLoginAsync(int port, CancellationToken token = default)
     {
-        var server = ServerConnection;
+        var server = ServerConnection ?? throw new InvalidOperationException("There is no connection to a server.");
         var credentials = server.ConnectionCredentials;
         for (var attempt = 1;; attempt++)
             try
@@ -353,35 +352,26 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
 
     private static string GetName(ConnectionCredentials credentials) => HostKeyInfo.GetKnownHostsName(credentials.Hostname, credentials.Port);
 
-    private void DisposeCurrentConnection()
+    private void CloseCurrentConnection()
     {
-        if (!ReferenceEquals(ServerConnection, ServerConnection.Empty))
-            ServerConnection.Dispose();
+        var connection = ServerConnection;
+        ServerConnection = null;
+        connection?.Dispose();
     }
 
     private sealed record RejectedHostKey(HostKeyInfo HostKey, HostKeyVerificationStatus Status);
 
-    /// <summary>
-    ///     Closes the current connection to the server if a connection exists.
-    /// </summary>
-    /// <param name="throwOnNoConnection">Indicates whether to throw an exception if no connection exists.</param>
-    /// <param name="token">
-    ///     A <see cref="CancellationToken" /> used to cancel the operation if necessary.
-    /// </param>
-    /// <returns>
-    ///     A <see cref="ValueTask{TResult}" /> that represents the asynchronous operation.
-    ///     The result is <see langword="true" /> if the connection was successfully closed; otherwise,
-    ///     <see langword="false" />.
-    ///     Throws <see cref="InvalidOperationException" /> if there is no active connection.
-    /// </returns>
-    public async ValueTask<bool> CloseConnection(bool throwOnNoConnection = true, CancellationToken token = default)
+    /// <summary>Closes the connection to the server, if there is one.</summary>
+    public async ValueTask CloseConnectionAsync(CancellationToken token = default)
     {
-        if (!IsConnected)
-            return throwOnNoConnection ? throw new InvalidOperationException("No connection to disconnect from") : true;
-        var disconnectResult = await ServerConnection.DisconnectFromServerAsync(token);
-        ServerConnection.Dispose();
-        if (disconnectResult)
-            ServerConnection = ServerConnection.Empty;
-        return disconnectResult;
+        await _connectLock.WaitAsync(token);
+        try
+        {
+            CloseCurrentConnection();
+        }
+        finally
+        {
+            _connectLock.Release();
+        }
     }
 }
