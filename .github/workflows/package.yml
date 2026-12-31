@@ -83,8 +83,12 @@ jobs:
       - name: Allow execution
         run: chmod +x appimagetool-x86_64.AppImage
 
-      - name: Install rpmbuild
-        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends rpm
+      - name: Install rpmbuild and AppStream
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends rpm appstream
+
+      # The links to the screenshots contain the version, and its tag does not exist before the release.
+      - name: Check the metadata for software centers
+        run: appstreamcli validate --no-net --explain packaging/openssh-gui.metainfo.xml
 
       - name: Restore PupNet
         run: dotnet tool restore

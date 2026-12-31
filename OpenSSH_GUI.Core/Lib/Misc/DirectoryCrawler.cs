@@ -19,8 +19,15 @@ public sealed class DirectoryCrawler(ILogger<DirectoryCrawler> logger, IConfigur
     private static readonly string[] ImportantFileNames = Enum.GetNames<SshConfigFiles>();
     private static readonly string[] IgnoredExtensions = [".pub", ".bak", ".old", ".tmp"];
     private readonly List<SshKeyFileSource> _keyFileSources = [];
+    private readonly List<string> _unreachableKeyFiles = [];
 
     public bool IsSearching { get; private set; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> UnreachableKeyFiles => _unreachableKeyFiles;
+
+    /// <summary>Whether files can exist that this process does not see. Tests set it without a sandbox.</summary>
+    public bool IsSandboxed { get; init; } = FlatpakSandbox.IsActive;
 
     /// <summary>Whether the search leaves out files with this name: backup copies, public keys and the files of OpenSSH.</summary>
     public static bool IsIgnoredName(string fileName) =>
@@ -38,6 +45,7 @@ public sealed class DirectoryCrawler(ILogger<DirectoryCrawler> logger, IConfigur
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         IsSearching = true;
+        _unreachableKeyFiles.Clear();
 
         try
         {
@@ -58,6 +66,8 @@ public sealed class DirectoryCrawler(ILogger<DirectoryCrawler> logger, IConfigur
 
                         var exists = await Task.Run(() => File.Exists(resolvedPath), cancellationToken);
 
+                        if (!exists && IsOutsideOfSandbox(resolvedPath) && !_unreachableKeyFiles.Contains(resolvedPath))
+                            _unreachableKeyFiles.Add(resolvedPath);
                         if (alreadyTracked || !exists)
                             continue;
 
@@ -82,6 +92,13 @@ public sealed class DirectoryCrawler(ILogger<DirectoryCrawler> logger, IConfigur
             IsSearching = false;
         }
     }
+
+    /// <summary>
+    ///     The package always has access to the SSH directory, so a file that is missing there does not exist. A percent sign
+    ///     is a token like <c>%h</c>, which only ssh replaces.
+    /// </summary>
+    private bool IsOutsideOfSandbox(string path) =>
+        IsSandboxed && !path.Contains('%') && !path.StartsWith(SshConfigFilesExtension.GetBaseSshPath() + Path.DirectorySeparatorChar, StringComparison.Ordinal);
 
     /// <summary>
     ///     Enumerates SSH key file sources from the base SSH directory,

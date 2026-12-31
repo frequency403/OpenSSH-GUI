@@ -56,6 +56,12 @@ chmod +x OpenSSH-GUI-linux-x64
 ./OpenSSH-GUI-linux-x64
 ```
 
+The Flatpak version runs in a sandbox and only has access to `~/.ssh`. If the SSH config names a key in another folder, an icon appears next to the number of keys, and its tooltip shows the file. [Flatseal](https://flathub.org/apps/com.github.tchx84.Flatseal) or this command gives the application access to a folder:
+
+```bash
+flatpak override --user --filesystem=~/keys io.github.frequency403.OpenSSH-GUI
+```
+
 ### macOS
 
 Download the app for your Mac, unzip it and move it to `/Applications`:
@@ -151,6 +157,8 @@ This also works for locked keys and keys from `~/.ssh/config`. Nothing changes w
 
 If the file belongs to another account, the application asks whether it should be transferred to your account. Your system then asks for administrator rights: UAC on Windows, the password dialog of macOS, or polkit on Linux. Linux needs `pkexec` and a desktop with a polkit agent, such as KDE Plasma or GNOME.
 
+The Flatpak version cannot ask for administrator rights. Change the owner in a terminal instead: `sudo chown $USER ~/.ssh/id_ed25519`.
+
 ### Upload a key to a server
 
 ![Question before a key is uploaded to the connected server](images/upload-key.png)
@@ -182,6 +190,8 @@ git config --global commit.gpgsign true
 This needs Git 2.34 or later. GitHub shows commits as verified after you added the public key a second time with the key type "Signing Key". On GitLab, the default usage type covers both. To stop signing, run `git config --global --unset commit.gpgsign`.
 
 Keys in the PuTTY format must be [converted](#key-details) for the SSH config and for signing.
+
+The Flatpak version cannot start Git, so its menu does not offer to sign commits. Run the three commands above instead.
 
 ### SSH config editor
 

@@ -57,6 +57,22 @@ public sealed class DirectoryCrawlerTests : IDisposable
         (await SearchAsync("Host a\n  IdentityFile ~/keys/id_work\n")).ShouldBe([SshKeyFileSource.FromConfig(key)]);
     }
 
+    [Fact]
+    public async Task Search_InTheSandbox_ReportsKeysThatThePackageCannotAccess()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows does not read the home directory from a variable.");
+        CreateKey(LookupPath, "id_visible");
+        var invisible = Path.Combine(_home.FullName, "keys", "id_work");
+        var crawler = await CreateCrawlerAsync(
+            $"IdentityFile {invisible}\nHost a\n  IdentityFile {invisible}\n  IdentityFile {Path.Combine(LookupPath, "id_deleted")}\n  IdentityFile {Path.Combine(_home.FullName, "keys", "%h")}\n",
+            true);
+
+        await SearchAsync(crawler);
+        await SearchAsync(crawler);
+
+        crawler.UnreachableKeyFiles.ShouldBe([invisible]);
+    }
+
     private static string CreateKey(string directory, string name)
     {
         var path = Path.Combine(directory, name);
@@ -64,7 +80,12 @@ public sealed class DirectoryCrawlerTests : IDisposable
         return path;
     }
 
-    private async Task<SshKeyFileSource[]> SearchAsync(string sshConfig)
+    private async Task<SshKeyFileSource[]> SearchAsync(string sshConfig) => await SearchAsync(await CreateCrawlerAsync(sshConfig, false));
+
+    private static ValueTask<SshKeyFileSource[]> SearchAsync(DirectoryCrawler crawler) =>
+        crawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(TestContext.Current.CancellationToken).ToArrayAsync(TestContext.Current.CancellationToken);
+
+    private async Task<DirectoryCrawler> CreateCrawlerAsync(string sshConfig, bool isSandboxed)
     {
         var configPath = Path.Combine(_home.FullName, "ssh_config");
         await File.WriteAllTextAsync(configPath, sshConfig, TestContext.Current.CancellationToken);
@@ -77,9 +98,10 @@ public sealed class DirectoryCrawlerTests : IDisposable
             FontSize = 14,
             LoggerConfiguration = LoggerConfiguration.Default
         });
-        var crawler = new DirectoryCrawler(
-            NullLogger<DirectoryCrawler>.Instance, new ConfigurationBuilder().AddSshConfig(configPath).Build(), configuration);
-
-        return await crawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(TestContext.Current.CancellationToken).ToArrayAsync(TestContext.Current.CancellationToken);
+        return new DirectoryCrawler(
+            NullLogger<DirectoryCrawler>.Instance, new ConfigurationBuilder().AddSshConfig(configPath).Build(), configuration)
+        {
+            IsSandboxed = isSandboxed
+        };
     }
 }

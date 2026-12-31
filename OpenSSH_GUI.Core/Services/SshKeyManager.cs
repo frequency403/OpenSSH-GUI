@@ -35,6 +35,10 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
 
     [Reactive] private bool _processing;
 
+    /// <summary>The key files of the SSH configuration that the Flatpak cannot access, one per line, or <see langword="null" />.</summary>
+    [Reactive(SetModifier = AccessModifier.Private)]
+    private string? _unreachableKeyFiles;
+
     public SshKeyManager(
         ILogger<SshKeyManager> logger,
         IDirectoryCrawler directoryCrawler,
@@ -576,6 +580,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
             foreach (var oldKey in oldKeys) oldKey.Dispose();
             await foreach (var sshKey in _directoryCrawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(token))
                 await AddKeyAsync(sshKey);
+            UnreachableKeyFiles = _directoryCrawler.UnreachableKeyFiles is { Count: > 0 } files ? string.Join(Environment.NewLine, files) : null;
         }
         catch (Exception e)
         {

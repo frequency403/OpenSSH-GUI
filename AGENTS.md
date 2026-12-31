@@ -131,6 +131,11 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 - `ErrorReport` (`OpenSSH_GUI.Core/Lib/ErrorReporting`) is text that users publish. It must **never** contain paths, host names, user names, fingerprints, key comments, logs, `Exception.Message`, `Exception.StackTrace`, `Exception.Data` or `ToString()` of an exception, also not from inner exceptions. Nothing is sent without a click. A new field needs a test in `ErrorReportTests` and an update of `website/privacy.md`.
 - The issue link fills the fields of `.github/ISSUE_TEMPLATE/bug-report.yml` by their ids. GitHub fills only `input` and `textarea` from the URL, not `dropdown`. Change both together; `ErrorReportTests` checks it.
 
+### Flatpak
+- `FlatpakSandbox.IsActive` (`OpenSSH_GUI.Core/Lib/Misc`) detects the sandbox. It cannot start programs of the system (`git`, `pkexec`), and it only sees the folders that the package may access. Services with such a program have an `IsAvailable` property; hide or explain the function in the UI when it is `false`. Do not add a permission that lets the application leave the sandbox.
+- `IDirectoryCrawler.UnreachableKeyFiles` holds the keys of the SSH config outside of these folders. The number of keys in the main window then has an icon, and its tooltip names the files.
+- The Flatpak manifest is not in this repository. The maintainer writes it by hand, because Flathub does not accept manifests that were created or edited with AI. Do not create one, not even as a draft, and do not write texts for the submission.
+
 ## Coding conventions
 
 - **Nullable** is enabled solution-wide (`Directory.Build.props`). Use `?` annotations, never `[CanBeNull]`-style attributes.
@@ -177,7 +182,7 @@ Changes here need tests and careful review.
    - Never write key material with `File.WriteAllText` or similar.
    - New files in `~/.ssh` get `0600`, the directory `0700`. Permissions of existing files are only changed by `SshKeyManager.RestrictPermissionsAsync`, after a click and a confirmation for this one file. A private key that is written again (new password, new format) gets `0600` on Unix.
    - `KeyFilePermissions` follows the check of OpenSSH: on Unix no access for group and others, on Windows only the current account, SYSTEM and Administrators. On Unix it only removes rights. It is also allowed for locked keys and keys from `ssh_config`, because content and name stay the same; for the same reason there is no backup.
-   - `FileOwnershipService` is the only place that requests elevated rights (UAC, `pkexec`, `osascript`), after a second confirmation. It elevates one program of the operating system that changes the owner of one file, never the application. Pass the path as an argument, never as part of a script or shell command.
+   - `FileOwnershipService` is the only place that requests elevated rights (UAC, `pkexec`, `osascript`), after a second confirmation. It elevates one program of the operating system that changes the owner of one file, never the application. In a Flatpak it is not available, and the window explains that. Pass the path as an argument, never as part of a script or shell command.
    - At startup `FileSystemAnalyzer` creates missing `authorized_keys`, `known_hosts` and `config`, never `sshd_config`.
    - `KnownHostsFile` and `AuthorizedKeysFile` are parsed for display only. To save, `ApplyTo` changes the current text of the file, so comments, markers, options and unknown lines survive. Never write these files from the parsed objects.
 3. **Passphrase handling:**
@@ -206,7 +211,7 @@ Changes here need tests and careful review.
    - Keep `OperationTimeout` and `KeepAliveInterval`: without a limit, a dead connection blocks a window forever. `ErrorOccurred` sets `IsConnected` to `false`, on the context that connected.
    - `GetLoginMessageAsync` is for servers without shell and SFTP (GitHub, GitLab). It uses the same host key check and prompt. The answer comes from the server, so control characters are removed and the length is limited.
    - Use SFTP for remote file access. The only remote shell commands are the fixed strings `uname -s` and `ver` in `GetServerOsAsync`. Never interpolate user or file data into `CreateCommand`.
-7. **Git configuration** (`GitConfigService`): change it only with `git config --global`, never by editing the file, and only after a confirmation that lists every setting with its previous value. Pass arguments as a list, never as one command line. No access tokens for GitHub or GitLab.
+7. **Git configuration** (`GitConfigService`): change it only with `git config --global`, never by editing the file, and only after a confirmation that lists every setting with its previous value. Pass arguments as a list, never as one command line. No access tokens for GitHub or GitLab. In a Flatpak `IsAvailable` is `false`, and the menu does not offer to sign commits.
 
 ## Testing guidelines
 
@@ -269,7 +274,7 @@ Changes here need tests and careful review.
   - `packaging/chocolatey/` (the nuspec file, the install script, `VERIFICATION.txt` and the `.ignore` file name the setup);
   - `images/openssh-gui.svg` (AppImage icon) and `images/openssh-gui.ico` (application, window and NSIS icon). `images/openssh-gui-light.ico` is the window icon of the light theme.
 
-  The AUR packages take `openssh-gui.desktop`, `images/openssh-gui.svg`, `packaging/appicon.png` and `LICENSE` from the tag. The AppImage uses `packaging/openssh-gui.desktop` and `packaging/openssh-gui.metainfo.xml`, whose macros PupNet replaces.
+  The AUR packages take `openssh-gui.desktop`, `images/openssh-gui.svg`, `packaging/appicon.png` and `LICENSE` from the tag. The AppImage uses `packaging/openssh-gui.desktop`, whose macros PupNet replaces, and `packaging/openssh-gui.metainfo.xml`. The metadata has no macros, because a Flatpak uses the same file. Its id is the `AppId` of the PupNet configuration and must end with the name of the repository, as Flathub requires. release-please updates the version, the date and the links to the screenshots in it.
 - `openssh-gui-git` derives its version in `pkgver()` and builds `#branch=main`. Keep its version scheme, and keep the source URL separate from `url`.
 - Project links: `PackageProjectUrl` (website) and `RepositoryUrl` (GitHub) in `Directory.Build.props` are used by the application. The same website is in both PKGBUILDs, `packaging/openssh-gui.metainfo.xml`, `packaging/openssh-gui.pupnet.conf`, `installer/OpenSSH-GUI.nsi`, `packaging/chocolatey/openssh-gui.nuspec`, the README and the "About" section on GitHub.
 

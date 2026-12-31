@@ -88,6 +88,7 @@ public sealed class ErrorReport
         InstallationType.MicrosoftStore => "Microsoft Store",
         InstallationType.AppImage => "AppImage",
         InstallationType.Aur => "AUR",
+        InstallationType.Flatpak => "Flatpak",
         InstallationType.WindowsSetup => "Windows setup or winget",
         _ => null
     };

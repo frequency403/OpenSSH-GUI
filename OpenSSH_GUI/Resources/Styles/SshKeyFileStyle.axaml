@@ -197,8 +197,9 @@
                                 </MenuItem.Icon>
                             </MenuItem>
                         </MenuItem>
-                        <Separator />
+                        <Separator IsVisible="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).CanSignCommits}" />
                         <MenuItem Header="{x:Static openSshGui:StringsAndTexts.MainWindowGitSignCommits}"
+                                  IsVisible="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).CanSignCommits}"
                                   IsEnabled="{Binding !IsPuttyKey}" ToolTip.ShowOnDisabled="True"
                                   ToolTip.ServiceEnabled="{Binding IsPuttyKey}"
                                   ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowGitNeedsOpenSshFormat}"

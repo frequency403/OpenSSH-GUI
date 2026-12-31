@@ -351,20 +351,29 @@
 
                 <!-- Item Count -->
 
-                <Border Margin="10 5" Background="{DynamicResource ForegroundSecondaryBrush}" Padding="5" HorizontalAlignment="Stretch"
+                <Border Name="KeyCount" Margin="10 5" Background="{DynamicResource ForegroundSecondaryBrush}" Padding="5" HorizontalAlignment="Stretch"
                                        VerticalAlignment="Stretch" CornerRadius="5">
                     <ToolTip.Tip>
                         <Panel>
-                            <Label IsVisible="{Binding !SshKeyManager.Processing}"
-                                   Content="{Binding ItemsCountTooltip}" />
+                            <StackPanel IsVisible="{Binding !SshKeyManager.Processing}">
+                                <Label Content="{Binding ItemsCountTooltip}" />
+                                <StackPanel IsVisible="{Binding SshKeyManager.UnreachableKeyFiles, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                    <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowUnreachableKeyFiles}" />
+                                    <!-- A label would remove the first underscore of a file name. -->
+                                    <TextBlock Margin="5" Text="{Binding SshKeyManager.UnreachableKeyFiles}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </StackPanel>
                             <TextBlock IsVisible="{Binding SshKeyManager.Processing}"
                                        Text="{x:Static openSshGui:StringsAndTexts.MainWindowReloadingKeys}" />
                         </Panel>
                     </ToolTip.Tip>
                     <Panel>
-                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   IsVisible="{Binding !SshKeyManager.Processing}"
-                                   Text="{Binding SshKeyManager.SshKeys.Count}" FontWeight="Bold" />
+                        <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    IsVisible="{Binding !SshKeyManager.Processing}">
+                            <TextBlock VerticalAlignment="Center" Text="{Binding SshKeyManager.SshKeys.Count}" FontWeight="Bold" />
+                            <materialIcons:MaterialIcon Name="UnreachableKeyFilesIcon" Kind="FileAlertOutline"
+                                                        IsVisible="{Binding SshKeyManager.UnreachableKeyFiles, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        </StackPanel>
                         <materialIcons:MaterialIcon Kind="Refresh" Animation="Spin"
                                                     IsVisible="{Binding SshKeyManager.Processing}" />
                     </Panel>

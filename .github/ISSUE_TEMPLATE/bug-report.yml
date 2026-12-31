@@ -43,7 +43,7 @@ body:
     id: installation_method
     attributes:
       label: Installation Method
-      description: How did you install? For example GitHub release, winget, Microsoft Store, AppImage, AUR, Homebrew or built from source
+      description: How did you install? For example GitHub release, winget, Microsoft Store, AppImage, AUR, Flatpak, Homebrew or built from source
       placeholder: "winget"
     validations:
       required: true

@@ -40,6 +40,7 @@ public sealed class KeyHintsUiTests : IDisposable
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("osg-");
     private readonly IDirectoryCrawler _crawler = Substitute.For<IDirectoryCrawler>();
     private readonly IFileOwnershipService _ownership = Substitute.For<IFileOwnershipService>();
+    private readonly IGitConfigService _git = Substitute.For<IGitConfigService>();
     private readonly List<string> _messages = [];
     private readonly ServiceProvider _services;
     private MessageBoxResult _answer = MessageBoxResult.Yes;
@@ -61,7 +62,7 @@ public sealed class KeyHintsUiTests : IDisposable
         services.AddSingleton(Substitute.For<IDialogHost>());
         services.AddSingleton(Substitute.For<IMutableConfiguration<ApplicationConfiguration>>());
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
-        services.AddSingleton(Substitute.For<IGitConfigService>());
+        services.AddSingleton(_git);
         services.AddSingleton(_crawler);
         services.AddSingleton(_ownership);
         services.AddSingleton<ServerConnectionService>();
@@ -119,6 +120,7 @@ public sealed class KeyHintsUiTests : IDisposable
         CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
         AllowOthersToRead();
         Sudo("chown", "root", KeyPath).ShouldBe(0);
+        _ownership.IsAvailable.Returns(true);
         _ownership.TakeOwnershipAsync(KeyPath, Arg.Any<CancellationToken>()).Returns(_ => Task.FromException(new AuthenticationException()), _ =>
         {
             Sudo("chown", Environment.UserName, KeyPath).ShouldBe(0);
@@ -142,6 +144,63 @@ public sealed class KeyHintsUiTests : IDisposable
             string.Format(StringsAndTexts.MainWindowRestrictPermissionsElevationQuestion, "id_test")
         ]);
         KeyFilePermissions.IsAccessibleByOthers(KeyPath).ShouldBeFalse();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task RestrictPermissionsButton_FileOfAnotherAccountInTheSandbox_DoesNotOfferTheElevation()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess, "Needs a normal account on Unix.");
+        Assert.SkipUnless(Environment.GetEnvironmentVariable("CI") is not null || Sudo("true") is 0, "Needs sudo without a password.");
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
+        AllowOthersToRead();
+        Sudo("chown", "root", KeyPath).ShouldBe(0);
+        _ownership.IsAvailable.Returns(false);
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+
+        await PressAsync(window, Find<Button>(window, "RestrictPermissionsButton"));
+        await WaitAsync(() => _messages.Count is 2);
+
+        _messages[1].ShouldBe(string.Format(StringsAndTexts.MainWindowRestrictPermissionsFlatpak, "id_test"));
+        await _ownership.DidNotReceiveWithAnyArgs().TakeOwnershipAsync(null!, Token);
+        window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GitMenu_OffersToSignCommitsOnlyIfGitCanBeStarted(bool available)
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
+        _git.IsAvailable.Returns(available);
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        var button = Find<Button>(window, "GitButton");
+        await WaitAsync(() => button.IsEffectivelyEnabled);
+
+        Press(window, button);
+        Dispatcher.UIThread.RunJobs();
+
+        var items = button.Flyout.ShouldBeOfType<MenuFlyout>().Items.OfType<Control>().ToArray();
+        items.OfType<MenuItem>().Last().Header.ShouldBe(StringsAndTexts.MainWindowGitSignCommits);
+        items.Select(item => item.IsVisible).ShouldBe([true, true, available, available]);
+        window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task KeyCount_NamesKeysThatTheSandboxHides(bool hidden)
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
+        _crawler.UnreachableKeyFiles.Returns(hidden ? ["/keys/id_work"] : []);
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+
+        Find<Control>(window, "UnreachableKeyFilesIcon").IsEffectivelyVisible.ShouldBe(hidden);
+        var count = Find<Border>(window, "KeyCount");
+        ToolTip.SetIsOpen(count, true); // Without the colors, the border does not react to the pointer in the tests.
+        Dispatcher.UIThread.RunJobs();
+        ToolTip.GetTip(count).ShouldBeOfType<Panel>().GetVisualDescendants().OfType<TextBlock>()
+            .Any(text => text.IsEffectivelyVisible && text.Text == "/keys/id_work").ShouldBe(hidden);
         window.Close();
     }
 

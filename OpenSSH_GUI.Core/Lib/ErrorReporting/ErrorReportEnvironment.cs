@@ -51,6 +51,7 @@ public sealed record ErrorReportEnvironment(
         }
 
         if (!OperatingSystem.IsLinux()) return InstallationType.Unknown;
+        if (FlatpakSandbox.IsActive) return InstallationType.Flatpak;
         if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APPIMAGE"))) return InstallationType.AppImage;
         return Environment.ProcessPath == "/usr/bin/openssh-gui" && File.Exists("/etc/arch-release") ? InstallationType.Aur : InstallationType.Unknown;
     }
