@@ -17,12 +17,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: commit-check/commit-check-action@2c190c631800653d55e967dda627548b10047962 # v2.28.2
+      - uses: commit-check/commit-check-action@v2.28.2
         with:
           pr-title: true
           message: true

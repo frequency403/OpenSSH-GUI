@@ -40,7 +40,7 @@ jobs:
       id-token: write      # Claude GitHub App authentication
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -56,7 +56,7 @@ jobs:
 
       - name: Claude review
         id: review
-        uses: anthropics/claude-code-action@925afb53776cf1a2b738c6bdbed37b4d4000ef13 # v1.0.262
+        uses: anthropics/claude-code-action@v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allowed_bots: dependabot[bot]
@@ -78,8 +78,8 @@ jobs:
             - new user-facing strings missing from either StringsAndTexts.resx or StringsAndTexts.de.resx
             - package versions added outside Directory.Packages.props, or services created with `new`
               instead of dependency injection
-            - CI/workflow changes that weaken checks, unpin actions from commit SHAs, leak secrets,
-              or break the release asset names contract
+            - CI/workflow changes that weaken checks, use actions without an entry in `.github/workflows/actions.lock`,
+              leak secrets, or break the release asset names contract
 
             Ignore pure style preferences and nitpicks.
 
@@ -101,7 +101,7 @@ jobs:
       # Approves as github-actions[bot]. Claude only returns the verdict.
       - name: Approve
         if: fromJSON(steps.review.outputs.structured_output).approve && fromJSON(steps.review.outputs.structured_output).findings == 0
-        uses: hmarr/auto-approve-action@f0939ea97e9205ef24d872e76833fa908a770363 # v4.0.0
+        uses: hmarr/auto-approve-action@v4.0.0
         with:
           review-message: "Automated review by Claude: ${{ fromJSON(steps.review.outputs.structured_output).summary }}"
 
@@ -122,6 +122,6 @@ jobs:
     permissions:
       pull-requests: write
     steps:
-      - uses: hmarr/auto-approve-action@f0939ea97e9205ef24d872e76833fa908a770363 # v4.0.0
+      - uses: hmarr/auto-approve-action@v4.0.0
         with:
           review-message: Release PR written by release-please, approved without a review.

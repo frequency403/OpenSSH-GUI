@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 15
     steps:
       # The store has no API for uploads. The action uses its web forms, so it needs the password of the account.
-      - uses: LabyStudio/opendesktop-publish@8edb732beee8c525ce397567b11a79f26b4df2ef # v1.1.2
+      - uses: LabyStudio/opendesktop-publish@v1.1.2
         with:
           product-id: 2336361
           username: ${{ secrets.OPENDESKTOP_USERNAME }}
