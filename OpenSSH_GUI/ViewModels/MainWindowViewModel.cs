@@ -141,7 +141,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [ReactiveCommand]
     private async Task ImportKeysAsync(IReadOnlyList<IStorageItem> items, CancellationToken cancellationToken = default)
     {
-        var directory = _applicationConfiguration.Current.LookupPaths.FirstOrDefault(Directory.Exists) ?? SshConfigFilesExtension.GetBaseSshPath();
+        var directory = GetImportDirectory();
         var names = items.Select(item => item.TryGetLocalPath() ?? item.Name).ToArray();
         var errors = new List<string>();
         // A public key is copied together with its private key.
@@ -154,6 +154,10 @@ public partial class MainWindowViewModel : ViewModelBase
         if (errors.Count > 0)
             await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowImportKeyTitle, string.Join(Environment.NewLine, errors));
     }
+
+    /// <returns>The first lookup path that exists.</returns>
+    private string GetImportDirectory() =>
+        _applicationConfiguration.Current.LookupPaths.FirstOrDefault(Directory.Exists) ?? SshConfigFilesExtension.GetBaseSshPath();
 
     /// <summary>Imports one key and asks for another name as long as the name is not available.</summary>
     /// <returns>The error message, or <see langword="null" /> after a success or a cancellation.</returns>

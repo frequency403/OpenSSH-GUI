@@ -32,7 +32,7 @@
 
     <Application.Styles>
         <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
-        <Style Selector="Control">
+        <Style Selector=":is(Control)">
             <Setter Property="ToolTip.ShowDelay" Value="0" />
         </Style>
         <Style Selector=":is(Window)">

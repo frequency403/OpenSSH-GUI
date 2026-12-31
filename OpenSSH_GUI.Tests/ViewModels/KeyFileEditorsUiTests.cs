@@ -298,6 +298,10 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         Dispatcher.UIThread.RunJobs();
 
         options.Flyout!.IsOpen.ShouldBeTrue();
+        var items = options.Flyout.ShouldBeOfType<MenuFlyout>().Items.OfType<MenuItem>().ToArray();
+        var viewModel = window.ViewModel!;
+        items.Single(item => item.Name == "CreateBackupMenuItem").Command.ShouldBeSameAs(viewModel.CreateBackupCommand);
+        items.Single(item => item.Name == "RestoreBackupMenuItem").Command.ShouldBeSameAs(viewModel.PickBackupToRestoreCommand);
         window.Close();
     }
 

@@ -180,6 +180,45 @@ public sealed class KeyHintsUiTests : IDisposable
         window.Close();
     }
 
+    [AvaloniaTheory]
+    [InlineData("NoPassphraseHint")]
+    [InlineData("ShortRsaKeyHint")]
+    [InlineData("FileNameCell")]
+    public async Task KeyList_PointerAnywhereOnTheArea_ShowsOnlyTheTooltipOfTheArea(string name)
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.RSA) { KeyLength = 2048 });
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        var hint = Find<Border>(window, name);
+        hint.IsEffectivelyVisible.ShouldBeTrue();
+
+        foreach (var position in (Point[])[new Point(2, 2), new Rect(hint.Bounds.Size).Center])
+        {
+            window.MouseMove(new Point(1, window.Height - 1));
+            await WaitAsync(() => !ToolTip.GetIsOpen(hint));
+            window.MouseMove(hint.TranslatePoint(position, window)!.Value);
+            await WaitAsync(() => ToolTip.GetIsOpen(hint));
+        }
+
+        hint.GetVisualAncestors().OfType<Control>().ShouldAllBe(control => ToolTip.GetTip(control) == null);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task ActionButtons_LockedKey_ExplainWhyTheyAreDisabled()
+    {
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519) { Encryption = new SshKeyEncryptionAes256("secret") });
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        var button = Find<Button>(window, "GitButton");
+        button.IsEffectivelyEnabled.ShouldBeFalse();
+
+        window.MouseMove(button.TranslatePoint(new Rect(button.Bounds.Size).Center, window)!.Value);
+        await WaitAsync(() => ToolTip.GetIsOpen(button));
+
+        ToolTip.GetTip(button).ShouldBeOfType<StackPanel>().Children.OfType<Label>().Where(label => label.IsVisible).Select(label => label.Content)
+            .ShouldBe([StringsAndTexts.MainWindowGit, StringsAndTexts.MainWindowKeyPasswordProtectedLocked]);
+        window.Close();
+    }
+
     private void CreateKey(SshKeyGenerateInfo info)
     {
         SshKey.Generate(KeyPath, FileMode.CreateNew, info);
