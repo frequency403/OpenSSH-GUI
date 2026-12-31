@@ -29,6 +29,8 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
     private readonly IMessageBoxProvider _messageBoxProvider;
     private readonly ServerConnectionService _serverConnectionService;
 
+    private SshConfiguration _sshConfiguration = new();
+
     [Reactive] private bool _authWithAllKeys;
 
     [Reactive] private bool _authWithPublicKey;
@@ -125,8 +127,8 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         try
         {
             SshHostSettings.Clear();
-            var hosts = _configuration.GetSection("SshConfig").Get<SshConfiguration>()?.Hosts ?? [];
-            foreach (var hostSettings in hosts.Select(ResolveDefaults).OfType<SshHostSettings>())
+            _sshConfiguration = _configuration.GetSection("SshConfig").Get<SshConfiguration>() ?? new SshConfiguration();
+            foreach (var hostSettings in _sshConfiguration.Hosts.Select(GetAlias).OfType<string>().Distinct().Select(Resolve))
             {
                 _logger.LogDebug("Found host {host}", hostSettings.HostName);
                 SshHostSettings.Add(hostSettings);
@@ -140,20 +142,40 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         return base.InitializeAsync(cancellationToken);
     }
 
-    /// <summary>
-    ///     Fills in the values that ssh uses when they are missing. Returns <see langword="null" /> for entries such as
-    ///     <c>Host *</c> that do not name a server.
-    /// </summary>
-    private static SshHostSettings? ResolveDefaults(SshHostSettings settings)
+    /// <summary>Returns <see langword="null" /> for entries such as <c>Host *</c> that do not name a server.</summary>
+    private static string? GetAlias(SshHostSettings settings) =>
+        settings.Patterns.FirstOrDefault(pattern => pattern.IndexOfAny(['*', '?', '!']) < 0);
+
+    private SshHostSettings Resolve(string host)
     {
-        var alias = settings.Patterns.FirstOrDefault(pattern => pattern.IndexOfAny(['*', '?', '!']) < 0);
-        if (alias is null) return null;
+        var settings = _sshConfiguration.Resolve(host);
         return settings with
         {
-            HostName = settings.HostName?.Replace("%h", alias) ?? alias,
             User = settings.User ?? Environment.UserName
         };
     }
+
+    private static string GetAddress(SshHostSettings settings) =>
+        settings.Port is null or 22 ? settings.HostName! : $"{settings.HostName}:{settings.Port}";
+
+    private IEnumerable<SshKeyFile> GetKeys(SshHostSettings settings)
+    {
+        var resolvedPaths = (settings.IdentityFiles ?? [])
+            .Select(f => f.ResolvePath())
+            .ToHashSet(StringComparer.Ordinal);
+
+        // Like ssh, try all keys when the host has no key of its own.
+        return SshKeyManager.SshKeys
+            .Where(e => resolvedPaths.Count == 0
+                        || e.KeyFileInfo?.KeyFileSource.AbsolutePath is { } path && resolvedPaths.Contains(path));
+    }
+
+    /// <summary>The logins at the servers that <c>ProxyJump</c> puts before the host. They always use keys.</summary>
+    private IReadOnlyList<ConnectionCredentials> GetJumpHosts(SshHostSettings settings) =>
+    [
+        .._sshConfiguration.GetJumpHosts(settings).Select(jumpHost => new MultiKeyConnectionCredentials(
+            $"[{jumpHost.HostName}]:{jumpHost.Port ?? 22}", jumpHost.User ?? Environment.UserName, GetKeys(jumpHost)))
+    ];
 
     private void TestConnectionAsyncBase()
     {
@@ -162,8 +184,11 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
             StatusButtonText = string.Format(
                 StringsAndTexts.ConnectToServerStatusBase,
                 StringsAndTexts.ConnectToServerStatusSuccess);
-            StatusButtonToolTip =
-                string.Format(StringsAndTexts.ConnectToServerSshConnectionString, Username, HostName);
+            StatusButtonToolTip = ConnectionCredentials.JumpHosts.Count == 0
+                ? string.Format(StringsAndTexts.ConnectToServerSshConnectionString, Username, HostName)
+                : string.Format(
+                    StringsAndTexts.ConnectToServerSshConnectionStringWithJumpHosts, Username, HostName,
+                    string.Join(", ", ConnectionCredentials.JumpHosts.Select(jumpHost => jumpHost.Hostname)));
             StatusButtonBackground = Application.Current?.Resources["SuccessBrush"] as IBrush ?? Brushes.Green;
         }
         else
@@ -185,19 +210,13 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         try
         {
             TryingToConnect = true;
-            HostName = hostSettings.Port is null or 22 ? hostSettings.HostName! : $"{hostSettings.HostName}:{hostSettings.Port}";
+            HostName = GetAddress(hostSettings);
             Username = hostSettings.User!;
 
-            var resolvedPaths = (hostSettings.IdentityFiles ?? [])
-                .Select(f => f.ResolvePath())
-                .ToHashSet(StringComparer.Ordinal);
-
-            // Like ssh, try all keys when the host has no key of its own.
-            var keys = SshKeyManager.SshKeys
-                .Where(e => resolvedPaths.Count == 0
-                            || e.KeyFileInfo?.KeyFileSource.AbsolutePath is { } path && resolvedPaths.Contains(path));
-
-            var connectionCredentials = new MultiKeyConnectionCredentials(HostName, Username, keys);
+            var connectionCredentials = new MultiKeyConnectionCredentials(HostName, Username, GetKeys(hostSettings))
+            {
+                JumpHosts = GetJumpHosts(hostSettings)
+            };
 
             if (await _serverConnectionService.EstablishConnection(connectionCredentials, cancellationToken))
                 ConnectionCredentials = connectionCredentials;
@@ -227,6 +246,10 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
                 connectionCredentials = new KeyConnectionCredentials(HostName, Username, SelectedPublicKey);
             else
                 connectionCredentials = new PasswordConnectionCredentials(HostName, Username, Password);
+
+            // The selected host can be entered again with another login. Its address does not have to match its Host block.
+            connectionCredentials.JumpHosts = GetJumpHosts(
+                SelectedHostSettings is { } selected && GetAddress(selected) == HostName ? selected : Resolve(connectionCredentials.Hostname));
             if (await _serverConnectionService.EstablishConnection(connectionCredentials, cancellationToken))
                 ConnectionCredentials = connectionCredentials;
         }

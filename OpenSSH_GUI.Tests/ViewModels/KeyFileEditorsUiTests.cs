@@ -147,12 +147,12 @@ public sealed class KeyFileEditorsUiTests : IDisposable
     [AvaloniaFact]
     public async Task Connect_ListsHostsOfTheSshConfigWithTheValuesOfSsh()
     {
-        await WriteAsync("config", "Host *\n  User all\nHost web\n  HostName %h.example.com\n  User deploy\n  Port 2222\nHost nas *.lan\n");
+        await WriteAsync("config", "Host web\n  HostName %h.example.com\n  User deploy\n  Port 2222\nHost nas *.lan\nHost printer\nHost * !printer\n  User all\n");
 
         var window = await ShowAsync<ConnectToServerWindow, ConnectToServerViewModel>();
 
         window.ViewModel!.SshHostSettings.Select(host => (host.HostName, host.User, host.Port))
-            .ShouldBe([("web.example.com", "deploy", 2222), ("nas", Environment.UserName, null)]);
+            .ShouldBe([("web.example.com", "deploy", 2222), ("nas", "all", null), ("printer", Environment.UserName, null)]);
     }
 
     [AvaloniaFact]

@@ -59,6 +59,75 @@ public sealed class SshConfigurationTests : IDisposable
     }
 
     [Fact]
+    public void Resolve_SeveralBlocksMatch_CombinesThemAsOpenSsh()
+    {
+        var configuration = Bind("""
+                                 IdentityFile ~/.ssh/global
+
+                                 Host web
+                                     HostName %h.example.com
+                                     IdentityFile ~/.ssh/web
+
+                                 Match user root
+                                     Port 1
+
+                                 Host * !db
+                                     HostName other
+                                     User alice
+                                     ProxyJump bastion
+                                 """);
+
+        var web = configuration.Resolve("web");
+        web.HostName.ShouldBe("web.example.com");
+        web.User.ShouldBe("alice");
+        web.Port.ShouldBeNull();
+        web.IdentityFiles.ShouldBe(["~/.ssh/global", "~/.ssh/web"]);
+        web.ProxyJump.ShouldBe("bastion");
+        var db = configuration.Resolve("db");
+        db.HostName.ShouldBe("db");
+        db.ProxyJump.ShouldBeNull();
+    }
+
+    /// <summary>The expected routes are the ones that <c>ssh -v</c> shows for the same configuration.</summary>
+    [Theory]
+    [InlineData("none", "")]
+    [InlineData("bastion", "ops@10.0.0.1:2222")]
+    [InlineData("me@bastion:23", "me@10.0.0.1:23")]
+    [InlineData("ssh://me@[2001:db8::1]:23/", "me@2001:db8::1:23")]
+    [InlineData("2001:db8::1", "@2001:db8::1:")]
+    [InlineData("bastion,inner", "ops@10.0.0.1:2222 @inner:")]
+    [InlineData("inner,bastion", "@outer: @inner: ops@10.0.0.1:2222")]
+    public void GetJumpHosts_ReturnsTheRouteOfOpenSsh(string proxyJump, string expected)
+    {
+        var configuration = Bind($"""
+                                  Host web
+                                      ProxyJump {proxyJump}
+                                  Host bastion
+                                      HostName 10.0.0.1
+                                      User ops
+                                      Port 2222
+                                  Host inner
+                                      ProxyJump outer
+                                  """);
+
+        var route = configuration.GetJumpHosts(configuration.Resolve("web"));
+
+        string.Join(' ', route.Select(host => $"{host.User}@{host.HostName}:{host.Port}")).ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("Host *\n  ProxyJump bastion\n", "ProxyJump none")]
+    [InlineData("Host web\n  ProxyJump a\nHost a\n  ProxyJump b\nHost b\n  ProxyJump a\n", "ProxyJump none")]
+    [InlineData("Host web\n  ProxyJump bastion:ssh\n", "invalid port")]
+    [InlineData("Host web\n  ProxyJump a,,b\n", "invalid")]
+    public void GetJumpHosts_LoopOrInvalidValue_Throws(string content, string message)
+    {
+        var configuration = Bind(content);
+
+        Should.Throw<FormatException>(() => configuration.GetJumpHosts(configuration.Resolve("web"))).Message.ShouldContain(message);
+    }
+
+    [Fact]
     public void AddSshConfig_InvalidPort_KeepsTheOtherSettings()
     {
         var host = Bind("Host web\n  Port invalid\n  User alice\n").Hosts.ShouldHaveSingleItem();

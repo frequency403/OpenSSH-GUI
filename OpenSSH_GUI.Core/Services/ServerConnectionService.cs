@@ -7,6 +7,7 @@ using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.SourceGenerators;
+using Renci.SshNet.Common;
 
 namespace OpenSSH_GUI.Core.Services;
 
@@ -101,7 +102,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     ///     <see cref="ServerConnection" /> stays as it is.
     /// </summary>
     /// <returns>The message of the server after the login. It can be empty.</returns>
-    /// <exception cref="Renci.SshNet.Common.SshAuthenticationException">The server does not accept the key.</exception>
+    /// <exception cref="SshAuthenticationException">The server does not accept the key.</exception>
     /// <exception cref="HostKeyVerificationException">The host key is not trusted.</exception>
     public async ValueTask<string> GetLoginMessageAsync(ConnectionCredentials credentials, CancellationToken token = default)
     {
@@ -126,7 +127,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
             var authorizedKeys = await server.GetAuthorizedKeysFromServerAsync(token);
             var added = authorizedKeys.Add(key.AuthorizedKey);
             await server.WriteAuthorizedKeysChangesToServerAsync(authorizedKeys, token);
-            return new KeyInstallation(added, server.ServerOs, await TestLoginAsync(server.ConnectionCredentials, key, token));
+            return new KeyInstallation(added, server.ServerOs, await TestLoginAsync(server.ConnectionCredentials, key, server.JumpHost, token));
         }
         catch (Exception e)
         {
@@ -135,13 +136,13 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         }
     }
 
-    private async ValueTask<bool> TestLoginAsync(ConnectionCredentials server, SshKeyFile key, CancellationToken token)
+    private async ValueTask<bool> TestLoginAsync(ConnectionCredentials server, SshKeyFile key, ServerConnection? jumpHost, CancellationToken token)
     {
         try
         {
             var credentials = new KeyConnectionCredentials($"[{server.Hostname}]:{server.Port}", server.Username, key);
             using var connection = (await TryConnectAsync(
-                credentials, (connection, timeout) => connection.ConnectToServerAsync(timeout), token)).Connection;
+                credentials, (connection, timeout) => connection.ConnectToServerAsync(timeout), jumpHost, token)).Connection;
             return connection is not null;
         }
         catch (Exception e) when (!token.IsCancellationRequested)
@@ -152,13 +153,58 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     }
 
     /// <summary>
+    ///     Connects through the <see cref="ConnectionCredentials.JumpHosts" /> and asks the user about unknown host keys. The host
+    ///     key of every server on the way is verified.
+    /// </summary>
+    /// <exception cref="HostKeyVerificationException">A host key is not trusted.</exception>
+    private async ValueTask<(ServerConnection Connection, T Result)> ConnectWithPromptAsync<T>(
+        ConnectionCredentials credentials, Func<ServerConnection, CancellationToken, ValueTask<T>> connect, CancellationToken token)
+    {
+        ServerConnection? jumpHost = null;
+        try
+        {
+            for (var i = 0; i < credentials.JumpHosts.Count; i++)
+            {
+                var next = i + 1 < credentials.JumpHosts.Count ? credentials.JumpHosts[i + 1] : credentials;
+                jumpHost = await ConnectToJumpHostAsync(credentials.JumpHosts[i], next, jumpHost, token);
+            }
+
+            var (connection, result) = await ConnectWithPromptAsync(credentials, connect, jumpHost, token);
+            connection.JumpHost = jumpHost;
+            return (connection, result);
+        }
+        catch
+        {
+            jumpHost?.Dispose();
+            throw;
+        }
+    }
+
+    private async ValueTask<ServerConnection> ConnectToJumpHostAsync(
+        ConnectionCredentials credentials, ConnectionCredentials next, ServerConnection? previous, CancellationToken token)
+    {
+        try
+        {
+            var (connection, _) = await ConnectWithPromptAsync(
+                credentials, (connection, timeout) => connection.OpenTunnelAsync(next.Hostname, next.Port, timeout), previous, token);
+            connection.JumpHost = previous;
+            return connection;
+        }
+        catch (Exception e) when (e is not HostKeyVerificationException && !token.IsCancellationRequested)
+        {
+            throw new SshConnectionException($"The connection to the jump host {GetName(credentials)} failed: {e.Message}", e);
+        }
+    }
+
+    /// <summary>
     ///     Connects like <see cref="TryConnectAsync{T}" /> and asks the user about an unknown host key.
     /// </summary>
     /// <exception cref="HostKeyVerificationException">The host key is not trusted.</exception>
     private async ValueTask<(ServerConnection Connection, T Result)> ConnectWithPromptAsync<T>(
-        ConnectionCredentials credentials, Func<ServerConnection, CancellationToken, ValueTask<T>> connect, CancellationToken token)
+        ConnectionCredentials credentials, Func<ServerConnection, CancellationToken, ValueTask<T>> connect, ServerConnection? jumpHost,
+        CancellationToken token)
     {
-        var (connection, result, rejectedKey) = await TryConnectAsync(credentials, connect, token);
+        var (connection, result, rejectedKey) = await TryConnectAsync(credentials, connect, jumpHost, token);
         if (connection is not null) return (connection, result!);
 
         if (rejectedKey!.Status is not HostKeyVerificationStatus.Unknown)
@@ -169,7 +215,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
             throw new HostKeyVerificationException(rejectedKey.HostKey, rejectedKey.Status);
 
         _knownHostKeyStore.Add(rejectedKey.HostKey);
-        (connection, result, rejectedKey) = await TryConnectAsync(credentials, connect, token);
+        (connection, result, rejectedKey) = await TryConnectAsync(credentials, connect, jumpHost, token);
         return connection is not null
             ? (connection, result!)
             : throw new HostKeyVerificationException(rejectedKey!.HostKey, rejectedKey.Status);
@@ -183,17 +229,20 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     ///     aborted because the host key could not be verified.
     /// </returns>
     private async ValueTask<(ServerConnection? Connection, T? Result, RejectedHostKey? RejectedKey)> TryConnectAsync<T>(
-        ConnectionCredentials connectionCredentials, Func<ServerConnection, CancellationToken, ValueTask<T>> connect, CancellationToken token)
+        ConnectionCredentials connectionCredentials, Func<ServerConnection, CancellationToken, ValueTask<T>> connect, ServerConnection? jumpHost,
+        CancellationToken token)
     {
         RejectedHostKey? rejectedKey = null;
+        var serverAnswered = false;
         var connection = ServerConnection.WithCredentials(
             connectionCredentials, hostKey =>
             {
+                serverAnswered = true;
                 var status = _knownHostKeyStore.Verify(hostKey);
                 if (status is HostKeyVerificationStatus.Trusted) return true;
                 rejectedKey ??= new RejectedHostKey(hostKey, status);
                 return false;
-            }, GetKnownKeyTypes(connectionCredentials));
+            }, GetKnownKeyTypes(connectionCredentials), jumpHost?.TunnelPort);
 
         try
         {
@@ -204,6 +253,11 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         catch (Exception e)
         {
             connection.Dispose();
+            // SSH.NET closes the local connection without a reason when the jump host rejects the forwarding.
+            if (jumpHost is not null && !serverAnswered && e is SshConnectionException)
+                throw new SshConnectionException(
+                    $"The jump host {GetName(jumpHost.ConnectionCredentials)} did not connect to {GetName(connectionCredentials)}. " +
+                    "Either it cannot reach the server, or it does not allow TCP forwarding.", e);
             if (rejectedKey is null) throw;
             _logger.LogWarning(
                 e, "Host key {fingerprint} of {host} rejected: {status}", rejectedKey.HostKey.FingerprintSha256,
@@ -213,7 +267,9 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     }
 
     private IReadOnlyList<string> GetKnownKeyTypes(ConnectionCredentials credentials) =>
-        _knownHostKeyStore.GetKeyTypes(HostKeyInfo.GetKnownHostsName(credentials.Hostname, credentials.Port));
+        _knownHostKeyStore.GetKeyTypes(GetName(credentials));
+
+    private static string GetName(ConnectionCredentials credentials) => HostKeyInfo.GetKnownHostsName(credentials.Hostname, credentials.Port);
 
     private void DisposeCurrentConnection()
     {

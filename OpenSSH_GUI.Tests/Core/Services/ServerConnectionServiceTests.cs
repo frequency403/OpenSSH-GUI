@@ -25,6 +25,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
     private readonly SshKeyFactory _keyFactory = new(NullLogger<SshKeyFactory>.Instance, NullLoggerFactory.Instance);
     private readonly IHostKeyTrustPrompt _prompt = Substitute.For<IHostKeyTrustPrompt>();
     private readonly ServerConnectionService _service;
+    private SshTestServer? _jumpServer;
     private SshTestServer? _server;
 
     public ServerConnectionServiceTests()
@@ -43,6 +44,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
     {
         _service.Dispose();
         _server?.Dispose();
+        _jumpServer?.Dispose();
         _directory.Delete(true);
     }
 
@@ -298,17 +300,95 @@ public sealed class ServerConnectionServiceTests : IDisposable
     public async Task IsConnected_ServerEndsTheConnection_BecomesFalse()
     {
         await ConnectAsync();
-        var disconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _service.PropertyChanged += (_, _) =>
-        {
-            if (!_service.IsConnected) disconnected.TrySetResult();
-        };
+        var disconnected = WaitForDisconnectAsync();
 
         _server!.Kill();
-        await disconnected.Task.WaitAsync(TimeSpan.FromMinutes(1), Token);
+        await disconnected.WaitAsync(TimeSpan.FromMinutes(1), Token);
 
         _service.IsConnected.ShouldBeFalse();
         _service.ServerConnection.ConnectionString.ShouldBeEmpty();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task EstablishConnection_ThroughJumpHosts_VerifiesEveryServerByItsOwnName(int jumpHosts)
+    {
+        var credentials = await StartServerBehindJumpHostAsync();
+        credentials.JumpHosts = [..Enumerable.Repeat(credentials.JumpHosts[0], jumpHosts)];
+
+        (await _service.EstablishConnection(credentials, Token)).ShouldBeTrue();
+        (await _service.EstablishConnection(credentials, Token)).ShouldBeTrue();
+
+        (await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token)).AuthorizedKeys.ShouldBeEmpty();
+        (await File.ReadAllLinesAsync(Path.Combine(_directory.FullName, "client_known_hosts"), Token)).Select(line => line.Split(' ')[0])
+            .ShouldBe([GetKnownHostsName(_jumpServer!), GetKnownHostsName(_server!)]);
+        await _prompt.ReceivedWithAnyArgs(2).ConfirmUnknownHostKeyAsync(null!, null!);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EstablishConnection_HostKeyOnTheWayChanged_IsRejectedWithoutQuestion(bool jumpHostChanged)
+    {
+        var credentials = await StartServerBehindJumpHostAsync();
+        (await _service.EstablishConnection(credentials, Token)).ShouldBeTrue();
+        _prompt.ClearReceivedCalls();
+        var changed = jumpHostChanged ? _jumpServer! : _server!;
+        var knownHosts = Path.Combine(_directory.FullName, "client_known_hosts");
+        var otherKey = (await File.ReadAllTextAsync($"{CreateKey("other_host")}.pub", Token)).Split(' ')[1];
+        var lines = (await File.ReadAllLinesAsync(knownHosts, Token))
+            .Select(line => line.StartsWith(GetKnownHostsName(changed), StringComparison.Ordinal)
+                ? $"{GetKnownHostsName(changed)} ssh-ed25519 {otherKey}"
+                : line);
+        await File.WriteAllLinesAsync(knownHosts, lines, Token);
+
+        var exception = await Should.ThrowAsync<HostKeyVerificationException>(async () => await _service.EstablishConnection(credentials, Token));
+
+        exception.Status.ShouldBe(HostKeyVerificationStatus.Mismatch);
+        exception.HostKey.KnownHostsName.ShouldBe(GetKnownHostsName(changed));
+        await _prompt.DidNotReceiveWithAnyArgs().ConfirmUnknownHostKeyAsync(null!, null!);
+    }
+
+    [AvaloniaFact]
+    public async Task EstablishConnection_JumpHostForbidsForwarding_NamesBothServers()
+    {
+        var credentials = await StartServerBehindJumpHostAsync("AllowTcpForwarding no");
+
+        var message = (await Should.ThrowAsync<SshConnectionException>(async () => await _service.EstablishConnection(credentials, Token))).Message;
+
+        message.ShouldContain($"jump host {GetKnownHostsName(_jumpServer!)} did not connect to {GetKnownHostsName(_server!)}");
+    }
+
+    [AvaloniaFact]
+    public async Task EstablishConnection_JumpHostRejectsTheKey_NamesTheJumpHost()
+    {
+        var credentials = await StartServerBehindJumpHostAsync("PubkeyAuthentication no");
+
+        (await Should.ThrowAsync<SshConnectionException>(async () => await _service.EstablishConnection(credentials, Token)))
+            .Message.ShouldContain($"jump host {GetKnownHostsName(_jumpServer!)} failed");
+    }
+
+    [AvaloniaFact]
+    public async Task InstallPublicKey_ThroughJumpHost_TestsTheLoginAndKeepsTheConnection()
+    {
+        (await _service.EstablishConnection(await StartServerBehindJumpHostAsync(useHomeDirectory: true), Token)).ShouldBeTrue();
+
+        (await _service.InstallPublicKeyAsync(await LoadKeyAsync(CreateKey("new")), Token)).ShouldBe(new KeyInstallation(true, PlatformID.Unix, true));
+
+        (await _service.ServerConnection.GetAuthorizedKeysFromServerAsync(Token)).AuthorizedKeys.ShouldHaveSingleItem();
+    }
+
+    [AvaloniaFact]
+    public async Task IsConnected_JumpHostEndsTheConnection_BecomesFalse()
+    {
+        (await _service.EstablishConnection(await StartServerBehindJumpHostAsync(), Token)).ShouldBeTrue();
+        var disconnected = WaitForDisconnectAsync();
+
+        _jumpServer!.Kill();
+        await disconnected.WaitAsync(TimeSpan.FromMinutes(1), Token);
+
+        _service.IsConnected.ShouldBeFalse();
     }
 
     [AvaloniaFact]
@@ -341,6 +421,31 @@ public sealed class ServerConnectionServiceTests : IDisposable
         Should.Throw<ArgumentException>(() => new PasswordConnectionCredentials(address, "user", "password"));
 
     private string ClientKeyPath => Path.Combine(_directory.FullName, "client");
+
+    private Task WaitForDisconnectAsync()
+    {
+        var disconnected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _service.PropertyChanged += (_, _) =>
+        {
+            if (!_service.IsConnected) disconnected.TrySetResult();
+        };
+        return disconnected.Task;
+    }
+
+    private static string GetKnownHostsName(SshTestServer server) => $"[127.0.0.1]:{server.Address.Split(':')[1]}";
+
+    /// <summary>Both servers have the same client key and different host keys.</summary>
+    private async Task<KeyConnectionCredentials> StartServerBehindJumpHostAsync(string jumpServerOptions = "", bool useHomeDirectory = false)
+    {
+        var address = await StartServerAsync(useHomeDirectory: useHomeDirectory);
+        _jumpServer = await SshTestServer.StartAsync(
+            _directory.CreateSubdirectory("jump"), CreateKey("jump_host"), $"{ClientKeyPath}.pub", serverOptions: jumpServerOptions);
+        var key = await LoadKeyAsync(ClientKeyPath);
+        return new KeyConnectionCredentials(address, Environment.UserName, key)
+        {
+            JumpHosts = [new KeyConnectionCredentials(_jumpServer.Address, Environment.UserName, key)]
+        };
+    }
 
     private async Task AddRemoteKeyAsync(AuthorizedKey key)
     {

@@ -1,4 +1,5 @@
-﻿using OpenSSH_GUI.Core.Lib.Keys;
+﻿using System.Net;
+using OpenSSH_GUI.Core.Lib.Keys;
 using Renci.SshNet;
 
 namespace OpenSSH_GUI.Core.Lib.Misc;
@@ -53,18 +54,28 @@ public abstract class ConnectionCredentials
     /// </summary>
     public string Username { get; }
 
+    /// <summary>
+    ///     The servers between this computer and the server, in the order in which they are passed. Their own
+    ///     <see cref="JumpHosts" /> are not used.
+    /// </summary>
+    public IReadOnlyList<ConnectionCredentials> JumpHosts { get; set; } = [];
+
     /// <summary>The keys that the login uses. Empty for a login with a password.</summary>
     public virtual IReadOnlyList<SshKeyFile> Keys => [];
 
     /// <summary>
     ///     Retrieves the connection information based on the provided credentials.
     /// </summary>
+    /// <param name="tunnelPort">The local port that a jump host forwards to the server. Without it the connection is direct.</param>
     /// <returns>
     ///     The <see cref="ConnectionInfo" /> object representing the SSH connection information.
     /// </returns>
-    public virtual ConnectionInfo GetConnectionInfo() => AddAuthenticationMethods(new NoneAuthenticationMethod(Username));
+    public ConnectionInfo GetConnectionInfo(int? tunnelPort = null) => tunnelPort is { } port
+        ? new ConnectionInfo(IPAddress.Loopback.ToString(), port, Username, CreateAuthenticationMethod())
+        : new ConnectionInfo(Hostname, Port, Username, CreateAuthenticationMethod());
 
-    protected ConnectionInfo AddAuthenticationMethods(params AuthenticationMethod[] methods) => new(Hostname, Port, Username, methods);
+    /// <summary>Creates the method that proves the identity of the user to the server.</summary>
+    protected abstract AuthenticationMethod CreateAuthenticationMethod();
 
     /// <summary>Creates the method for public key authentication. Keys that are still locked are left out.</summary>
     protected AuthenticationMethod CreateKeyMethod(IEnumerable<SshKeyFile> keys)
@@ -85,13 +96,8 @@ public class KeyConnectionCredentials(string hostname, string username, SshKeyFi
     /// <inheritdoc />
     public override IReadOnlyList<SshKeyFile> Keys { get; } = key is null ? [] : [key];
 
-    /// <summary>
-    ///     Retrieves the connection information based on the provided credentials.
-    /// </summary>
-    /// <returns>
-    ///     The <see cref="ConnectionInfo" /> object representing the SSH connection information.
-    /// </returns>
-    public override ConnectionInfo GetConnectionInfo() => AddAuthenticationMethods(CreateKeyMethod(Keys));
+    /// <inheritdoc />
+    protected override AuthenticationMethod CreateAuthenticationMethod() => CreateKeyMethod(Keys);
 }
 
 public class MultiKeyConnectionCredentials(string hostname, string username, IEnumerable<SshKeyFile>? keys)
@@ -100,13 +106,8 @@ public class MultiKeyConnectionCredentials(string hostname, string username, IEn
     /// <inheritdoc />
     public override IReadOnlyList<SshKeyFile> Keys { get; } = [..keys ?? []];
 
-    /// <summary>
-    ///     Retrieves the connection information for establishing an SSH connection.
-    /// </summary>
-    /// <returns>
-    ///     The <see cref="ConnectionInfo" /> object representing the SSH connection information.
-    /// </returns>
-    public override ConnectionInfo GetConnectionInfo() => AddAuthenticationMethods(CreateKeyMethod(Keys));
+    /// <inheritdoc />
+    protected override AuthenticationMethod CreateAuthenticationMethod() => CreateKeyMethod(Keys);
 }
 
 public class PasswordConnectionCredentials(
@@ -115,9 +116,6 @@ public class PasswordConnectionCredentials(
     string password)
     : ConnectionCredentials(hostname, username)
 {
-    /// <summary>
-    ///     Retrieves the connection information based on the provided credentials.
-    /// </summary>
-    /// <returns>The <see cref="ConnectionInfo" /> object representing the SSH connection information.</returns>
-    public override ConnectionInfo GetConnectionInfo() => AddAuthenticationMethods(new PasswordAuthenticationMethod(Username, password));
+    /// <inheritdoc />
+    protected override AuthenticationMethod CreateAuthenticationMethod() => new PasswordAuthenticationMethod(Username, password);
 }

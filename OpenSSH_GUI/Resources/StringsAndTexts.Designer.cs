@@ -687,6 +687,12 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string ConnectToServerSshConnectionStringWithJumpHosts {
+            get {
+                return ResourceManager.GetString("ConnectToServerSshConnectionStringWithJumpHosts", resourceCulture);
+            }
+        }
+        
         public static string MainWindowConnectMenuConnect {
             get {
                 return ResourceManager.GetString("MainWindowConnectMenuConnect", resourceCulture);
