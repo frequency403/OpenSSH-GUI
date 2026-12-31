@@ -14,8 +14,5 @@ public enum MessageBoxButtons
     OkCancel,
 
     /// <summary>Yes and No buttons.</summary>
-    YesNo,
-
-    /// <summary>Yes, No and Cancel buttons.</summary>
-    YesNoCancel
+    YesNo
 }

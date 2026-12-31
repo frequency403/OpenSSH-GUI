@@ -3,9 +3,12 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace OpenSSH_GUI.Core.Configuration;
 
-public sealed class JsonFileConfigurationWriter<T>(string filePath, JsonTypeInfo<T> typeInfo)
+public sealed class JsonFileConfigurationWriter<T>(string filePath, JsonTypeInfo<T> typeInfo) : IDisposable
 {
     private readonly SemaphoreSlim _lock = new(1, 1);
+
+    /// <inheritdoc />
+    public void Dispose() { _lock.Dispose(); }
 
     /// <summary>
     ///     Reads and deserializes the configuration file into <typeparamref name="T" />.

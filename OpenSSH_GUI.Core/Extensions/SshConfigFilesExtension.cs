@@ -64,7 +64,7 @@ public static class SshConfigFilesExtension
             PlatformID.Win32S or PlatformID.Win32Windows or PlatformID.Win32NT or PlatformID.WinCE => SshRootPathWin,
             PlatformID.Unix or PlatformID.MacOSX => SshRootPathLinux,
             _ => throw new NotSupportedException(
-                $"Platform {Environment.OSVersion.Platform.ToString().ToLower()} is not supported!")
+                $"Platform {Environment.OSVersion.Platform.ToString().ToLowerInvariant()} is not supported!")
         };
         return resolve ? Environment.ExpandEnvironmentVariables(path) : path;
     }
@@ -82,7 +82,7 @@ public static class SshConfigFilesExtension
                 SshPathWithVariableWindows,
             PlatformID.Unix or PlatformID.MacOSX => SshPathWithVariableLinux,
             _ => throw new NotSupportedException(
-                $"Platform {Environment.OSVersion.Platform.ToString().ToLower()} is not supported!")
+                $"Platform {Environment.OSVersion.Platform.ToString().ToLowerInvariant()} is not supported!")
         };
         return resolve ? Environment.ExpandEnvironmentVariables(path) : path;
     }
@@ -107,7 +107,7 @@ public static class SshConfigFilesExtension
                     SshConfigFiles.Config => GetBaseSshPath(resolve, platform),
                 SshConfigFiles.Sshd_Config => GetRootSshPath(resolve, platform),
                 _ => throw new ArgumentException("Invalid value for \"files\"")
-            }, Enum.GetName(files)!.ToLower());
+            }, Enum.GetName(files)!.ToLowerInvariant());
         platform ??= Environment.OSVersion.Platform;
         path = platform is PlatformID.Unix ? path.Replace('\\', '/') : path.Replace('/', '\\');
         return path;
