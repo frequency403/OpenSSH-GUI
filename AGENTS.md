@@ -85,6 +85,8 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
    - `RegisterOpenSshGuiServices()`;
    - `UseSerilog` (`MinimumLevel.ControlledBy(levelSwitch)`).
 4. Starts Avalonia with `App` resolved **from DI** (`App` is a singleton, `Application` forwards to it), using `UseReactiveUI(... WithExceptionHandler(ExceptionHandler))`.
+   - `UseWaylandWithFallback()` (package `Avalonia.Wayland`) selects native Wayland on Linux. It falls back to X11 without a compositor and when the compositor is too old (Sway 1.9). Do not replace it by a check of `WAYLAND_DISPLAY` with `UseWayland()`, which has no fallback.
+   - Wayland has no window icons. The desktop finds the icon through `WaylandPlatformOptions.AppId`, which must be the name of the `.desktop` file.
 
 `App.OnFrameworkInitializationCompleted`:
 - initializes SSH.NET logging (`SshNetLoggingConfiguration.InitializeLogging`);
@@ -151,7 +153,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
   - Use resx (`OpenSSH_GUI/Resources/StringsAndTexts.resx`) for user-facing text, and add every new key to **both** `StringsAndTexts.resx` and `StringsAndTexts.de.resx`. Both files hold the same keys (checked by `ResourceTests`). The texts of the dialogs are in `OpenSSH_GUI.Dialogs/Resources/DialogTexts.resx`, in the same way.
   - Window-specific keys use the window-name prefix (e.g. `MainWindow...`); shared keys (e.g. `Error`, `CancelAndClose`, `SaveAndClose`, `HostKeyUnknownTitle`) may be unprefixed.
   - The generated class lives in `OpenSSH_GUI.Resources`: `using OpenSSH_GUI.Resources;` in C#; `xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"` and `{x:Static openSshGui:StringsAndTexts.Key}` in XAML.
-- **Buttons:** an icon shows what a button does, and its tooltip explains it. An icon or text without a button gets its tooltip on a transparent `Border` that fills the area around it, because an icon itself reacts only where its lines are. Rows and other containers have no tooltip of their own. Do not add buttons with a text, and no texts in a window that explain a button. Do not squeeze windows: use the spacing of the existing ones.
+- **Buttons:** an icon shows what a button does, and its tooltip explains it. An icon or text without a button gets its tooltip on a transparent `Border` that fills the area around it, because an icon itself reacts only where its lines are. Rows and other containers have no tooltip of their own. `App.axaml` places tooltips below their control. Do not place them at the pointer: on GNOME with Wayland they would cover it and take the click (https://github.com/AvaloniaUI/Avalonia/issues/22780). Do not add buttons with a text, and no texts in a window that explain a button. Do not squeeze windows: use the spacing of the existing ones.
 - **Window sizes:** users can set the font size from 8 to 48. `WindowBase` enlarges every window with the font, up to the size of the screen.
   - Windows that cannot be resized have a `Width`, `SizeToContent="Height"` and a `ScrollViewer`. All others have `MinWidth` and `MinHeight`.
   - Do not set a fixed `Height` on a control with text. Use `Auto` rows, and `SharedSizeGroup` to align columns of different rows.
