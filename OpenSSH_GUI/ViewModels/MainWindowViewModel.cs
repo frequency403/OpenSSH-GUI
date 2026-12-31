@@ -112,9 +112,6 @@ public partial class MainWindowViewModel : ViewModelBase
     public ServerConnectionService ServerConnectionService { get; }
     public SshKeyManager SshKeyManager { get; }
 
-    /// <summary>Whether the menu offers to sign commits.</summary>
-    public bool CanSignCommits => _gitConfigService.IsAvailable;
-
     /// <summary>Whether the server configuration can be edited without a connection to a server.</summary>
     public bool CanEditLocalSshdConfig => _sshdConfigService.IsLocalAvailable;
 

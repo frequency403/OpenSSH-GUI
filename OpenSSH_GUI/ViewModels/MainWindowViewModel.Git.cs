@@ -16,9 +16,21 @@ using Renci.SshNet.Common;
 
 namespace OpenSSH_GUI.ViewModels;
 
-/// <summary>Sets a key up for GitHub, GitLab and Git.</summary>
+/// <summary>Sets a key up for the Git hosts of the settings and for Git.</summary>
 public partial class MainWindowViewModel
 {
+    /// <summary>The Git hosts of the settings. The file can be edited while the application is running, so they are checked here too.</summary>
+    public IEnumerable<GitHost> GitHosts => _applicationConfiguration.Current.GitHosts.Where(host => host is { IsValid: true });
+
+    /// <summary>Opens the settings at the list of the Git hosts.</summary>
+    [ReactiveCommand]
+    private async Task ManageGitHostsAsync(CancellationToken cancellationToken = default)
+    {
+        var window = await _serviceProvider.ResolveViewAsync<ApplicationSettingsWindow, ApplicationSettingsViewModel>(token: cancellationToken);
+        window.ScrollToGitHosts();
+        await _dialogHost.ShowDialog(window);
+    }
+
     /// <summary>Copies the public key and opens the page where the user adds it to the account.</summary>
     [ReactiveCommand]
     private async Task OpenGitKeyPageAsync(GitHostKey target)
@@ -57,7 +69,7 @@ public partial class MainWindowViewModel
         try
         {
             var answer = await ServerConnectionService.GetLoginMessageAsync(
-                new KeyConnectionCredentials(host.HostName, host.User, key), cancellationToken);
+                new KeyConnectionCredentials(host.Address, host.User, key), cancellationToken);
             await _messageBoxProvider.ShowMessageBoxAsync(
                 host.Name, $"{string.Format(StringsAndTexts.MainWindowGitLoginSucceeded, host.Name, key.FileName)}\n\n{answer}".TrimEnd(),
                 MessageBoxButtons.Ok, MaterialIconKind.InformationOutline);
@@ -76,13 +88,24 @@ public partial class MainWindowViewModel
         }
     }
 
-    /// <summary>Lets Git sign every commit with the key, after a confirmation that names all changes.</summary>
+    /// <summary>Lets Git sign every commit with the key, after a confirmation that names all changes. A Flatpak cannot start Git, so there the user gets the commands.</summary>
     [ReactiveCommand]
     private async Task SignCommitsAsync(SshKeyFile key, CancellationToken cancellationToken = default)
     {
         var title = StringsAndTexts.MainWindowGitSignCommits;
         try
         {
+            if (!_gitConfigService.IsAvailable)
+            {
+                var commands = _gitConfigService.GetSigningCommands(key);
+                if (GetTopLevel() is not { Clipboard: { } clipboard }) return;
+                await clipboard.SetValueAsync(DataFormat.Text, commands);
+                await clipboard.FlushAsync();
+                await _messageBoxProvider.ShowMessageBoxAsync(
+                    title, string.Format(StringsAndTexts.MainWindowGitSignCommands, commands), MessageBoxButtons.Ok, MaterialIconKind.InformationOutline);
+                return;
+            }
+
             var changes = await _gitConfigService.GetSigningChangesAsync(key, cancellationToken);
             if (changes.Count > 0)
             {

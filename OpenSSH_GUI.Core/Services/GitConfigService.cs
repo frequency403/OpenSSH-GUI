@@ -20,17 +20,14 @@ public sealed class GitConfigService(ILogger<GitConfigService> logger) : IGitCon
     public bool IsAvailable => !FlatpakSandbox.IsActive;
 
     /// <inheritdoc />
+    public string GetSigningCommands(SshKeyFile key) =>
+        string.Join('\n', GetSigningSettings(key).Select(setting => $"git config --global {setting.Name} {Quote(setting.Value)}"));
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<GitSetting>> GetSigningChangesAsync(SshKeyFile key, CancellationToken cancellationToken = default)
     {
-        // The key comes first: if a later setting cannot be written, Git does not sign with a wrong key.
-        (string Name, string Value)[] wanted =
-        [
-            ("user.signingkey", GetSigningKeyPath(key)),
-            ("gpg.format", "ssh"),
-            ("commit.gpgsign", "true")
-        ];
         var changes = new List<GitSetting>();
-        foreach (var (name, value) in wanted)
+        foreach (var (name, value) in GetSigningSettings(key))
         {
             var current = await GetAsync(name, cancellationToken);
             if (current != value) changes.Add(new GitSetting(name, value, current));
@@ -49,6 +46,19 @@ public sealed class GitConfigService(ILogger<GitConfigService> logger) : IGitCon
             logger.LogInformation("Changed the global Git setting {name}", setting.Name);
         }
     }
+
+    /// <summary>The key comes first: if a later setting cannot be written, Git does not sign with a wrong key.</summary>
+    private static (string Name, string Value)[] GetSigningSettings(SshKeyFile key) =>
+    [
+        ("user.signingkey", GetSigningKeyPath(key)),
+        ("gpg.format", "ssh"),
+        ("commit.gpgsign", "true")
+    ];
+
+    /// <summary>Quotes a value for a POSIX shell, unless it only has characters without a special meaning.</summary>
+    private static string Quote(string value) => value.All(c => char.IsAsciiLetterOrDigit(c) || "/._-".Contains(c))
+        ? value
+        : $"'{value.Replace("'", @"'\''")}'";
 
     /// <summary>Git gets the public key like in the instructions of GitHub. ssh-keygen finds the private key next to it.</summary>
     private static string GetSigningKeyPath(SshKeyFile key)

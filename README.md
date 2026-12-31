@@ -29,7 +29,7 @@ Package repository hosting is graciously provided by [Cloudsmith](https://clouds
 
 - **Keys:** generate RSA, ECDSA and ED25519 keys, change passphrases, rename, delete and export
 - **Server setup:** upload a public key to the connected server and test the login, like `ssh-copy-id` (from version 3.8.0)
-- **GitHub and GitLab:** copy the public key and open the right page, add a host for each account, test the login and sign commits with the key (from version 3.9.0)
+- **GitHub, GitLab and other Git servers:** copy the public key and open the right page, add a host for each account, test the login and sign commits with the key (from version 3.9.0; your own servers, Gitea, Forgejo and Bitbucket from version 3.11.0)
 - **PuTTY:** convert keys between OpenSSH and `.ppk` (v2 and v3)
 - **Import:** drag private keys into the window to copy them to `~/.ssh` (from version 3.9.0)
 - **Backup:** save all keys, certificates and SSH files in one encrypted file and restore them on any computer (from version 3.10.0)

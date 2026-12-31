@@ -21,7 +21,7 @@ Or use the command line:
 ssh-keygen -t ed25519 -f ~/.ssh/id_work -C "work"
 ```
 
-Add the content of `id_work.pub` to your work account. On GitHub this is under "Settings", "SSH and GPG keys". On GitLab it is under "SSH Keys" in your user settings. In OpenSSH GUI, "Copy the public key and open the page" in the menu of the blue Git button does both steps.
+Add the content of `id_work.pub` to your work account. On GitHub this is under "Settings", "SSH and GPG keys". On GitLab it is under "SSH Keys" in your user settings. In OpenSSH GUI, "Copy the public key and open the page" in the menu of the blue Git button does both steps. From version 3.11.0, the menu also shows [your own Git servers](https://github.com/frequency403/OpenSSH-GUI/blob/main/docs/usage.md#git-hosts), for example the GitLab of your company.
 
 ## 2. Add an alias to the SSH config
 

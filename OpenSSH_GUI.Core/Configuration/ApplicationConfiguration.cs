@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
+using OpenSSH_GUI.Core.Lib.Git;
 using Serilog.Events;
 
 namespace OpenSSH_GUI.Core.Configuration;
@@ -21,7 +22,8 @@ public class ApplicationConfiguration
         PreferredTheme = ThemeVariant.Default,
         LogLevel = LogEventLevel.Warning,
         FontSize = 14,
-        LoggerConfiguration = LoggerConfiguration.Default
+        LoggerConfiguration = LoggerConfiguration.Default,
+        GitHosts = [..GitProvider.All.Where(provider => provider.Name is "GitHub" or "GitLab").Select(provider => provider.CreateHost(provider.WebAddress!))]
     };
 
     [JsonIgnore]
@@ -49,6 +51,10 @@ public class ApplicationConfiguration
 
     [Required, ValidateObjectMembers]
     public required LoggerConfiguration LoggerConfiguration { get; set; }
+
+    /// <summary>The entries of the Git menu. The user can remove all of them.</summary>
+    [Required]
+    public required GitHost[] GitHosts { get; set; }
 
     /// <summary>
     ///     Reads the settings file and repairs it if necessary, so a damaged file never prevents the start. Missing settings
@@ -87,9 +93,11 @@ public class ApplicationConfiguration
         var configuration = settings.Deserialize(SourceGenerationContext.Default.ApplicationConfiguration)
                             ?? throw new JsonException("The settings file is empty.");
         var fontSize = Math.Clamp(configuration.FontSize, MinimumFontSize, MaximumFontSize);
-        if (missing.Length == 0 && fontSize.Equals(configuration.FontSize)) return configuration;
+        GitHost[] gitHosts = [..configuration.GitHosts.Where(host => host is { IsValid: true })];
+        if (missing.Length == 0 && fontSize.Equals(configuration.FontSize) && gitHosts.Length == configuration.GitHosts.Length) return configuration;
 
         configuration.FontSize = fontSize;
+        configuration.GitHosts = gitHosts;
         Write(path, configuration);
         return configuration;
     }

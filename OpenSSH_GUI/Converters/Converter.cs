@@ -1,4 +1,6 @@
 using Avalonia.Data.Converters;
+using Material.Icons;
+using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.Git;
 using OpenSSH_GUI.Core.Lib.Keys;
@@ -21,10 +23,9 @@ public static class Converter
         new(format => string.Format(StringsAndTexts.FileInfoWindowChangeFormatTo, EnumToString(format)));
 
     public static FuncValueConverter<PlatformID, string?> PlatformIdToStringConverter { get; } = new(ConvertPlatformId);
-    /// <summary>Joins a <see cref="GitHost" /> and a <see cref="SshKeyFile" /> into the parameter of a command.</summary>
-    public static FuncMultiValueConverter<object?, GitHostKey?> GitHostKeyConverter { get; } =
-        new(values => values.ToArray() is [GitHost host, SshKeyFile key] ? new GitHostKey(host, key) : null);
-
+    /// <summary>The name of a preset. Only <see cref="GitProvider.Other" /> is no product name.</summary>
+    public static FuncValueConverter<GitProvider?, string?> GitProviderNameConverter { get; } =
+        new(provider => provider == GitProvider.Other ? StringsAndTexts.ApplicationSettingsGitHostOther : provider?.Name);
     /// <summary>
     ///     Whether the connected server already has a key. The values are the <see cref="SshKeyFile.PrivateKeyFile" />, which is
     ///     missing while the key is locked, and the <see cref="ServerConnection.AuthorizedKeyBlobs" />.
@@ -34,6 +35,20 @@ public static class Converter
                       AuthorizedKey.TryParse(key.ToOpenSshPublicFormat()) is { } entry && blobs.Contains(entry.Blob));
 
     public static FuncValueConverter<object?, int> NullToColumnSpanConverter { get; } = new(o => o is null ? 2 : 1);
+
+    public static FuncValueConverter<ThemeVariant, MaterialIconKind> ThemeIconConverter { get; } = new(variant => variant switch
+    {
+        ThemeVariant.Dark => MaterialIconKind.WeatherNight,
+        ThemeVariant.Light => MaterialIconKind.WhiteBalanceSunny,
+        _ => MaterialIconKind.ThemeLightDark
+    });
+
+    public static FuncValueConverter<ThemeVariant, string> ThemeNameConverter { get; } = new(variant => variant switch
+    {
+        ThemeVariant.Dark => StringsAndTexts.ApplicationSettingsThemeDark,
+        ThemeVariant.Light => StringsAndTexts.ApplicationSettingsThemeLight,
+        _ => StringsAndTexts.ApplicationSettingsThemeDefault
+    });
 
     private static string? EnumToString<TEnum>(TEnum value) where TEnum : struct, Enum => Enum.GetName(value);
 

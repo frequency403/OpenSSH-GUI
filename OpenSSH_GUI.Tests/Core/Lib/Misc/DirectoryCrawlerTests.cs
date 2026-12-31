@@ -96,7 +96,8 @@ public sealed class DirectoryCrawlerTests : IDisposable
             PreferredTheme = default,
             LogLevel = default,
             FontSize = 14,
-            LoggerConfiguration = LoggerConfiguration.Default
+            LoggerConfiguration = LoggerConfiguration.Default,
+            GitHosts = []
         });
         return new DirectoryCrawler(
             NullLogger<DirectoryCrawler>.Instance, new ConfigurationBuilder().AddSshConfig(configPath).Build(), configuration)
