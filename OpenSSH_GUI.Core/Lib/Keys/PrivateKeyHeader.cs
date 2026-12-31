@@ -15,6 +15,13 @@ public static class PrivateKeyHeader
     public static SshKeyFormat? Read(string path)
     {
         using var stream = File.OpenRead(path);
+        return Read(stream);
+    }
+
+    /// <summary>Reads the first bytes of the stream.</summary>
+    /// <returns>The format, or <see langword="null" /> if the content is not a private key. PEM files count as OpenSSH.</returns>
+    public static SshKeyFormat? Read(Stream stream)
+    {
         Span<byte> buffer = stackalloc byte[64];
         var start = Encoding.ASCII.GetString(buffer[..stream.ReadAtLeast(buffer, buffer.Length, false)]).TrimStart();
         if (start.StartsWith(PuttyStart, StringComparison.Ordinal))
