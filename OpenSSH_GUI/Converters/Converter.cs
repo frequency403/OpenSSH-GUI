@@ -34,8 +34,6 @@ public static class Converter
         new(values => values.ToArray() is [PrivateKeyFile key, IReadOnlySet<string> blobs] &&
                       AuthorizedKey.TryParse(key.ToOpenSshPublicFormat()) is { } entry && blobs.Contains(entry.Blob));
 
-    public static FuncValueConverter<object?, int> NullToColumnSpanConverter { get; } = new(o => o is null ? 2 : 1);
-
     public static FuncValueConverter<ThemeVariant, MaterialIconKind> ThemeIconConverter { get; } = new(variant => variant switch
     {
         ThemeVariant.Dark => MaterialIconKind.WeatherNight,

@@ -1,4 +1,4 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -7,28 +7,24 @@
         xmlns:controls="clr-namespace:OpenSSH_GUI.Resources.Controls"
         xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
         mc:Ignorable="d"
-        Width="500"
-        Height="300"
+        Width="560"
+        Height="320"
         MinWidth="350"
         MinHeight="200"
         x:Class="OpenSSH_GUI.Views.ExportWindow"
         x:DataType="viewModels:ExportWindowViewModel"
         Title="{Binding WindowTitle}">
-    <Grid RowDefinitions="Auto * Auto" RowSpacing="10" Margin="20 10">
+    <Grid RowDefinitions="Auto * Auto" RowSpacing="12" Margin="20 16">
         <TextBlock Name="HintText" Grid.Row="0" TextWrapping="Wrap" Text="{Binding Hint}"
                    IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <ScrollViewer Grid.Row="1">
-            <SelectableTextBlock
-                Background="{DynamicResource OverlayBrush}"
-                Foreground="{DynamicResource ForegroundPrimaryBrush}"
-                SelectionBrush="{DynamicResource ForegroundSecondaryBrush}"
-                SelectionForegroundBrush="{DynamicResource ForegroundPrimaryBrush}"
-                Name="ExportedText"
-                Text="{Binding Export}" TextWrapping="Wrap" />
-        </ScrollViewer>
-        <controls:SubmitButtons UseDefaultKeys="True" Grid.Row="2"
-                                BooleanSubmit="{Binding BooleanSubmitCommand}"
-                                SubmitButtonContent="{avalonia:MaterialIconExt Kind=ClipboardTextOutline}"
+        <Border Grid.Row="1" Classes="card">
+            <ScrollViewer>
+                <SelectableTextBlock Name="ExportedText" Margin="12" Text="{Binding Export}" TextWrapping="Wrap"
+                                     FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace"
+                                     SelectionBrush="{DynamicResource SelectionBrush}" />
+            </ScrollViewer>
+        </Border>
+        <controls:SubmitButtons Grid.Row="2" UseDefaultKeys="True" BooleanSubmit="{Binding BooleanSubmitCommand}" SubmitButtonIconKind="ContentCopy"
                                 SubmitButtonTooltip="{x:Static openSshGui:StringsAndTexts.ExportWindowCopyToClipboardToolTipText}" />
     </Grid>
 </Window>

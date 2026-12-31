@@ -471,12 +471,6 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string MainWindowDataGridColumnHeadingKeyTypeText {
-            get {
-                return ResourceManager.GetString("MainWindowDataGridColumnHeadingKeyTypeText", resourceCulture);
-            }
-        }
-        
         public static string MainWindowDataGridControlsDeleteKeyToolTipText {
             get {
                 return ResourceManager.GetString("MainWindowDataGridControlsDeleteKeyToolTipText", resourceCulture);
@@ -843,12 +837,6 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string MainWindowViewModelChangeFilenameDisabledTooltip {
-            get {
-                return ResourceManager.GetString("MainWindowViewModelChangeFilenameDisabledTooltip", resourceCulture);
-            }
-        }
-        
         public static string ApplicationSettingsWindowTitle {
             get {
                 return ResourceManager.GetString("ApplicationSettingsWindowTitle", resourceCulture);
@@ -942,12 +930,6 @@ namespace OpenSSH_GUI.Resources {
         public static string FileInfoWindowKeyFormat {
             get {
                 return ResourceManager.GetString("FileInfoWindowKeyFormat", resourceCulture);
-            }
-        }
-        
-        public static string FileInfoWindowCurrent {
-            get {
-                return ResourceManager.GetString("FileInfoWindowCurrent", resourceCulture);
             }
         }
         
@@ -1524,18 +1506,6 @@ namespace OpenSSH_GUI.Resources {
         public static string EditSshdConfigWindowFile {
             get {
                 return ResourceManager.GetString("EditSshdConfigWindowFile", resourceCulture);
-            }
-        }
-        
-        public static string EditSshdConfigWindowSetting {
-            get {
-                return ResourceManager.GetString("EditSshdConfigWindowSetting", resourceCulture);
-            }
-        }
-        
-        public static string EditSshdConfigWindowValue {
-            get {
-                return ResourceManager.GetString("EditSshdConfigWindowValue", resourceCulture);
             }
         }
         

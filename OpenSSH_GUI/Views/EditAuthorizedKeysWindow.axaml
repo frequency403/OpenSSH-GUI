@@ -1,4 +1,4 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -20,106 +20,87 @@
         WindowStartupLocation="CenterOwner">
     <Window.DataTemplates>
         <DataTemplate DataType="authorizedKeys:AuthorizedKey">
-            <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0 0 0 1" Margin="5">
-                <Grid ColumnSpacing="10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" SharedSizeGroup="KeyType" />
-                        <ColumnDefinition Width="3*" />
-                        <ColumnDefinition Width="2*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0"
-                               Text="{Binding KeyType}"
-                               HorizontalAlignment="Left" />
-                    <TextBlock Grid.Column="1" Text="{Binding Fingerprint}" HorizontalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Fingerprint}" />
-                    <TextBlock Grid.Column="2" Text="{Binding Comment}" HorizontalAlignment="Right"
-                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Line}" />
-                    <ToggleButton AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}" Grid.Column="3" IsChecked="{Binding MarkedForDeletion}"
-                                  HorizontalAlignment="Center">
-                        <ToolTip.Tip>
-                            <Label
-                                Content="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}" />
-                        </ToolTip.Tip>
+            <Border Classes="row">
+                <Grid ColumnDefinitions="Auto * Auto Auto" ColumnSpacing="12">
+                    <materialIcons:MaterialIcon Kind="KeyVariant" Classes.marked="{Binding #DeleteToggle.IsChecked}" />
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" Classes.marked="{Binding #DeleteToggle.IsChecked}">
+                        <TextBlock Classes="name" Text="{Binding Comment}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Line}"
+                                   IsVisible="{Binding Comment, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <TextBlock Classes="label" Text="{Binding Fingerprint}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Fingerprint}" />
+                    </StackPanel>
+                    <Border Grid.Column="2" Classes="badge" Classes.marked="{Binding #DeleteToggle.IsChecked}">
+                        <TextBlock Text="{Binding KeyType}" />
+                    </Border>
+                    <ToggleButton Name="DeleteToggle" Classes="quiet trash"
+                                  ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}"
+                                  AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}"
+                                  Grid.Column="3" IsChecked="{Binding MarkedForDeletion}">
                         <Panel>
-                            <materialIcons:MaterialIcon Kind="CheckCircleOutline" Classes="stay" />
-                            <materialIcons:MaterialIcon Kind="CloseCircleOutline" Classes="delete" />
+                            <materialIcons:MaterialIcon Kind="TrashCanOutline" Classes="bin" Foreground="{DynamicResource DangerBrush}" />
+                            <materialIcons:MaterialIcon Kind="Undo" Classes="undo" Foreground="{DynamicResource InfoBrush}" />
                         </Panel>
                     </ToggleButton>
                 </Grid>
             </Border>
         </DataTemplate>
     </Window.DataTemplates>
-    <Window.Styles>
-        <Style Selector="ToggleButton materialIcons|MaterialIcon.stay">
-            <Setter Property="IsVisible" Value="True" />
-            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
-        </Style>
-        <Style Selector="ToggleButton materialIcons|MaterialIcon.delete">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-        <Style Selector="ToggleButton:checked materialIcons|MaterialIcon.stay">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-        <Style Selector="ToggleButton:checked materialIcons|MaterialIcon.delete">
-            <Setter Property="IsVisible" Value="True" />
-            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
-        </Style>
-    </Window.Styles>
-    <Grid RowDefinitions="* Auto" ColumnDefinitions="* *" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
-        <TabControl Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="0" TabStripPlacement="Left"
-                    HorizontalContentAlignment="Stretch">
-            <TabItem Header="{x:Static openSshGui:StringsAndTexts.EditAuthorizedKeysLocal}" Margin="10">
-                <ToolTip.Tip>
-                    <Label Content="{x:Static openSshGui:StringsAndTexts.AuthorizedKeysFileContentLocal}" />
-                </ToolTip.Tip>
+    <Grid RowDefinitions="* Auto" RowSpacing="12" Margin="20 16">
+        <TabControl Classes="segments">
+            <TabItem ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.AuthorizedKeysFileContentLocal}">
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <materialIcons:MaterialIcon Kind="Laptop" />
+                        <TextBlock Text="{x:Static openSshGui:StringsAndTexts.EditAuthorizedKeysLocal}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
                 <ScrollViewer>
-                    <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding AuthorizedKeysFileLocal.AuthorizedKeys}" />
+                    <Border Classes="card" VerticalAlignment="Top" IsVisible="{Binding AuthorizedKeysFileLocal.AuthorizedKeys.Count}">
+                        <ItemsControl ItemsSource="{Binding AuthorizedKeysFileLocal.AuthorizedKeys}" />
+                    </Border>
                 </ScrollViewer>
             </TabItem>
-            <TabItem Header="{x:Static openSshGui:StringsAndTexts.EditAuthorizedKeysServer}" Margin="10"
-                     IsEnabled="{Binding ServerConnectionService.IsConnected}">
+            <TabItem IsEnabled="{Binding ServerConnectionService.IsConnected}">
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <materialIcons:MaterialIcon Kind="ServerNetwork" />
+                        <TextBlock Text="{x:Static openSshGui:StringsAndTexts.EditAuthorizedKeysServer}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
                 <ToolTip.Tip>
                     <StackPanel Orientation="Horizontal">
                         <Label Content="{x:Static openSshGui:StringsAndTexts.AuthorizedKeysFileContentFrom}" />
                         <Label Content="{Binding ServerConnectionService.ServerConnection.ConnectionString}" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <Grid RowDefinitions="* Auto" ColumnDefinitions="* *">
-                    <ScrollViewer Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="0">
-                        <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding AuthorizedKeysFileRemote.AuthorizedKeys, FallbackValue={x:Null}}" />
+                <Grid RowDefinitions="Auto *" RowSpacing="12">
+                    <Border Grid.Row="0" Classes="card" IsVisible="{Binding KeyAddPossible}">
+                        <Border Classes="row" BorderThickness="0">
+                            <Grid ColumnDefinitions="* Auto" ColumnSpacing="12">
+                                <ComboBox AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.AddKeyWindowAddKeyButtonToolTipText}" HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding SshKeyManager.SshKeys}" SelectedItem="{Binding SelectedKey}"
+                                          ItemContainerTheme="{StaticResource SshKeyItemContainerTheme}" ItemTemplate="{StaticResource SshKeyComboBoxStyle}" />
+                                <Button Grid.Column="1" Classes="quiet"
+                                        AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.AddKeyWindowAddKeyButtonToolTipText}"
+                                        IsEnabled="{Binding AddButtonEnabled}" Command="{Binding AddKeyCommand}" CommandParameter="{Binding SelectedKey}">
+                                    <ToolTip.Tip>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Label Content="{x:Static openSshGui:StringsAndTexts.AuthorizedKeysAddKeyToFileOf}" />
+                                            <Label Content="{Binding ServerConnectionService.ServerConnection.ConnectionString}" />
+                                        </StackPanel>
+                                    </ToolTip.Tip>
+                                    <materialIcons:MaterialIcon Kind="Plus" Foreground="{DynamicResource SuccessBrush}" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </Border>
+                    <ScrollViewer Grid.Row="1">
+                        <Border Classes="card" VerticalAlignment="Top" IsVisible="{Binding AuthorizedKeysFileRemote.AuthorizedKeys.Count, FallbackValue=False}">
+                            <ItemsControl ItemsSource="{Binding AuthorizedKeysFileRemote.AuthorizedKeys, FallbackValue={x:Null}}" />
+                        </Border>
                     </ScrollViewer>
-                    <ComboBox AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.AddKeyWindowAddKeyButtonToolTipText}" Grid.Row="1" Grid.Column="0"
-                              HorizontalAlignment="Stretch"
-                              VerticalAlignment="Center"
-                              ItemsSource="{Binding SshKeyManager.SshKeys}"
-                              SelectedItem="{Binding SelectedKey}"
-                              IsVisible="{Binding KeyAddPossible}"
-                              ItemContainerTheme="{StaticResource SshKeyItemContainerTheme}"
-                              ItemTemplate="{StaticResource SshKeyComboBoxStyle}"
-                              Margin="5" />
-                    <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.AddKeyWindowAddKeyButtonToolTipText}" Grid.Row="1" Grid.Column="1"
-                            HorizontalAlignment="Stretch"
-                            IsVisible="{Binding KeyAddPossible}"
-                            IsEnabled="{Binding AddButtonEnabled}"
-                            Command="{Binding AddKeyCommand}"
-                            CommandParameter="{Binding SelectedKey}"
-                            Margin="5"
-                            Background="{DynamicResource TagBrush}">
-                        <ToolTip.Tip>
-                            <StackPanel Orientation="Horizontal">
-                                <Label Content="{x:Static openSshGui:StringsAndTexts.AuthorizedKeysAddKeyToFileOf}" />
-                                <Label Content="{Binding ServerConnectionService.ServerConnection.ConnectionString}" />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                        <materialIcons:MaterialIcon Kind="Add" />
-                    </Button>
                 </Grid>
             </TabItem>
         </TabControl>
-        <controls:SubmitButtons Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="1" HorizontalAlignment="Stretch"
-                                VerticalAlignment="Bottom" Margin="10"
-                                BooleanSubmit="{Binding BooleanSubmitCommand}"
-                                SubmitButtonIconKind="FloppyDisk" />
+        <controls:SubmitButtons Grid.Row="1" BooleanSubmit="{Binding BooleanSubmitCommand}" SubmitButtonIconKind="FloppyDisk" />
     </Grid>
 </Window>

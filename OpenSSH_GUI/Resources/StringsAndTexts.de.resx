@@ -123,9 +123,6 @@
     <data name="MainWindowDataGridColumnHeadingKeyTypeAndStatusText" xml:space="preserve">
         <value>Schlüsselart &amp; Status</value>
     </data>
-    <data name="MainWindowDataGridColumnHeadingKeyTypeText" xml:space="preserve">
-        <value>Schlüsselart</value>
-    </data>
     <data name="MainWindowDataGridControlsDeleteKeyToolTipText" xml:space="preserve">
         <value>Schlüssel von Festplatte entfernen</value>
     </data>
@@ -264,9 +261,6 @@
     <data name="MainWindowViewModelChangeFilename" xml:space="preserve">
         <value>Dateinamen ändern</value>
     </data>
-    <data name="MainWindowViewModelChangeFilenameDisabledTooltip" xml:space="preserve">
-        <value>Der Dateiname lässt sich nicht sicher ändern, da die Datei in den Konfigurationsdateien refenziert wird</value>
-    </data>
     <data name="ApplicationSettingsWindowCleanupLogsOlderThan" xml:space="preserve">
         <value>Aufräumen von Logs älter als</value>
     </data>
@@ -314,9 +308,6 @@
     </data>
     <data name="FileInfoWindowKeyFormat" xml:space="preserve">
         <value>Schlüsselformat</value>
-    </data>
-    <data name="FileInfoWindowCurrent" xml:space="preserve">
-        <value>Aktuell:</value>
     </data>
     <data name="FileInfoWindowChangeFormatTo" xml:space="preserve">
         <value>Format zu {0} ändern</value>
@@ -750,12 +741,6 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="EditSshdConfigWindowFile" xml:space="preserve">
         <value>Datei</value>
-    </data>
-    <data name="EditSshdConfigWindowSetting" xml:space="preserve">
-        <value>Einstellung</value>
-    </data>
-    <data name="EditSshdConfigWindowValue" xml:space="preserve">
-        <value>Wert in der Datei</value>
     </data>
     <data name="EditSshdConfigWindowEffective" xml:space="preserve">
         <value>Wirksam</value>

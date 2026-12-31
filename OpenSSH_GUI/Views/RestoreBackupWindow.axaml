@@ -15,33 +15,31 @@
         MinHeight="260"
         WindowStartupLocation="CenterOwner"
         Title="{x:Static openSshGui:StringsAndTexts.MainWindowRestoreBackupTitle}">
-    <Grid RowDefinitions="* Auto" RowSpacing="10" Margin="20 10">
-        <ScrollViewer Grid.Row="0">
-            <ItemsControl Name="ItemsControl" ItemsSource="{Binding Items}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="viewModels:RestoreBackupItem">
-                        <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0 0 0 1" Padding="5 8">
-                            <CheckBox AutomationProperties.Name="{Binding FileName}" IsChecked="{Binding IsSelected}"
-                                      IsEnabled="{Binding CanRestore}" HorizontalAlignment="Stretch">
-                                <Grid ColumnDefinitions="Auto *" ColumnSpacing="10" Margin="5 0 0 0">
-                                    <avalonia:MaterialIcon Grid.Column="0" Kind="{Binding Icon}" />
-                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis"
-                                                   ToolTip.Tip="{Binding FileName}" />
-                                        <TextBlock Text="{Binding Note}" TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource ForegroundSecondaryBrush}"
-                                                   IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                                    </StackPanel>
-                                </Grid>
-                            </CheckBox>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+    <Grid RowDefinitions="* Auto" RowSpacing="12" Margin="20 16">
+        <ScrollViewer>
+            <Border Classes="card" VerticalAlignment="Top">
+                <ItemsControl Name="ItemsControl" ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="viewModels:RestoreBackupItem">
+                            <Border Classes="row">
+                                <CheckBox AutomationProperties.Name="{Binding FileName}" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanRestore}"
+                                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                    <Grid ColumnDefinitions="Auto *" ColumnSpacing="12" Margin="6 0 0 0">
+                                        <avalonia:MaterialIcon Kind="{Binding Icon}" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                            <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FileName}" />
+                                            <TextBlock Classes="label" Text="{Binding Note}" TextWrapping="Wrap"
+                                                       IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        </StackPanel>
+                                    </Grid>
+                                </CheckBox>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
         </ScrollViewer>
-        <controls:SubmitButtons UseDefaultKeys="True" Grid.Row="1"
-                                BooleanSubmit="{Binding BooleanSubmitCommand}"
-                                SubmitButtonIconKind="BackupRestore"
+        <controls:SubmitButtons Grid.Row="1" UseDefaultKeys="True" BooleanSubmit="{Binding BooleanSubmitCommand}" SubmitButtonIconKind="BackupRestore"
                                 SubmitButtonTooltip="{x:Static openSshGui:StringsAndTexts.RestoreBackupWindowSubmitToolTip}" />
     </Grid>
 </Window>

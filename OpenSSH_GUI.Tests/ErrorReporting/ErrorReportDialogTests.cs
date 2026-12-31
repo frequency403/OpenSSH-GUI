@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -115,9 +116,9 @@ public sealed class ErrorReportDialogTests
 
     private static string? GetHint(ErrorReportDialog dialog) => dialog.FindControl<TextBlock>("PART_Hint")!.Text;
 
-    private static void Click(Window window, string text)
+    private static void Click(Window window, string name)
     {
-        window.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, text)).Focus();
+        window.GetVisualDescendants().OfType<Button>().Single(button => AutomationProperties.GetName(button) == name).Focus();
         window.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.None);
         window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();

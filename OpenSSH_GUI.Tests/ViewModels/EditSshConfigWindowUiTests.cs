@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using OpenSSH_GUI.Tests.Headless;
 using Avalonia.Input;
@@ -71,6 +72,7 @@ public sealed class EditSshConfigWindowUiTests : IDisposable
         var keyPath = Path.Combine(_home.FullName, ".ssh", "id_work");
         (await _services.GetRequiredService<SshKeyManager>().GenerateNewKey(keyPath, new SshKeyGenerateInfo(SshKeyType.ED25519))).ThrowIfFailure();
         var window = await ShowAsync();
+        window.FindControl<ToggleButton>("NewHostToggle")!.IsChecked = true;
         Type(window, "NewHostAliasTextBox", "work");
         Type(window, "NewHostNameTextBox", "work.example.com");
         Type(window, "NewHostUserTextBox", "oliver");
@@ -123,6 +125,7 @@ public sealed class EditSshConfigWindowUiTests : IDisposable
     {
         await File.WriteAllTextAsync(ConfigPath, "Host a\n", Token);
         var window = await ShowAsync();
+        window.FindControl<ToggleButton>("NewHostToggle")!.IsChecked = true;
         Type(window, "NewHostAliasTextBox", "a");
 
         Click(window, window.FindControl<Button>("AddHostButton")!);
@@ -149,6 +152,28 @@ public sealed class EditSshConfigWindowUiTests : IDisposable
         editor.SelectedText.ShouldBe("User");
         window.ViewModel!.ErrorText.ShouldBeEmpty();
         editor.Text.ShouldBe(original);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task NewHostFields_EnterAddsTheHost_ButNotFromTheEditor()
+    {
+        await File.WriteAllTextAsync(ConfigPath, "Host a\n", Token);
+        var window = await ShowAsync();
+        window.FindControl<ToggleButton>("NewHostToggle")!.IsChecked = true;
+        Dispatcher.UIThread.RunJobs();
+        Type(window, "NewHostAliasTextBox", "work");
+        window.FindControl<TextBox>("NewHostAliasTextBox")!.Focus();
+
+        PressEnter(window);
+        var added = window.ViewModel!.Document.Text;
+        added.ShouldContain("Host work");
+
+        Type(window, "NewHostAliasTextBox", "other");
+        window.FindControl<SshConfigEditor>("ConfigEditor")!.TextArea.Focus();
+        PressEnter(window);
+        window.ViewModel!.Document.Text.ShouldNotContain("Host other");
+        window.ViewModel!.Document.Text.Length.ShouldBeGreaterThan(added.Length);
         window.Close();
     }
 

@@ -1,4 +1,4 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -17,7 +17,6 @@
         x:Name="EditKnownHosts"
         Title="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowTitle}">
     <Window.Styles>
-        <!-- The file can contain hundreds of hosts. Controls are reused, so their state belongs to KnownHost. -->
         <Style Selector="ItemsControl.hosts">
             <Setter Property="ItemsPanel">
                 <ItemsPanelTemplate>
@@ -28,131 +27,102 @@
         <Style Selector="Expander:expanded ToggleButton.whole-host">
             <Setter Property="IsVisible" Value="False" />
         </Style>
-        <Style Selector="ToggleButton avalonia|MaterialIcon.stay">
-            <Setter Property="IsVisible" Value="True" />
-            <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+        <Style Selector="Expander">
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="0" />
         </Style>
-        <Style Selector="ToggleButton avalonia|MaterialIcon.delete">
-            <Setter Property="IsVisible" Value="False" />
+        <Style Selector="Expander /template/ ToggleButton#ExpanderHeader">
+            <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         </Style>
-        <Style Selector="ToggleButton:checked avalonia|MaterialIcon.stay">
-            <Setter Property="IsVisible" Value="False" />
-        </Style>
-        <Style Selector="ToggleButton:checked avalonia|MaterialIcon.delete">
-            <Setter Property="IsVisible" Value="True" />
-            <Setter Property="Foreground" Value="{DynamicResource ErrorBrush}" />
+        <Style Selector="Expander /template/ Border#ExpanderContent">
+            <Setter Property="Background" Value="{DynamicResource SurfaceElevatedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
         </Style>
     </Window.Styles>
     <Window.DataTemplates>
         <DataTemplate DataType="knownHosts:KnownHost">
-            <Expander HorizontalAlignment="Stretch" Margin="5" Background="Transparent" Header="{Binding}"
-                      IsExpanded="{Binding IsExpanded}">
+            <Expander HorizontalAlignment="Stretch" Margin="0 0 0 8" Header="{Binding}" IsExpanded="{Binding IsExpanded}">
                 <Expander.HeaderTemplate>
                     <DataTemplate DataType="{x:Type knownHosts:KnownHost}">
-                        <Grid RowDefinitions="*" ColumnDefinitions="* Auto" HorizontalAlignment="Stretch">
-                            <TextBlock Grid.Column="0" Text="{Binding Host}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Host}"
-                                       FontWeight="Bold" />
-                            <ToggleButton AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}" Grid.Column="1" IsChecked="{Binding SwitchToggled, Mode=OneWay}" Classes="whole-host"
-                                          Command="{Binding KeysDeletionSwitch}" HorizontalAlignment="Right">
-                                <ToolTip.Tip>
-                                    <Label
-                                        Content="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}" />
-                                </ToolTip.Tip>
+                        <Grid ColumnDefinitions="Auto * Auto Auto" ColumnSpacing="12">
+                            <avalonia:MaterialIcon Kind="Server" Classes.marked="{Binding SwitchToggled, Mode=OneWay}" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Classes.marked="{Binding SwitchToggled, Mode=OneWay}">
+                                <TextBlock Classes="name" Text="{Binding Host}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Host}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Classes="label" Text="{Binding Keys.Count}" VerticalAlignment="Center" />
+                            <ToggleButton Classes="quiet trash whole-host"
+                                          ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}"
+                                          AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}"
+                                          Grid.Column="3" IsChecked="{Binding SwitchToggled, Mode=OneWay}" Command="{Binding KeysDeletionSwitch}">
                                 <Panel>
-                                    <avalonia:MaterialIcon Kind="CheckCircleOutline" Classes="stay" />
-                                    <avalonia:MaterialIcon Kind="CloseCircleOutline" Classes="delete" />
+                                    <avalonia:MaterialIcon Kind="TrashCanOutline" Classes="bin" Foreground="{DynamicResource DangerBrush}" />
+                                    <avalonia:MaterialIcon Kind="Undo" Classes="undo" Foreground="{DynamicResource InfoBrush}" />
                                 </Panel>
                             </ToggleButton>
                         </Grid>
                     </DataTemplate>
                 </Expander.HeaderTemplate>
-                <Grid RowDefinitions="Auto Auto" ColumnDefinitions="1* 3* 1*" Grid.IsSharedSizeScope="True">
-                    <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3"
-                            BorderBrush="{DynamicResource BorderSubtleBrush}"
-                            BorderThickness="0 0 0 1" Margin="0 5">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" MinWidth="110" SharedSizeGroup="KeyType" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="60" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0"
-                                       Text="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridColumnHeadingKeyTypeText}"
-                                       HorizontalAlignment="Center" />
-                            <TextBlock Grid.Column="1"
-                                       Text="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridColumnHeadingFingerprintText}"
-                                       HorizontalAlignment="Center" />
-                            <avalonia:MaterialIcon Grid.Column="2" Kind="DeleteOutline" HorizontalAlignment="Center"
-                                                   ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}" />
-                        </Grid>
-                    </Border>
-                    <ItemsControl Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" ItemsSource="{Binding Keys}"
-                                  HorizontalAlignment="Stretch">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="knownHosts:KnownHostKey">
-                                <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0 0 0 1"
-                                        Padding="5">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" MinWidth="110" SharedSizeGroup="KeyType" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="60" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="{Binding KeyType }"
-                                                   HorizontalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="{Binding Fingerprint}"
-                                                   HorizontalAlignment="Center" TextTrimming="CharacterEllipsis">
-                                            <ToolTip.Tip>
-                                                <Label Content="{Binding Fingerprint}" />
-                                            </ToolTip.Tip>
-                                        </TextBlock>
-                                        <ToggleButton AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}" Grid.Column="2" IsChecked="{Binding MarkedForDeletion}"
-                                                      HorizontalAlignment="Center" VerticalAlignment="Top">
-                                            <ToolTip.Tip>
-                                                <Label
-                                                    Content="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}" />
-                                            </ToolTip.Tip>
-                                            <Panel>
-                                                <avalonia:MaterialIcon Kind="CheckCircleOutline" Classes="stay" />
-                                                <avalonia:MaterialIcon Kind="CloseCircleOutline" Classes="delete" />
-                                            </Panel>
-                                        </ToggleButton>
-                                    </Grid>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Grid>
+                <ItemsControl ItemsSource="{Binding Keys}" Grid.IsSharedSizeScope="True">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="knownHosts:KnownHostKey">
+                            <Border Classes="row" Padding="42 4 12 4">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="KeyType" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Classes="badge" HorizontalAlignment="Left" Classes.marked="{Binding #DeleteToggle.IsChecked}">
+                                        <TextBlock Text="{Binding KeyType}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Classes.marked="{Binding #DeleteToggle.IsChecked}">
+                                        <TextBlock Classes="label name" Text="{Binding Fingerprint}" TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding Fingerprint}" />
+                                    </StackPanel>
+                                    <ToggleButton Name="DeleteToggle" Classes="quiet trash"
+                                                  ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}"
+                                                  AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowMarkForDeletionButtonToolTipText}"
+                                                  Grid.Column="2" IsChecked="{Binding MarkedForDeletion}">
+                                        <Panel>
+                                            <avalonia:MaterialIcon Kind="TrashCanOutline" Classes="bin" Foreground="{DynamicResource DangerBrush}" />
+                                            <avalonia:MaterialIcon Kind="Undo" Classes="undo" Foreground="{DynamicResource InfoBrush}" />
+                                        </Panel>
+                                    </ToggleButton>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </Expander>
         </DataTemplate>
     </Window.DataTemplates>
-    <Grid RowDefinitions="* Auto" Margin="10" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
-        <TabControl Grid.Row="0" VerticalAlignment="Stretch" TabStripPlacement="Left">
-            <TabItem Header="{x:Static openSshGui:StringsAndTexts.EditKnownHostsLocal}" Padding="5">
-                <Grid RowDefinitions="* 6* *" ColumnDefinitions="* * *">
-                    <ScrollViewer Grid.Row="0"
-                                  Grid.Column="0"
-                                  Grid.ColumnSpan="3"
-                                  Grid.RowSpan="2">
-                        <ItemsControl Name="KnownHostsLocalControl" ItemsSource="{Binding KnownHostsLocal}" Classes="hosts" />
-                    </ScrollViewer>
-                </Grid>
+    <Grid RowDefinitions="* Auto" RowSpacing="12" Margin="20 16">
+        <TabControl Classes="segments">
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <avalonia:MaterialIcon Kind="Laptop" />
+                        <TextBlock Text="{x:Static openSshGui:StringsAndTexts.EditKnownHostsLocal}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
+                <ScrollViewer>
+                    <ItemsControl Name="KnownHostsLocalControl" ItemsSource="{Binding KnownHostsLocal}" Classes="hosts" />
+                </ScrollViewer>
             </TabItem>
-            <TabItem Header="{x:Static openSshGui:StringsAndTexts.EditKnownHostsRemote}" Padding="5"
-                     IsEnabled="{Binding ServerConnectionService.IsConnected}">
-                <Grid RowDefinitions="* 6* *" ColumnDefinitions="* * *">
-                    <ScrollViewer Grid.Row="0"
-                                  Grid.Column="0"
-                                  Grid.ColumnSpan="3"
-                                  Grid.RowSpan="2">
-                        <ItemsControl ItemsSource="{Binding KnownHostsRemote}" Classes="hosts" />
-                    </ScrollViewer>
-                </Grid>
+            <TabItem IsEnabled="{Binding ServerConnectionService.IsConnected}">
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <avalonia:MaterialIcon Kind="ServerNetwork" />
+                        <TextBlock Text="{x:Static openSshGui:StringsAndTexts.EditKnownHostsRemote}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </TabItem.Header>
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding KnownHostsRemote}" Classes="hosts" />
+                </ScrollViewer>
             </TabItem>
         </TabControl>
-        <controls:SubmitButtons Grid.Row="1" Margin="0 10" HorizontalAlignment="Stretch"
-                                BooleanSubmit="{Binding BooleanSubmitCommand}"
+        <controls:SubmitButtons Grid.Row="1" BooleanSubmit="{Binding BooleanSubmitCommand}"
                                 AbortButtonTooltip="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowDismissButtonToolTipText}"
                                 SubmitButtonTooltip="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowConfirmButtonToolTipText}"
                                 SubmitButtonIconKind="FloppyDisk" />

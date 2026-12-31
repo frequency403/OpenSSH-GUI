@@ -52,31 +52,36 @@
                         HorizontalAlignment="Right"
                         Spacing="8">
 
-                <Button x:Name="PART_YesButton"
-                        Content="{x:Static resources:DialogTexts.Yes}"
-                        MinWidth="88"
-                        IsVisible="False"
-                        Click="OnYesClick" />
-
-                <Button x:Name="PART_NoButton"
-                        Content="{x:Static resources:DialogTexts.No}"
-                        MinWidth="88"
-                        IsVisible="False"
-                        Click="OnNoClick" />
-
-                <Button x:Name="PART_OkButton"
-                        Content="{x:Static resources:DialogTexts.Ok}"
-                        MinWidth="88"
-                        IsDefault="True"
-                        IsVisible="False"
-                        Click="OnOkClick" />
-
-                <Button x:Name="PART_CancelButton"
-                        Content="{x:Static resources:DialogTexts.Cancel}"
+                <Button Classes="filled" x:Name="PART_CancelButton"
+                        ToolTip.Tip="{x:Static resources:DialogTexts.Cancel}" AutomationProperties.Name="{x:Static resources:DialogTexts.Cancel}" Background="{DynamicResource DisconnectedBrush}" MinHeight="32" HorizontalContentAlignment="Center"
                         MinWidth="88"
                         IsCancel="True"
                         IsVisible="False"
-                        Click="OnCancelClick" />
+                        Click="OnCancelClick">
+                    <avalonia:MaterialIcon Kind="Cancel" />
+                </Button>
+                <Button Classes="filled" x:Name="PART_NoButton"
+                        ToolTip.Tip="{x:Static resources:DialogTexts.No}" AutomationProperties.Name="{x:Static resources:DialogTexts.No}" Background="{DynamicResource RevokedBrush}" MinHeight="32" HorizontalContentAlignment="Center"
+                        MinWidth="88"
+                        IsVisible="False"
+                        Click="OnNoClick">
+                    <avalonia:MaterialIcon Kind="Close" />
+                </Button>
+                <Button Classes="filled" x:Name="PART_YesButton"
+                        ToolTip.Tip="{x:Static resources:DialogTexts.Yes}" AutomationProperties.Name="{x:Static resources:DialogTexts.Yes}" Background="{DynamicResource VerifiedBrush}" MinHeight="32" HorizontalContentAlignment="Center"
+                        MinWidth="88"
+                        IsVisible="False"
+                        Click="OnYesClick">
+                    <avalonia:MaterialIcon Kind="Check" />
+                </Button>
+                <Button Classes="filled" x:Name="PART_OkButton"
+                        ToolTip.Tip="{x:Static resources:DialogTexts.Ok}" AutomationProperties.Name="{x:Static resources:DialogTexts.Ok}" Background="{DynamicResource VerifiedBrush}" MinHeight="32" HorizontalContentAlignment="Center"
+                        MinWidth="88"
+                        IsDefault="True"
+                        IsVisible="False"
+                        Click="OnOkClick">
+                    <avalonia:MaterialIcon Kind="Check" />
+                </Button>
             </StackPanel>
         </Grid>
     </Border>

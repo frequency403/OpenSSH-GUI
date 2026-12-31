@@ -7,79 +7,69 @@
         xmlns:controls="clr-namespace:OpenSSH_GUI.Resources.Controls"
         x:Class="OpenSSH_GUI.Views.EditSshdConfigWindow"
         x:DataType="viewModels:EditSshdConfigViewModel"
-        Width="900"
+        Width="720"
         Height="720"
-        MinWidth="650"
+        MinWidth="560"
         MinHeight="450"
         Title="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowTitle}">
-    <Grid RowDefinitions="Auto * Auto Auto" RowSpacing="10" Margin="10">
-
-        <!-- Computer and mode -->
-
-        <Grid Grid.Row="0" ColumnDefinitions="* Auto Auto" ColumnSpacing="5">
-            <ComboBox Name="LocationComboBox" Grid.Column="0" HorizontalAlignment="Stretch"
-                      AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowLocation}"
-                      IsEnabled="{Binding IsIdle}"
-                      ItemsSource="{Binding Locations}" SelectedItem="{Binding SelectedLocation}">
-                <ToolTip.Tip>
-                    <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowLocation}" />
-                </ToolTip.Tip>
-                <ComboBox.ItemTemplate>
-                    <DataTemplate DataType="viewModels:EditSshdConfigViewModel+Location">
-                        <TextBlock Text="{Binding Name}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <ToggleButton Name="GraphicalButton" Grid.Column="1" IsChecked="{Binding IsGraphical}"
-                          AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowGraphical}">
-                <ToolTip.Tip>
-                    <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowGraphical}" />
-                </ToolTip.Tip>
-                <avalonia:MaterialIcon Kind="FormSelect" />
-            </ToggleButton>
-            <ToggleButton Name="TextButton" Grid.Column="2" IsChecked="{Binding !IsGraphical}"
-                          AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowText}">
-                <ToolTip.Tip>
-                    <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowText}" />
-                </ToolTip.Tip>
-                <avalonia:MaterialIcon Kind="TextBoxEditOutline" />
-            </ToggleButton>
-        </Grid>
-
-        <!-- Form -->
-
-        <Border Grid.Row="1" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" IsVisible="{Binding IsGraphical}">
-            <ScrollViewer>
-                <StackPanel Grid.IsSharedSizeScope="True" Margin="10" Spacing="8">
-                    <Grid ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Keyword" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Reset" />
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="Effective" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" FontWeight="Bold" Text="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowSetting}" />
-                        <TextBlock Grid.Column="1" FontWeight="Bold" Text="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowValue}" />
-                        <TextBlock Grid.Column="3" FontWeight="Bold" Text="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowEffective}" />
-                    </Grid>
-                    <ItemsControl Name="FieldList" ItemsSource="{Binding Fields}" IsEnabled="{Binding Files.Count}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Spacing="8" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="viewModels:SshdConfigField">
-                                <Grid ColumnSpacing="10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Keyword" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Reset" />
-                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Effective" />
-                                    </Grid.ColumnDefinitions>
-                                    <Border Grid.Column="0" Background="Transparent" ToolTip.Tip="{Binding Description}">
-                                        <TextBlock Text="{Binding Keyword}" VerticalAlignment="Center" />
-                                    </Border>
+    <Window.Styles>
+        <Style Selector="ToggleButton.segment">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="10 6" />
+        </Style>
+    </Window.Styles>
+    <Grid RowDefinitions="Auto * Auto Auto" RowSpacing="12" Margin="20 16">
+        <Border Classes="card">
+            <Border Classes="row" BorderThickness="0">
+                <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
+                    <avalonia:MaterialIcon Kind="ServerSecurity" />
+                    <ComboBox Name="LocationComboBox" Grid.Column="1" HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowLocation}"
+                              IsEnabled="{Binding IsIdle}"
+                              ItemsSource="{Binding Locations}" SelectedItem="{Binding SelectedLocation}">
+                        <ToolTip.Tip>
+                            <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowLocation}" />
+                        </ToolTip.Tip>
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate DataType="viewModels:EditSshdConfigViewModel+Location">
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Border Grid.Column="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" ClipToBounds="True">
+                        <StackPanel Orientation="Horizontal">
+                            <ToggleButton Name="GraphicalButton" Classes="segment" IsChecked="{Binding IsGraphical}"
+                                          ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowGraphical}"
+                                          AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowGraphical}">
+                                <avalonia:MaterialIcon Kind="FormSelect" />
+                            </ToggleButton>
+                            <ToggleButton Name="TextButton" Classes="segment" IsChecked="{Binding !IsGraphical}"
+                                          ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowText}"
+                                          AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowText}">
+                                <avalonia:MaterialIcon Kind="TextBoxEditOutline" />
+                            </ToggleButton>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+        </Border>
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding IsGraphical}">
+            <Border Classes="card" VerticalAlignment="Top">
+                <ItemsControl Name="FieldList" ItemsSource="{Binding Fields}" IsEnabled="{Binding Files.Count}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="viewModels:SshdConfigField">
+                            <Border Classes="row">
+                                <Grid ColumnDefinitions="* 260 Auto" ColumnSpacing="8">
+                                    <StackPanel VerticalAlignment="Center" Spacing="2" Background="Transparent" ToolTip.Tip="{Binding Description}">
+                                        <TextBlock Text="{Binding Keyword}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6"
+                                                    IsVisible="{Binding Effective, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                            <TextBlock Classes="label" FontSize="12" Text="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowEffective}" />
+                                            <TextBlock Classes="label" FontSize="12" Text="{Binding Effective}" MaxWidth="300" TextTrimming="CharacterEllipsis"
+                                                       ToolTip.Tip="{Binding Effective}" />
+                                        </StackPanel>
+                                    </StackPanel>
                                     <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" IsVisible="{Binding HasChoices}"
                                               AutomationProperties.Name="{Binding Keyword}"
                                               PlaceholderText="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowDefault}"
@@ -90,79 +80,65 @@
                                              PlaceholderText="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowDefault}"
                                              Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
                                              ToolTip.Tip="{Binding Source}" />
-                                    <Button Grid.Column="2" Classes="reset"
-                                            AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowReset}"
+
+                                    <Button Grid.Column="2" Classes="quiet reset" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowReset}" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowReset}"
                                             IsEnabled="{Binding Value, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                            Command="{Binding $parent[ItemsControl].((viewModels:EditSshdConfigViewModel)DataContext).ResetCommand}"
-                                            CommandParameter="{Binding}">
-                                        <ToolTip.Tip>
-                                            <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowReset}" />
-                                        </ToolTip.Tip>
-                                        <avalonia:MaterialIcon Kind="Restore" />
+                                            Command="{Binding $parent[ItemsControl].((viewModels:EditSshdConfigViewModel)DataContext).ResetCommand}" CommandParameter="{Binding}">
+                                        <avalonia:MaterialIcon Kind="Restore" Foreground="{DynamicResource InfoBrush}" />
                                     </Button>
-                                    <TextBlock Grid.Column="3" Text="{Binding Effective}" MaxWidth="220" TextTrimming="CharacterEllipsis"
-                                               ToolTip.Tip="{Binding Effective}" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource ForegroundSecondaryBrush}" />
                                 </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </ScrollViewer>
-        </Border>
-
-        <!-- Text -->
-
-        <Grid Grid.Row="1" RowDefinitions="Auto *" RowSpacing="10" IsVisible="{Binding !IsGraphical}">
-            <Grid Grid.Row="0" ColumnDefinitions="* Auto" ColumnSpacing="5">
-                <ComboBox Name="FileComboBox" Grid.Column="0" HorizontalAlignment="Stretch"
-                          AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowFile}"
-                          ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile}">
-                    <ToolTip.Tip>
-                        <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowFile}" />
-                    </ToolTip.Tip>
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate DataType="viewModels:EditSshdConfigViewModel+SshdConfigDocument">
-                            <TextBlock Text="{Binding Path}" />
+                            </Border>
                         </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <Button Name="SearchButton" Grid.Column="1" Command="{Binding #ConfigEditor.OpenSearch}"
-                        AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowSearch}">
-                    <ToolTip.Tip>
-                        <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowSearch}" />
-                    </ToolTip.Tip>
-                    <avalonia:MaterialIcon Kind="Magnify" />
-                </Button>
-            </Grid>
-            <Border Grid.Row="1" BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}">
-                <controls:SshConfigEditor Name="ConfigEditor" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowTitle}"
-                                          Document="{Binding SelectedFile.Document}"
-                                          IsEnabled="{Binding SelectedFile, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                          ShowLineNumbers="True"
-                                          LineNumbersForeground="{DynamicResource ForegroundSecondaryBrush}"
-                                          Foreground="{DynamicResource ForegroundPrimaryBrush}"
-                                          Background="{DynamicResource SurfaceElevatedBrush}"
-                                          FontSize="{DynamicResource SystemFontSize}"
-                                          FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace">
-                    <controls:SshConfigEditor.Styles>
-                        <Style Selector="editing|TextArea">
-                            <Setter Property="SelectionBrush" Value="{DynamicResource SelectionBrush}" />
-                        </Style>
-                    </controls:SshConfigEditor.Styles>
-                </controls:SshConfigEditor>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </Border>
-        </Grid>
-
+        </ScrollViewer>
+        <Border Grid.Row="1" Classes="card" IsVisible="{Binding !IsGraphical}">
+            <Grid RowDefinitions="Auto *">
+                <Border Classes="row" BorderThickness="0 0 0 1">
+                    <Grid ColumnDefinitions="* Auto" ColumnSpacing="8">
+                        <ComboBox Name="FileComboBox" Grid.Column="0" HorizontalAlignment="Stretch"
+                                  AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowFile}"
+                                  ItemsSource="{Binding Files}" SelectedItem="{Binding SelectedFile}">
+                            <ToolTip.Tip>
+                                <Label Content="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowFile}" />
+                            </ToolTip.Tip>
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate DataType="viewModels:EditSshdConfigViewModel+SshdConfigDocument">
+                                    <TextBlock Text="{Binding Path}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Button Name="SearchButton" Grid.Column="1" Classes="quiet" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowSearch}"
+                                AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshConfigWindowSearch}"
+                                Command="{Binding #ConfigEditor.OpenSearch}">
+                            <avalonia:MaterialIcon Kind="Magnify" Foreground="{DynamicResource InfoBrush}" />
+                        </Button>
+                    </Grid>
+                </Border>
+                <Panel Grid.Row="1">
+                    <controls:SshConfigEditor Name="ConfigEditor" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowTitle}"
+                                              Document="{Binding SelectedFile.Document}"
+                                              IsEnabled="{Binding SelectedFile, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                              ShowLineNumbers="True"
+                                              LineNumbersForeground="{DynamicResource ForegroundSecondaryBrush}"
+                                              Foreground="{DynamicResource ForegroundPrimaryBrush}"
+                                              Background="{DynamicResource SurfaceElevatedBrush}"
+                                              FontSize="{DynamicResource SystemFontSize}"
+                                              FontFamily="Cascadia Mono, Consolas, Menlo, DejaVu Sans Mono, monospace">
+                        <controls:SshConfigEditor.Styles>
+                            <Style Selector="editing|TextArea">
+                                <Setter Property="SelectionBrush" Value="{DynamicResource SelectionBrush}" />
+                            </Style>
+                        </controls:SshConfigEditor.Styles>
+                    </controls:SshConfigEditor>
+                </Panel>
+            </Grid>
+        </Border>
         <TextBlock Name="ErrorTextBlock" Grid.Row="2" Text="{Binding ErrorText}" TextWrapping="Wrap"
-                   IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                   Foreground="{DynamicResource DangerBrush}" />
-
-        <controls:SubmitButtons Grid.Row="3" Height="35" HorizontalAlignment="Stretch"
-                                IsEnabled="{Binding IsIdle}"
-                                BooleanSubmit="{Binding BooleanSubmitCommand}"
+                   IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Foreground="{DynamicResource DangerBrush}" />
+        <controls:SubmitButtons Grid.Row="3" IsEnabled="{Binding IsIdle}" BooleanSubmit="{Binding BooleanSubmitCommand}"
                                 AbortButtonTooltip="{x:Static openSshGui:StringsAndTexts.EditKnownHostsWindowDismissButtonToolTipText}"
-                                SubmitButtonTooltip="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowSave}"
-                                SubmitButtonIconKind="FloppyDisk" />
+                                SubmitButtonTooltip="{x:Static openSshGui:StringsAndTexts.EditSshdConfigWindowSave}" SubmitButtonIconKind="FloppyDisk" />
     </Grid>
 </Window>
