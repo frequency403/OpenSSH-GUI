@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -37,6 +38,7 @@ namespace OpenSSH_GUI.Tests.ViewModels;
 [Trait("Category", "UI")]
 public sealed class KeyHintsUiTests : IDisposable
 {
+    private readonly IMutableConfiguration<ApplicationConfiguration> _configuration = Substitute.For<IMutableConfiguration<ApplicationConfiguration>>();
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("osg-");
     private readonly IDirectoryCrawler _crawler = Substitute.For<IDirectoryCrawler>();
     private readonly IFileOwnershipService _ownership = Substitute.For<IFileOwnershipService>();
@@ -61,9 +63,8 @@ public sealed class KeyHintsUiTests : IDisposable
         services.AddSingleton(Substitute.For<IHostKeyTrustPrompt>());
         services.AddSingleton(Substitute.For<IKnownHostKeyStore>());
         services.AddSingleton(Substitute.For<IDialogHost>());
-        var configuration = Substitute.For<IMutableConfiguration<ApplicationConfiguration>>();
-        configuration.Current.Returns(ApplicationConfiguration.Default);
-        services.AddSingleton(configuration);
+        _configuration.Current.Returns(ApplicationConfiguration.Default);
+        services.AddSingleton(_configuration);
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
         services.AddSingleton(_git);
         services.AddSingleton(_sshdConfig);
@@ -170,13 +171,14 @@ public sealed class KeyHintsUiTests : IDisposable
         window.Close();
     }
 
+    /// <summary>The settings can contain no Git host. Lines only separate visible entries.</summary>
     [AvaloniaTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task GitMenu_OffersToSignCommitsOnlyIfGitCanBeStarted(bool available)
+    [InlineData(true, "GitHub|GitLab|-|Sign|-|Manage")]
+    [InlineData(false, "Sign|-|Manage")]
+    public async Task GitMenu_SeparatesTheHostsFromTheOtherEntries(bool hasHosts, string expected)
     {
         CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
-        _git.IsAvailable.Returns(available);
+        if (!hasHosts) _configuration.Current.Returns(CreateConfigurationWithoutGitHosts());
         var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
         var button = Find<Button>(window, "GitButton");
         await WaitAsync(() => button.IsEffectivelyEnabled);
@@ -184,9 +186,52 @@ public sealed class KeyHintsUiTests : IDisposable
         Press(window, button);
         Dispatcher.UIThread.RunJobs();
 
-        button.Flyout.ShouldBeAssignableTo<MenuFlyout>()!.Items.OfType<MenuItem>().Where(item => item.IsVisible).Select(item => item.Header)
-            .ShouldBe(["GitHub", "GitLab", ..available ? [StringsAndTexts.MainWindowGitSignCommits] : Array.Empty<string>(), StringsAndTexts.MainWindowGitManageHosts]);
+        var visible = button.Flyout.ShouldBeAssignableTo<MenuFlyout>()!.Items.OfType<Control>().Where(item => item.IsVisible)
+            .Select(item => item is MenuItem { Header: string header } ? header : "-");
+        string.Join('|', visible).ShouldBe(
+            expected.Replace("Sign", StringsAndTexts.MainWindowGitSignCommits).Replace("Manage", StringsAndTexts.MainWindowGitManageHosts));
         window.Close();
+    }
+
+    /// <summary>A Flatpak cannot start Git.</summary>
+    [AvaloniaFact]
+    public async Task SignCommits_GitCannotBeStarted_CopiesTheCommandsAndShowsThem()
+    {
+        const string commands = "git config --global gpg.format ssh";
+        CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
+        _git.IsAvailable.Returns(false);
+        _git.GetSigningCommands(Arg.Any<SshKeyFile>()).Returns(commands);
+        var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
+        var button = Find<Button>(window, "GitButton");
+        await WaitAsync(() => button.IsEffectivelyEnabled);
+        Press(window, button);
+        Dispatcher.UIThread.RunJobs();
+
+        var item = button.Flyout.ShouldBeAssignableTo<MenuFlyout>()!.Items.OfType<MenuItem>()
+            .Single(item => StringsAndTexts.MainWindowGitSignCommits.Equals(item.Header));
+        item.IsEffectivelyEnabled.ShouldBeTrue();
+        item.Command.ShouldNotBeNull().Execute(item.CommandParameter);
+        await WaitAsync(() => _messages.Count == 1);
+
+        _messages[0].ShouldContain(commands);
+        (await window.Clipboard!.TryGetTextAsync()).ShouldBe(commands);
+        await _git.DidNotReceiveWithAnyArgs().GetSigningChangesAsync(null!, Token);
+        await _git.DidNotReceiveWithAnyArgs().ApplyAsync(null!, Token);
+        window.Close();
+    }
+
+    private static ApplicationConfiguration CreateConfigurationWithoutGitHosts()
+    {
+        var defaults = ApplicationConfiguration.Default;
+        return new ApplicationConfiguration
+        {
+            LookupPaths = defaults.LookupPaths,
+            PreferredTheme = defaults.PreferredTheme,
+            LogLevel = defaults.LogLevel,
+            FontSize = defaults.FontSize,
+            LoggerConfiguration = defaults.LoggerConfiguration,
+            GitHosts = []
+        };
     }
 
     [AvaloniaTheory]

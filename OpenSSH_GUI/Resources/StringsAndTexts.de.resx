@@ -484,6 +484,13 @@ Fahren Sie nur fort, wenn Sie diesen Fingerprint überprüft haben. Diesem Host 
     <data name="MainWindowGitSettingBefore" xml:space="preserve">
         <value>(bisher: {0})</value>
     </data>
+    <data name="MainWindowGitSignCommands" xml:space="preserve">
+        <value>Diese Befehle sind in der Zwischenablage. Führen Sie sie in einem Terminal aus, dann signiert Git alle Ihre Commits mit diesem Schlüssel:
+
+{0}
+
+Vorhandene Werte werden dabei ersetzt. Die Flatpak-Version kann Git nicht starten und diese Werte deshalb hier nicht anzeigen. Für die Kennzeichnung „Verified“ braucht GitHub den öffentlichen Schlüssel ein zweites Mal, mit dem Schlüsseltyp „Signing Key“.</value>
+    </data>
     <data name="MainWindowGitSignDone" xml:space="preserve">
         <value>Git signiert Ihre Commits mit {0}. Für die Kennzeichnung „Verified“ braucht GitHub den öffentlichen Schlüssel ein zweites Mal, mit dem Schlüsseltyp „Signing Key“.</value>
     </data>

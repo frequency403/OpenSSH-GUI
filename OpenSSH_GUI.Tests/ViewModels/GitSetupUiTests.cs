@@ -183,6 +183,23 @@ public sealed class GitSetupUiTests : IDisposable
         window.Close();
     }
 
+    /// <summary>The user of a Flatpak runs the commands in a terminal. The shell must not change the path.</summary>
+    [AvaloniaFact]
+    public async Task SigningCommands_RunInAShell_SetTheKey()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The commands are for the shell of a Linux system.");
+        const string name = "it's my $HOME key";
+        var key = await CreateKeyAsync(name);
+        var commands = _services.GetRequiredService<IGitConfigService>().GetSigningCommands(key);
+
+        var result = await Process.RunAndCaptureTextAsync(
+            new ProcessStartInfo("sh", ["-ec", commands]) { RedirectStandardError = true, RedirectStandardOutput = true }, Token);
+
+        result.ExitStatus.ExitCode.ShouldBe(0, result.StandardError);
+        (await _services.GetRequiredService<IGitConfigService>().GetSigningChangesAsync(key, Token)).ShouldBeEmpty();
+        (await GitAsync(_home.FullName, "config", "--global", "--get", "user.signingkey")).TrimEnd('\n').ShouldBe(SshPath($"{name}.pub"));
+    }
+
     [AvaloniaFact]
     public async Task Menu_PuttyKey_OffersOnlyWhatWorksWithIt()
     {

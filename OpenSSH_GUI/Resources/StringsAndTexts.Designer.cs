@@ -321,6 +321,12 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string MainWindowGitSignCommands {
+            get {
+                return ResourceManager.GetString("MainWindowGitSignCommands", resourceCulture);
+            }
+        }
+        
         public static string MainWindowGitSignDone {
             get {
                 return ResourceManager.GetString("MainWindowGitSignDone", resourceCulture);

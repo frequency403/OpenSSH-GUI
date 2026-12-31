@@ -205,7 +205,7 @@ This needs Git 2.34 or later. GitHub shows commits as verified after you added t
 
 Keys in the PuTTY format must be [converted](#key-details) for the SSH config and for signing.
 
-The Flatpak version cannot start Git, so its menu does not offer to sign commits. Run the three commands above instead.
+The Flatpak version cannot start Git. There, the menu entry copies the three commands above with the path of your key, and you run them in a terminal. It cannot show the previous values. `git config --global --list` lists them.
 
 ### SSH config editor
 

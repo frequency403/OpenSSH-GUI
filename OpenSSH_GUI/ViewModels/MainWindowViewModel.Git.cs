@@ -88,13 +88,24 @@ public partial class MainWindowViewModel
         }
     }
 
-    /// <summary>Lets Git sign every commit with the key, after a confirmation that names all changes.</summary>
+    /// <summary>Lets Git sign every commit with the key, after a confirmation that names all changes. A Flatpak cannot start Git, so there the user gets the commands.</summary>
     [ReactiveCommand]
     private async Task SignCommitsAsync(SshKeyFile key, CancellationToken cancellationToken = default)
     {
         var title = StringsAndTexts.MainWindowGitSignCommits;
         try
         {
+            if (!_gitConfigService.IsAvailable)
+            {
+                var commands = _gitConfigService.GetSigningCommands(key);
+                if (GetTopLevel() is not { Clipboard: { } clipboard }) return;
+                await clipboard.SetValueAsync(DataFormat.Text, commands);
+                await clipboard.FlushAsync();
+                await _messageBoxProvider.ShowMessageBoxAsync(
+                    title, string.Format(StringsAndTexts.MainWindowGitSignCommands, commands), MessageBoxButtons.Ok, MaterialIconKind.InformationOutline);
+                return;
+            }
+
             var changes = await _gitConfigService.GetSigningChangesAsync(key, cancellationToken);
             if (changes.Count > 0)
             {

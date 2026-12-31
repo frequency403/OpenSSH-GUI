@@ -497,6 +497,13 @@ Only continue if you have verified this fingerprint. Trust this host and add the
     <data name="MainWindowGitSettingBefore" xml:space="preserve">
         <value>(before: {0})</value>
     </data>
+    <data name="MainWindowGitSignCommands" xml:space="preserve">
+        <value>These commands are in the clipboard. Run them in a terminal, and Git signs all your commits with this key:
+
+{0}
+
+They replace existing values. The Flatpak version cannot start Git, so it cannot show these values here. For the label "Verified", GitHub needs the public key a second time, with the key type "Signing Key".</value>
+    </data>
     <data name="MainWindowGitSignDone" xml:space="preserve">
         <value>Git signs your commits with {0}. For the label "Verified", GitHub needs the public key a second time, with the key type "Signing Key".</value>
     </data>

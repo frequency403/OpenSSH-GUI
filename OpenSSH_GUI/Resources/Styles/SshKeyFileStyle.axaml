@@ -159,7 +159,6 @@
                             </DataTemplate>
                         </controls:GitMenuFlyout.HostTemplate>
                         <MenuItem Header="{x:Static openSshGui:StringsAndTexts.MainWindowGitSignCommits}"
-                                  IsVisible="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).CanSignCommits}"
                                   IsEnabled="{Binding !IsPuttyKey}" ToolTip.ShowOnDisabled="True"
                                   ToolTip.ServiceEnabled="{Binding IsPuttyKey}"
                                   ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowGitNeedsOpenSshFormat}"
@@ -169,7 +168,7 @@
                                 <avalonia:MaterialIcon Kind="SignatureFreehand" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <Separator IsVisible="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).CanSignCommits}" />
+                        <Separator />
                         <MenuItem Header="{x:Static openSshGui:StringsAndTexts.MainWindowGitManageHosts}"
                                   Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ManageGitHostsCommand}">
                             <MenuItem.Icon>
