@@ -92,6 +92,14 @@ public static class SshConfigTextEditor
         return text.Contains('\n') ? "\n" : Environment.NewLine;
     }
 
+    /// <summary>
+    ///     Returns a value indicating whether <see cref="AddHost" /> can write <paramref name="value" /> as an alias, host name
+    ///     or user name.
+    /// </summary>
+    /// <param name="value">The value to check.</param>
+    public static bool IsToken(string value) =>
+        value.Length > 0 && !value.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c is '"' or '\'' or '\\' or '=' or CommentMarker);
+
     private static string[] SplitLines(string text) => text.ReplaceLineEndings("\n").Split('\n');
 
     private static bool IsWildcard(string pattern) => pattern.AsSpan().ContainsAny('*', '?');
@@ -113,10 +121,9 @@ public static class SshConfigTextEditor
         }
     }
 
-    private static string RequireToken(string value, string name) =>
-        value.Length > 0 && !value.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c is '"' or '\'' or '\\' or '=' or CommentMarker)
-            ? value
-            : throw new ArgumentException($"'{value}' is not a valid value.", name);
+    private static string RequireToken(string value, string name) => IsToken(value)
+        ? value
+        : throw new ArgumentException($"'{value}' is not a valid value.", name);
 
     private static string Quote(string path)
     {

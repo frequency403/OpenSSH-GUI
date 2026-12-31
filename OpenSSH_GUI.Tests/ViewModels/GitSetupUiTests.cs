@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using Material.Icons;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using NSubstitute;
 using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Extensions;
@@ -23,6 +24,7 @@ using OpenSSH_GUI.SshConfig.Extensions;
 using OpenSSH_GUI.Tests.Headless;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
+using Serilog.Core;
 using Shouldly;
 using SshNet.Keygen;
 using Xunit;
@@ -36,6 +38,9 @@ public sealed class GitSetupUiTests : IDisposable
 {
     private const string GitConfigVariable = "GIT_CONFIG_GLOBAL";
     private static readonly string HomeVariable = OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME";
+    private static readonly GitHost GitHub = ApplicationConfiguration.Default.GitHosts[0];
+    private static readonly GitHost GitLab = ApplicationConfiguration.Default.GitHosts[1];
+    private readonly IHost _configuration;
     private readonly DirectoryInfo _home = Directory.CreateTempSubdirectory("osg-");
     private readonly List<string> _messages = [];
     private readonly string? _originalGitConfig = Environment.GetEnvironmentVariable(GitConfigVariable);
@@ -54,11 +59,15 @@ public sealed class GitSetupUiTests : IDisposable
             .Returns(_ => _answer);
         var dialogHost = Substitute.For<IDialogHost>();
         dialogHost.ShowDialog(Arg.Do<EditSshConfigWindow>(window => _dialog = window)).Returns(Task.CompletedTask);
+        dialogHost.ShowDialog(Arg.Do<ApplicationSettingsWindow>(window => _dialog = window)).Returns(Task.CompletedTask);
+        ApplicationConfiguration.LoadOrRepair(SettingsPath);
+        _configuration = new HostBuilder().AddMutableConfiguration(SettingsPath, SourceGenerationContext.Default.ApplicationConfiguration).Build();
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(Application.Current!);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddSshConfig(SshPath("config"), true, false).Build());
-        services.AddSingleton(Substitute.For<IMutableConfiguration<ApplicationConfiguration>>());
+        services.AddSingleton(Configuration);
+        services.AddSingleton(new LoggingLevelSwitch());
         services.AddSingleton(messageBoxes);
         services.AddSingleton(dialogHost);
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());
@@ -78,15 +87,19 @@ public sealed class GitSetupUiTests : IDisposable
         services.AddTransient<SshKeyFile>();
         services.RegisterViewWithViewModel<MainWindow, MainWindowViewModel>();
         services.RegisterViewWithViewModel<EditSshConfigWindow, EditSshConfigViewModel>();
+        services.RegisterViewWithViewModel<ApplicationSettingsWindow, ApplicationSettingsViewModel>();
         _services = services.BuildServiceProvider();
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+    private IMutableConfiguration<ApplicationConfiguration> Configuration => _configuration.Services.GetRequiredService<IMutableConfiguration<ApplicationConfiguration>>();
+    private string SettingsPath => Path.Combine(_home.FullName, "settings", "settings.json");
     private string GitConfigPath => Path.Combine(_home.FullName, "gitconfig");
 
     public void Dispose()
     {
         _services.Dispose();
+        _configuration.Dispose();
         Environment.SetEnvironmentVariable(HomeVariable, _originalHome);
         Environment.SetEnvironmentVariable(GitConfigVariable, _originalGitConfig);
         // Git writes its objects write-protected, and Windows does not delete such files.
@@ -102,10 +115,10 @@ public sealed class GitSetupUiTests : IDisposable
         var work = await CreateKeyAsync("id_work");
         var window = await ShowAsync();
 
-        await AddHostAsync(window, home, GitHost.GitHub);
-        await AddHostAsync(window, work, GitHost.GitHub);
-        await AddHostAsync(window, home, GitHost.GitHub);
-        await AddHostAsync(window, home, GitHost.GitLab);
+        await AddHostAsync(window, home, GitHub);
+        await AddHostAsync(window, work, GitHub);
+        await AddHostAsync(window, home, GitHub);
+        await AddHostAsync(window, home, GitLab);
 
         (await File.ReadAllTextAsync(SshPath("config"), Token)).ShouldBe(
             """
@@ -143,14 +156,14 @@ public sealed class GitSetupUiTests : IDisposable
         var window = await ShowAsync();
 
         _answer = MessageBoxResult.No;
-        Execute(OpenMenu(window, key).Items.OfType<MenuItem>().Last());
+        Execute(SignItem(OpenMenu(window, key)));
         await WaitAsync(() => _messages.Count == 1);
         _messages[0].ShouldContain("OLD2");
         _messages[0].ShouldContain("commit.gpgsign = true");
         (await File.ReadAllTextAsync(GitConfigPath, Token)).ShouldBe(original);
 
         _answer = MessageBoxResult.Yes;
-        Execute(OpenMenu(window, key).Items.OfType<MenuItem>().Last());
+        Execute(SignItem(OpenMenu(window, key)));
         await WaitAsync(() => _messages.Count == 3);
         _messages[2].ShouldBe(string.Format(StringsAndTexts.MainWindowGitSignDone, "id_sign"));
 
@@ -163,7 +176,7 @@ public sealed class GitSetupUiTests : IDisposable
         await GitAsync(repository, "-c", $"gpg.ssh.allowedSignersFile={signers}", "verify-commit", "HEAD");
 
         // Everything is set up already, so there is nothing to confirm.
-        Execute(OpenMenu(window, key).Items.OfType<MenuItem>().Last());
+        Execute(SignItem(OpenMenu(window, key)));
         await WaitAsync(() => _messages.Count == 4);
         _messages[3].ShouldBe(_messages[2]);
         window.Close();
@@ -175,7 +188,7 @@ public sealed class GitSetupUiTests : IDisposable
         var key = await CreateKeyAsync("id_putty.ppk", SshKeyFormat.PuTTYv3);
         var menu = OpenMenu(await ShowAsync(), key);
 
-        foreach (var (host, name) in new[] { (GitHost.GitHub, "GitHub"), (GitHost.GitLab, "GitLab") })
+        foreach (var (host, name) in new[] { (GitHub, "GitHub"), (GitLab, "GitLab") })
         {
             var items = HostMenu(menu, host).Items.OfType<MenuItem>().ToArray();
             HostMenu(menu, host).Header.ShouldBe(name);
@@ -183,7 +196,88 @@ public sealed class GitSetupUiTests : IDisposable
             items.Select(item => item.IsEffectivelyEnabled).ShouldBe([true, false, true]);
         }
 
-        menu.Items.OfType<MenuItem>().Last().IsEffectivelyEnabled.ShouldBeFalse();
+        SignItem(menu).IsEffectivelyEnabled.ShouldBeFalse();
+    }
+
+    /// <summary>From the settings to the menu and the SSH config, for a server of a company with an SSH port of its own.</summary>
+    [AvaloniaFact]
+    public async Task ManageHosts_OwnServer_IsInTheMenuAndKeepsItsPort()
+    {
+        await File.WriteAllTextAsync(SshPath("config"), string.Empty, Token);
+        var key = await CreateKeyAsync("id_work");
+        var window = await ShowAsync();
+        var settings = await OpenSettingsAsync(window, key);
+        var viewModel = settings.ViewModel!;
+
+        viewModel.AddGitHostCommand.Execute().Subscribe();
+        var form = viewModel.GitHostForm.ShouldNotBeNull();
+        form.Provider = GitProvider.Find("GitLab");
+        form.WebAddress = "git.example.com/gitlab";
+        form.KeyPage.ShouldBe("https://git.example.com/gitlab/-/user_settings/ssh_keys");
+        form.HostName = "ssh.example.com";
+        form.Port = 2222;
+        form.Name = "github";
+        viewModel.SubmitGitHostCommand.Execute(true).Subscribe();
+        form.ErrorText.ShouldBe(string.Format(StringsAndTexts.ApplicationSettingsGitHostNameExists, "github"));
+        form.Name = "Work";
+        form.WebAddress = "https://git.example.com";
+        form.HostName.ShouldBe("ssh.example.com");
+        viewModel.SubmitGitHostCommand.Execute(true).Subscribe();
+        await WaitAsync(() => Configuration.Current.GitHosts.Length == 3);
+        viewModel.GitHostForm.ShouldBeNull();
+
+        var host = new GitHost("Work", "ssh.example.com", new Uri("https://git.example.com/-/user_settings/ssh_keys"), "GitLab", Port: 2222);
+        Configuration.Current.GitHosts[2].ShouldBe(host);
+        await AddHostAsync(window, key, host);
+        (await File.ReadAllTextAsync(SshPath("config"), Token)).ReplaceLineEndings("\n").ShouldBe(
+            """
+            Host ssh.example.com
+                HostName ssh.example.com
+                User git
+                Port 2222
+                IdentityFile ~/.ssh/id_work
+                IdentitiesOnly yes
+
+            """.ReplaceLineEndings("\n"));
+
+        viewModel.EditGitHostCommand.Execute(host).Subscribe();
+        viewModel.GitHostForm!.WebAddress.ShouldBe("https://git.example.com");
+        viewModel.GitHostForm.User = "forge";
+        viewModel.SubmitGitHostCommand.Execute(true).Subscribe();
+        await WaitAsync(() => Configuration.Current.GitHosts[2].User == "forge");
+        Configuration.Current.GitHosts[2].ShouldBe(host with { User = "forge" });
+        settings.Close();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task ManageHosts_WithoutHosts_TheMenuStillOpensTheSettings()
+    {
+        var key = await CreateKeyAsync("id_home");
+        var window = await ShowAsync();
+        var settings = await OpenSettingsAsync(window, key);
+        foreach (var host in new[] { GitHub, GitLab }) settings.ViewModel!.RemoveGitHostCommand.Execute(host).Subscribe();
+        await WaitAsync(() => Configuration.Current.GitHosts is { Length: 0 });
+
+        ApplicationConfiguration.LoadOrRepair(SettingsPath).GitHosts.ShouldBeEmpty();
+        OpenMenu(window, key).Items.OfType<MenuItem>().Select(item => item.Header)
+            .ShouldBe([StringsAndTexts.MainWindowGitSignCommits, StringsAndTexts.MainWindowGitManageHosts]);
+        settings.Close();
+        window.Close();
+    }
+
+    private static MenuItem SignItem(MenuFlyout menu) =>
+        menu.Items.OfType<MenuItem>().Single(item => StringsAndTexts.MainWindowGitSignCommits.Equals(item.Header));
+
+    private async Task<ApplicationSettingsWindow> OpenSettingsAsync(MainWindow window, SshKeyFile key)
+    {
+        _dialog = null;
+        Execute(OpenMenu(window, key).Items.OfType<MenuItem>().Last());
+        await WaitAsync(() => _dialog is not null);
+        var settings = _dialog.ShouldBeOfType<ApplicationSettingsWindow>();
+        settings.Show();
+        Dispatcher.UIThread.RunJobs();
+        return settings;
     }
 
     private string SshPath(params string[] parts) => Path.Combine([_home.FullName, ".ssh", ..parts]);
@@ -207,7 +301,7 @@ public sealed class GitSetupUiTests : IDisposable
     private static MenuFlyout OpenMenu(MainWindow window, SshKeyFile key)
     {
         var button = window.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "GitButton" && ReferenceEquals(button.DataContext, key));
-        var menu = button.Flyout.ShouldBeOfType<MenuFlyout>();
+        var menu = button.Flyout.ShouldBeAssignableTo<MenuFlyout>()!;
         menu.Hide();
         Dispatcher.UIThread.RunJobs();
         button.Focus(NavigationMethod.Tab).ShouldBeTrue();

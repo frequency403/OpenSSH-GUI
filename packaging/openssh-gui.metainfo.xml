@@ -77,6 +77,10 @@
                     The application runs natively on Wayland. X11 is still used when there is no suitable Wayland compositor.
                 </p>
                 <p>
+                    The Git menu of a key can show your own servers: GitLab, Gitea, Forgejo, Bitbucket and others, with their own
+                    SSH port.
+                </p>
+                <p>
                     A backup also contains certificates and the files in ~/.ssh that the SSH config includes. Keys that a
                     server already has can no longer be uploaded a second time, and the key list shows the complete key type after
                     it was reloaded.

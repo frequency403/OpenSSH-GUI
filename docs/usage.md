@@ -181,15 +181,17 @@ Afterwards the application logs in with the key as a test and shows the result. 
 
 On Windows servers, OpenSSH reads the keys of administrators from `C:\ProgramData\ssh\administrators_authorized_keys`. The application does not change this file and shows a note if the login fails.
 
-### Set up a key for GitHub or GitLab
+### Set up a key for GitHub, GitLab or your own Git server
 
-![Menu that sets a key up for GitHub, GitLab and Git](images/git-setup.png)
+![Menu that sets a key up for Git hosts and Git](images/git-setup.png)
 
-This works from version 3.9.0. Each key has a blue button with the Git symbol. A key with a passphrase must be unlocked before. The menu has these entries for github.com and gitlab.com:
+This works from version 3.9.0. Each key has a blue button with the Git symbol. A key with a passphrase must be unlocked before. The menu has these entries for github.com, gitlab.com and [your own Git hosts](#git-hosts):
 
 - **Copy the public key and open the page:** the public key is in the clipboard, and the browser opens the page of your account where you paste it. The application does not sign in to your account and needs no access token.
 - **Add a host to the SSH config:** opens the SSH config editor with a new block for the key. Nothing is written before you save. If the config already has a host `github.com`, for example for a private account, the block gets an alias such as `github.com-id_work`. Use this alias in the address of the repository: `git clone git@github.com-id_work:company/project.git`.
-- **Test the login:** logs in like `ssh -T git@github.com` and shows the answer of the server, which names the account. On the first connection, compare the fingerprint with the ones that [GitHub](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) and [GitLab](https://docs.gitlab.com/user/gitlab_com/) publish.
+- **Test the login:** logs in like `ssh -T git@github.com`, directly and without the `ProxyJump` of the SSH config, and shows the answer of the server, which names the account. On the first connection, compare the fingerprint with the ones that [GitHub](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints) and [GitLab](https://docs.gitlab.com/user/gitlab_com/) publish.
+
+**Manage Git hosts** opens the list of these hosts in the settings (from version 3.11.0).
 
 **Sign commits with this key** changes the global configuration of Git after a confirmation that lists every change with its previous value:
 
@@ -288,6 +290,28 @@ Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). 
 | Cache Options | Delete log files older than N days; clear whole application cache |
 | Font Size | Numeric up/down; reset button restores the default |
 | Lookup Paths | Add/remove directories the key crawler searches |
+| Git hosts | The entries in the menu of the Git button, see below |
+
+#### Git hosts
+
+From version 3.11.0. The list contains GitHub and GitLab. You can add other websites, for example the GitLab server of your company, and change or remove every entry. The application needs no access token and does not sign in to the website. A server in a VPN works while your computer is connected to the VPN.
+
+![Input for a Git host](images/git-host.png)
+
+Choose the provider and enter the web address. The other fields are filled in, and you can change them:
+
+| Provider | Page for SSH keys | SSH port |
+|---|---|---|
+| GitHub, also Enterprise Server | `/settings/ssh/new` | 22 |
+| GitLab, also self-managed | `/-/user_settings/ssh_keys` | 22 |
+| Gitea / Forgejo, for example Codeberg | `/user/settings/keys` | 22 |
+| Bitbucket Cloud | `/account/settings/ssh-keys/` | 22 |
+| Bitbucket Data Center | `/plugins/servlet/ssh/account/keys` | 7999 |
+| Other provider | Copy the address from your browser | 22 |
+
+- **SSH host, port and user** are in the SSH address that the website shows for cloning: `ssh://git@gitlab.example.com:2222/group/project.git` means the host `gitlab.example.com`, the port 2222 and the user `git`. The port is also written to the SSH config, so that the short form `git@gitlab.example.com:group/project.git` works too.
+- An older version of a server can have another page for SSH keys. In this case, copy its address from your browser.
+- Azure DevOps works as "Other provider", but [only accepts RSA keys](https://learn.microsoft.com/en-us/azure/devops/repos/git/use-ssh-keys-to-authenticate).
 
 ### Connect to server
 

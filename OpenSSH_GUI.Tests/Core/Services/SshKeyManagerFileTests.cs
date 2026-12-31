@@ -39,7 +39,8 @@ public sealed class SshKeyManagerFileTests : IDisposable
             PreferredTheme = default,
             LogLevel = default,
             FontSize = 14,
-            LoggerConfiguration = LoggerConfiguration.Default
+            LoggerConfiguration = LoggerConfiguration.Default,
+            GitHosts = []
         });
         var writer = new KeyFileWriterService(NullLogger<KeyFileWriterService>.Instance);
         _manager = new SshKeyManager(

@@ -284,7 +284,11 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         ControlsWithoutName(await ShowAsync<EditSshConfigWindow, EditSshConfigViewModel>()).ShouldBeEmpty();
         ControlsWithoutName(await ShowAsync<ConnectToServerWindow, ConnectToServerViewModel>()).ShouldBeEmpty();
         ControlsWithoutName(await ShowAsync<MainWindow, MainWindowViewModel>(withLockedKey: true)).ShouldBeEmpty();
-        ControlsWithoutName(await ShowAsync<ApplicationSettingsWindow, ApplicationSettingsViewModel>()).ShouldBeEmpty();
+        var settings = await ShowAsync<ApplicationSettingsWindow, ApplicationSettingsViewModel>();
+        settings.ViewModel!.AddGitHostCommand.Execute().Subscribe();
+        Dispatcher.UIThread.RunJobs();
+        settings.GetVisualDescendants().OfType<TextBox>().ShouldContain(box => box.Name == "GitHostNameTextBox");
+        ControlsWithoutName(settings).ShouldBeEmpty();
     }
 
     [AvaloniaFact]

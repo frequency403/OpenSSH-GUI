@@ -55,7 +55,8 @@ public sealed class ImportKeyUiTests : IDisposable
             PreferredTheme = default,
             LogLevel = default,
             FontSize = 14,
-            LoggerConfiguration = LoggerConfiguration.Default
+            LoggerConfiguration = LoggerConfiguration.Default,
+            GitHosts = []
         });
         _messageBoxes.ShowMessageBoxAsync(Arg.Any<string>(), Arg.Do<string>(_messages.Add), Arg.Any<MessageBoxButtons>(), Arg.Any<MaterialIconKind>())
             .Returns(MessageBoxResult.Ok);

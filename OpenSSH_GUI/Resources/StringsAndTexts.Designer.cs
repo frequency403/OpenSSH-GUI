@@ -1682,5 +1682,131 @@ namespace OpenSSH_GUI.Resources {
                 return ResourceManager.GetString("SshdConfigX11Forwarding", resourceCulture);
             }
         }
+        
+        public static string MainWindowGitManageHosts {
+            get {
+                return ResourceManager.GetString("MainWindowGitManageHosts", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHosts {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHosts", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostsHint {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostsHint", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostAdd {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostAdd", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostEdit {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostEdit", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostRemove {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostRemove", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostSave {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostSave", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostCancel {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostCancel", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostProvider {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostProvider", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostOther {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostOther", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostWebAddress {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostWebAddress", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostName {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostName", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostKeyPage {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostKeyPage", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostHostName {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostHostName", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostPort {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostPort", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostUser {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostUser", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostInvalidName {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostInvalidName", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostNameExists {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostNameExists", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostInvalidKeyPage {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostInvalidKeyPage", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostInvalidHostName {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostInvalidHostName", resourceCulture);
+            }
+        }
+        
+        public static string ApplicationSettingsGitHostInvalidUser {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsGitHostInvalidUser", resourceCulture);
+            }
+        }
     }
 }

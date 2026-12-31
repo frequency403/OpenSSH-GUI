@@ -61,7 +61,9 @@ public sealed class KeyHintsUiTests : IDisposable
         services.AddSingleton(Substitute.For<IHostKeyTrustPrompt>());
         services.AddSingleton(Substitute.For<IKnownHostKeyStore>());
         services.AddSingleton(Substitute.For<IDialogHost>());
-        services.AddSingleton(Substitute.For<IMutableConfiguration<ApplicationConfiguration>>());
+        var configuration = Substitute.For<IMutableConfiguration<ApplicationConfiguration>>();
+        configuration.Current.Returns(ApplicationConfiguration.Default);
+        services.AddSingleton(configuration);
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
         services.AddSingleton(_git);
         services.AddSingleton(_sshdConfig);
@@ -182,9 +184,8 @@ public sealed class KeyHintsUiTests : IDisposable
         Press(window, button);
         Dispatcher.UIThread.RunJobs();
 
-        var items = button.Flyout.ShouldBeOfType<MenuFlyout>().Items.OfType<Control>().ToArray();
-        items.OfType<MenuItem>().Last().Header.ShouldBe(StringsAndTexts.MainWindowGitSignCommits);
-        items.Select(item => item.IsVisible).ShouldBe([true, true, available, available]);
+        button.Flyout.ShouldBeAssignableTo<MenuFlyout>()!.Items.OfType<MenuItem>().Where(item => item.IsVisible).Select(item => item.Header)
+            .ShouldBe(["GitHub", "GitLab", ..available ? [StringsAndTexts.MainWindowGitSignCommits] : Array.Empty<string>(), StringsAndTexts.MainWindowGitManageHosts]);
         window.Close();
     }
 

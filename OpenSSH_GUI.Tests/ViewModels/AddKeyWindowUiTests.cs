@@ -288,7 +288,8 @@ public sealed class AddKeyWindowUiTests : IDisposable
             PreferredTheme = defaults.PreferredTheme,
             LogLevel = defaults.LogLevel,
             FontSize = defaults.FontSize,
-            LoggerConfiguration = defaults.LoggerConfiguration
+            LoggerConfiguration = defaults.LoggerConfiguration,
+            GitHosts = []
         };
     }
 

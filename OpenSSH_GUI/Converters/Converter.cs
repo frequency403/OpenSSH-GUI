@@ -21,10 +21,9 @@ public static class Converter
         new(format => string.Format(StringsAndTexts.FileInfoWindowChangeFormatTo, EnumToString(format)));
 
     public static FuncValueConverter<PlatformID, string?> PlatformIdToStringConverter { get; } = new(ConvertPlatformId);
-    /// <summary>Joins a <see cref="GitHost" /> and a <see cref="SshKeyFile" /> into the parameter of a command.</summary>
-    public static FuncMultiValueConverter<object?, GitHostKey?> GitHostKeyConverter { get; } =
-        new(values => values.ToArray() is [GitHost host, SshKeyFile key] ? new GitHostKey(host, key) : null);
-
+    /// <summary>The name of a preset. Only <see cref="GitProvider.Other" /> is no product name.</summary>
+    public static FuncValueConverter<GitProvider?, string?> GitProviderNameConverter { get; } =
+        new(provider => provider == GitProvider.Other ? StringsAndTexts.ApplicationSettingsGitHostOther : provider?.Name);
     /// <summary>
     ///     Whether the connected server already has a key. The values are the <see cref="SshKeyFile.PrivateKeyFile" />, which is
     ///     missing while the key is locked, and the <see cref="ServerConnection.AuthorizedKeyBlobs" />.

@@ -9,7 +9,7 @@ OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH
 - list, add and remove the keys of the SSH agent (`ISshAgentService`, based on SshNet.Agent);
 - edit `known_hosts` and `authorized_keys` locally, and on remote servers over SFTP;
 - upload a public key to the connected server and test the login (`ServerConnectionService.InstallPublicKeyAsync`);
-- set a key up for GitHub and GitLab: open the key page, add a `Host` block, test the login, sign commits (`MainWindowViewModel.Git.cs`);
+- set a key up for GitHub, GitLab and other Git hosts of the settings: open the key page, add a `Host` block, test the login, sign commits (`MainWindowViewModel.Git.cs`);
 - save keys and SSH files in an encrypted backup and restore them (`ISshBackupService`, `MainWindowViewModel.Backup.cs`);
 - edit `sshd_config` on this computer and on the connected server (`ISshdConfigService`);
 - verify server host keys against `known_hosts` (TOFU);
@@ -121,6 +121,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 - App config is `ApplicationConfiguration` (`OpenSSH_GUI.Core/Configuration/`): `required` properties with DataAnnotations, validated on start.
 - JSON uses the source-generated `SourceGenerationContext`, declared at the bottom of `OpenSSH_GUI.Core/Configuration/ApplicationConfiguration.cs`. Add new serializable types there as `[JsonSerializable(typeof(X))]`.
 - Read app config via `IMutableConfiguration<ApplicationConfiguration>.Current` or `IOptionsMonitor<ApplicationConfiguration>` (`MutableConfiguration<T>` wraps the monitor). Write only through `IMutableConfiguration<T>` (`ExecuteConfigurationUpdateAsync` / `SetPropertyValueAsync`), which writes a temp file (`Path.GetTempFileName()`) and moves it over the target under a semaphore. React to the `ConfigurationChanged` event.
+- `GitHosts` holds the entries of the Git menu, and an empty list stays empty. `GitProvider.All` is the only place that knows the providers: a new one is one entry there, without other code. Everything else is "Other provider". The settings file can be edited by hand, so only use hosts with `GitHost.IsValid` (the key page is opened, so only `http` and `https`).
 - SSH config is **not** registered as options: inject `IConfiguration` and call `GetSection("SshConfig").Get<SshConfiguration>()` (as in `DirectoryCrawler`, `ConnectToServerViewModel`).
 
 ### Logging
@@ -213,9 +214,9 @@ Changes here need tests and careful review.
    - `InstallPublicKeyAsync` writes only to the connected server, after a confirmation in the main window. It tests the login with a connection of its own and the same host key check, and never replaces the current connection.
    - `WouldLockOut` makes the window ask before the last key of the current connection is removed.
    - Keep `OperationTimeout` and `KeepAliveInterval`: without a limit, a dead connection blocks a window forever. `ErrorOccurred` sets `IsConnected` to `false`, on the context that connected.
-   - `GetLoginMessageAsync` is for servers without shell and SFTP (GitHub, GitLab). It uses the same host key check and prompt. The answer comes from the server, so control characters are removed and the length is limited.
+   - `GetLoginMessageAsync` is for servers without shell and SFTP (Git hosts). It uses the same host key check and prompt. The answer comes from the server, so control characters are removed and the length is limited.
    - Use SFTP for remote file access. The only remote shell commands are constants: `uname -s` and `ver` in `GetServerOsAsync`, and `id -u`, `sudo` and the script of `SshdConfigScript` for the server configuration (see 8). Never interpolate user or file data into `CreateCommand`.
-7. **Git configuration** (`GitConfigService`): change it only with `git config --global`, never by editing the file, and only after a confirmation that lists every setting with its previous value. Pass arguments as a list, never as one command line. No access tokens for GitHub or GitLab. In a Flatpak `IsAvailable` is `false`, and the menu does not offer to sign commits.
+7. **Git configuration** (`GitConfigService`): change it only with `git config --global`, never by editing the file, and only after a confirmation that lists every setting with its previous value. Pass arguments as a list, never as one command line. No access tokens for Git hosts. In a Flatpak `IsAvailable` is `false`, and the menu does not offer to sign commits.
 8. **Server configuration** (`SshdConfigService`, `Lib/Sshd/`, `Resources/Scripts/`):
    - The scripts are constants that run with root rights. Paths, contents and passwords go through the standard input as Base64 or a separate line, never into the script. `sshd-config.sh` must stay POSIX `sh` without an apostrophe, because the shell of the server gets it as one quoted argument. On Windows an elevated process has no standard input, so the data is a Base64 literal in the command.
    - One run of the script compares the files with the version that was read, saves a backup, replaces them, lets `sshd` check them and reloads the service. If a step fails, it restores the backup. Do not split it into several commands: a lost connection would leave an unchecked configuration behind.

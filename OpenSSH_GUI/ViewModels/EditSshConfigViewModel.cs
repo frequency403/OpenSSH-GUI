@@ -89,7 +89,7 @@ public sealed partial class EditSshConfigViewModel(
         SshHostEntry[] entries =
         [
             ..new[] { host.HostName, $"{host.HostName}-{keyName}" }.Select(alias =>
-                new SshHostEntry(alias, host.HostName, host.User, IdentityFile: ToConfigPath(key.AbsoluteFilePath!), IdentitiesOnly: true))
+                new SshHostEntry(alias, host.HostName, host.User, host.Port is GitHost.DefaultPort ? null : host.Port, ToConfigPath(key.AbsoluteFilePath!), true))
         ];
         try
         {

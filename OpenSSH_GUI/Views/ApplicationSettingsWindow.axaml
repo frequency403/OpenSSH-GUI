@@ -6,6 +6,8 @@
         xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
         xmlns:resources="clr-namespace:OpenSSH_GUI.Resources"
         xmlns:controls="clr-namespace:OpenSSH_GUI.Resources.Controls"
+        xmlns:converters="clr-namespace:OpenSSH_GUI.Converters"
+        xmlns:git="clr-namespace:OpenSSH_GUI.Core.Lib.Git;assembly=OpenSSH_GUI.Core"
         xmlns:system="clr-namespace:System;assembly=System.Runtime"
         xmlns:converter="clr-namespace:OpenSSH_GUI.Core.Resources.Converter;assembly=OpenSSH_GUI.Core"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
@@ -23,131 +25,229 @@
         <converter:CollectionIndexConverter x:Key="CollectionIndexConverter" />
     </Window.Resources>
     <ScrollViewer>
-        <UniformGrid Columns="0" Rows="1" ColumnSpacing="10" Margin="10">
+        <StackPanel Margin="10" Spacing="20">
+            <UniformGrid Columns="0" Rows="1" ColumnSpacing="10">
 
-            <!-- LEFT -->
-            <StackPanel Spacing="20">
-                <UniformGrid Columns="2" Rows="1" ColumnSpacing="10">
-                    <controls:HeaderedItem Header="{x:Static resources:StringsAndTexts.ApplicationSettingsLogLevel}">
-                        <ComboBox AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsLogLevel}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="10"
-                                  ItemsSource="{Binding AvailableLogLevels}"
-                                  SelectedItem="{Binding CurrentLogLevel}" />
-                    </controls:HeaderedItem>
-                    <controls:HeaderedItem Header="{x:Static resources:StringsAndTexts.ApplicationSettingsTheme}">
-                        <ComboBox AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsTheme}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="10"
-                                  ItemsSource="{Binding ThemeVariants}"
-                                  SelectedItem="{Binding CurrentThemeVariant}" />
-                    </controls:HeaderedItem>
-                </UniformGrid>
-                <controls:HeaderedItem
-                    Header="{x:Static resources:StringsAndTexts.ApplicationSettingsCacheOptions}">
-                    <controls:HeaderedItem.SideHeader>
-                        <Button ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsOpenCacheFolder}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsOpenCacheFolder}" Grid.Column="1" HorizontalAlignment="Right"
-                                Background="{DynamicResource NavigationActiveBrush}"
-                                Command="{Binding OpenCacheFolderCommand}">
-                            <avalonia:MaterialIcon Kind="FolderOpenOutline" />
-                        </Button>
-                    </controls:HeaderedItem.SideHeader>
-                    <Grid ColumnDefinitions="* Auto" ColumnSpacing="10" Margin="0 5">
-                        <StackPanel HorizontalAlignment="Center" Spacing="1">
-                            <StackPanel Spacing="5" HorizontalAlignment="Center">
-                                <TextBlock TextWrapping="Wrap"
-                                    Text="{x:Static resources:StringsAndTexts.ApplicationSettingsWindowCleanupLogsOlderThan}" />
-                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
-                                            Orientation="Horizontal"
-                                            Spacing="5">
-                                    <ComboBox AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsWindowCleanupLogsOlderThan}" VerticalAlignment="Center" SelectedItem="{Binding DaysToDeleteSelected}"
-                                              ItemsSource="{Binding DaysToDelete}" />
-                                    <TextBlock VerticalAlignment="Center" Text="{x:Static resources:StringsAndTexts.Days}" />
-                                    <Button ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsDeleteOldLogs}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsDeleteOldLogs}" IsEnabled="{Binding CanDeleteOldLogFiles}"
-                                            Background="{DynamicResource CodeForegroundBrush}" HorizontalAlignment="Center"
-                                            Command="{Binding DeleteOldLogFilesCommand}"
-                                            Content="{avalonia:MaterialIconTextExt Kind=DeleteOutline, Text={Binding LogFiles.Count, StringFormat=({0})}}" />
+                <!-- LEFT -->
+                <StackPanel Spacing="20">
+                    <UniformGrid Columns="2" Rows="1" ColumnSpacing="10">
+                        <controls:HeaderedItem Header="{x:Static resources:StringsAndTexts.ApplicationSettingsLogLevel}">
+                            <ComboBox AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsLogLevel}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="10"
+                                      ItemsSource="{Binding AvailableLogLevels}"
+                                      SelectedItem="{Binding CurrentLogLevel}" />
+                        </controls:HeaderedItem>
+                        <controls:HeaderedItem Header="{x:Static resources:StringsAndTexts.ApplicationSettingsTheme}">
+                            <ComboBox AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsTheme}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Margin="10"
+                                      ItemsSource="{Binding ThemeVariants}"
+                                      SelectedItem="{Binding CurrentThemeVariant}" />
+                        </controls:HeaderedItem>
+                    </UniformGrid>
+                    <controls:HeaderedItem
+                        Header="{x:Static resources:StringsAndTexts.ApplicationSettingsCacheOptions}">
+                        <controls:HeaderedItem.SideHeader>
+                            <Button ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsOpenCacheFolder}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsOpenCacheFolder}" Grid.Column="1" HorizontalAlignment="Right"
+                                    Background="{DynamicResource NavigationActiveBrush}"
+                                    Command="{Binding OpenCacheFolderCommand}">
+                                <avalonia:MaterialIcon Kind="FolderOpenOutline" />
+                            </Button>
+                        </controls:HeaderedItem.SideHeader>
+                        <Grid ColumnDefinitions="* Auto" ColumnSpacing="10" Margin="0 5">
+                            <StackPanel HorizontalAlignment="Center" Spacing="1">
+                                <StackPanel Spacing="5" HorizontalAlignment="Center">
+                                    <TextBlock TextWrapping="Wrap"
+                                        Text="{x:Static resources:StringsAndTexts.ApplicationSettingsWindowCleanupLogsOlderThan}" />
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                Orientation="Horizontal"
+                                                Spacing="5">
+                                        <ComboBox AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsWindowCleanupLogsOlderThan}" VerticalAlignment="Center" SelectedItem="{Binding DaysToDeleteSelected}"
+                                                  ItemsSource="{Binding DaysToDelete}" />
+                                        <TextBlock VerticalAlignment="Center" Text="{x:Static resources:StringsAndTexts.Days}" />
+                                        <Button ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsDeleteOldLogs}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsDeleteOldLogs}" IsEnabled="{Binding CanDeleteOldLogFiles}"
+                                                Background="{DynamicResource CodeForegroundBrush}" HorizontalAlignment="Center"
+                                                Command="{Binding DeleteOldLogFilesCommand}"
+                                                Content="{avalonia:MaterialIconTextExt Kind=DeleteOutline, Text={Binding LogFiles.Count, StringFormat=({0})}}" />
+                                    </StackPanel>
                                 </StackPanel>
                             </StackPanel>
-                        </StackPanel>
-                        <Button AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsClearWholeCache}" Grid.Column="1" VerticalAlignment="Center" Background="{DynamicResource RevokedBrush}"
-                                Command="{Binding ClearWholeCacheCommand}">
-                            <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock Text="{x:Static resources:StringsAndTexts.ApplicationSettingsClearWholeCache}" />
-                                    <TextBlock Text="{x:Static resources:StringsAndTexts.ApplicationSettingsProceedWithCaution}" />
-                                </StackPanel>
-                            </ToolTip.Tip>
-                            <avalonia:MaterialIcon Kind="ReportProblem" />
-                        </Button>
-                    </Grid>
-
-
-                </controls:HeaderedItem>
-                <controls:HeaderedItem Header="{x:Static resources:StringsAndTexts.ApplicationSettingsFontSize}"
-                                       HeaderHorizontalAlignment="Left"
-                                       HeaderVerticalAlignment="Center"
-                                       SideHeaderHorizontalAlignment="Right"
-                                       HorizontalContentAlignment="Stretch">
-                    <controls:HeaderedItem.SideHeader>
-                        <Button ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsResetFontSize}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsResetFontSize}" Command="{Binding OnNextFontSizeCommand}"
-                                Background="{DynamicResource InfoBrush}"
-                                CommandParameter="{StaticResource BaseFontSize}">
-                            <avalonia:MaterialIcon Kind="Replay" />
-                        </Button>
-                    </controls:HeaderedItem.SideHeader>
-                    <NumericUpDown AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsFontSize}" Minimum="8" Maximum="48" Increment="2" Value="{Binding FontSize}" />
-                </controls:HeaderedItem>
-            </StackPanel>
-
-            <!-- RIGHT -->
-
-                <controls:HeaderedItem Header="{x:Static resources:StringsAndTexts.ApplicationSettingsLookupPaths}">
-                    <controls:HeaderedItem.SideHeader>
-                        <StackPanel Orientation="Horizontal" Spacing="15">
-                            <Button ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsAddLookupPath}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsAddLookupPath}" 
-                                Background="{DynamicResource SuccessBrush}"
-                                Command="{Binding AddLookupPathCommand}"
-                                Content="{avalonia:MaterialIconExt Kind=AddCircleOutline}" />
-                            <controls:TooltippedIcon Icon="InfoCircleOutline"
-                                                     ToolTipPlacement="Center"
-                                                     ToolTipContent="{x:Static resources:StringsAndTexts.ApplicationSettingsLookupPathsHint}" />
-                        </StackPanel>
-
-                    </controls:HeaderedItem.SideHeader>
-                    <ItemsControl Name="ItemsControl" ItemsSource="{Binding ApplicationConfiguration.LookupPaths}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type system:String}">
-                                <Grid ColumnDefinitions="Auto *" Margin="15 5">
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5"
-                                                HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock>
-                                                <TextBlock.Text>
-                                                    <MultiBinding Converter="{StaticResource CollectionIndexConverter}">
-                                                        <Binding />
-                                                        <Binding Path="#ItemsControl.ItemsSource" />
-                                                    </MultiBinding>
-                                                </TextBlock.Text>
-                                            </TextBlock>
-                                            <TextBlock Text="." />
-                                        </StackPanel>
-                                        <avalonia:MaterialIcon Kind="ArrowRight" />
+                            <Button AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsClearWholeCache}" Grid.Column="1" VerticalAlignment="Center" Background="{DynamicResource RevokedBrush}"
+                                    Command="{Binding ClearWholeCacheCommand}">
+                                <ToolTip.Tip>
+                                    <StackPanel>
+                                        <TextBlock Text="{x:Static resources:StringsAndTexts.ApplicationSettingsClearWholeCache}" />
+                                        <TextBlock Text="{x:Static resources:StringsAndTexts.ApplicationSettingsProceedWithCaution}" />
                                     </StackPanel>
+                                </ToolTip.Tip>
+                                <avalonia:MaterialIcon Kind="ReportProblem" />
+                            </Button>
+                        </Grid>
 
-                                    <controls:HeaderedItem Grid.Column="1" Header="{Binding}" HorizontalAlignment="Stretch"
-                                                           Margin="15 0">
-                                        <controls:HeaderedItem.SideHeader>
-                                            <Button ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsRemoveLookupPath}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsRemoveLookupPath}" Grid.Column="1"
-                                                    Content="{avalonia:MaterialIconExt Kind=CloseCircleOutline}"
-                                                    Background="{DynamicResource DangerBrush}"
-                                                    IsEnabled="{Binding Converter={StaticResource PathDeletableConverter}}"
-                                                    Command="{Binding Path=$parent[Window].((viewModels:ApplicationSettingsViewModel)DataContext).DeleteLookupPathCommand}"
-                                                    CommandParameter="{Binding }" />
-                                        </controls:HeaderedItem.SideHeader>
-                                    </controls:HeaderedItem>
+
+                    </controls:HeaderedItem>
+                    <controls:HeaderedItem Header="{x:Static resources:StringsAndTexts.ApplicationSettingsFontSize}"
+                                           HeaderHorizontalAlignment="Left"
+                                           HeaderVerticalAlignment="Center"
+                                           SideHeaderHorizontalAlignment="Right"
+                                           HorizontalContentAlignment="Stretch">
+                        <controls:HeaderedItem.SideHeader>
+                            <Button ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsResetFontSize}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsResetFontSize}" Command="{Binding OnNextFontSizeCommand}"
+                                    Background="{DynamicResource InfoBrush}"
+                                    CommandParameter="{StaticResource BaseFontSize}">
+                                <avalonia:MaterialIcon Kind="Replay" />
+                            </Button>
+                        </controls:HeaderedItem.SideHeader>
+                        <NumericUpDown AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsFontSize}" Minimum="8" Maximum="48" Increment="2" Value="{Binding FontSize}" />
+                    </controls:HeaderedItem>
+                </StackPanel>
+
+                <!-- RIGHT -->
+
+                    <controls:HeaderedItem Header="{x:Static resources:StringsAndTexts.ApplicationSettingsLookupPaths}">
+                        <controls:HeaderedItem.SideHeader>
+                            <StackPanel Orientation="Horizontal" Spacing="15">
+                                <Button ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsAddLookupPath}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsAddLookupPath}" 
+                                    Background="{DynamicResource SuccessBrush}"
+                                    Command="{Binding AddLookupPathCommand}"
+                                    Content="{avalonia:MaterialIconExt Kind=AddCircleOutline}" />
+                                <controls:TooltippedIcon Icon="InfoCircleOutline"
+                                                         ToolTipPlacement="Center"
+                                                         ToolTipContent="{x:Static resources:StringsAndTexts.ApplicationSettingsLookupPathsHint}" />
+                            </StackPanel>
+
+                        </controls:HeaderedItem.SideHeader>
+                        <ItemsControl Name="ItemsControl" ItemsSource="{Binding ApplicationConfiguration.LookupPaths}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type system:String}">
+                                    <Grid ColumnDefinitions="Auto *" Margin="15 5">
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="5"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock>
+                                                    <TextBlock.Text>
+                                                        <MultiBinding Converter="{StaticResource CollectionIndexConverter}">
+                                                            <Binding />
+                                                            <Binding Path="#ItemsControl.ItemsSource" />
+                                                        </MultiBinding>
+                                                    </TextBlock.Text>
+                                                </TextBlock>
+                                                <TextBlock Text="." />
+                                            </StackPanel>
+                                            <avalonia:MaterialIcon Kind="ArrowRight" />
+                                        </StackPanel>
+
+                                        <controls:HeaderedItem Grid.Column="1" Header="{Binding}" HorizontalAlignment="Stretch"
+                                                               Margin="15 0">
+                                            <controls:HeaderedItem.SideHeader>
+                                                <Button ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsRemoveLookupPath}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsRemoveLookupPath}" Grid.Column="1"
+                                                        Content="{avalonia:MaterialIconExt Kind=CloseCircleOutline}"
+                                                        Background="{DynamicResource DangerBrush}"
+                                                        IsEnabled="{Binding Converter={StaticResource PathDeletableConverter}}"
+                                                        Command="{Binding Path=$parent[Window].((viewModels:ApplicationSettingsViewModel)DataContext).DeleteLookupPathCommand}"
+                                                        CommandParameter="{Binding }" />
+                                            </controls:HeaderedItem.SideHeader>
+                                        </controls:HeaderedItem>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </controls:HeaderedItem>
+
+            </UniformGrid>
+
+            <controls:HeaderedItem Name="GitHosts" Header="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHosts}" HorizontalContentAlignment="Stretch">
+                <controls:HeaderedItem.SideHeader>
+                    <StackPanel Orientation="Horizontal" Spacing="15">
+                        <Button Name="AddGitHostButton" ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostAdd}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostAdd}"
+                                Background="{DynamicResource SuccessBrush}"
+                                Command="{Binding AddGitHostCommand}"
+                                Content="{avalonia:MaterialIconExt Kind=AddCircleOutline}" />
+                        <controls:TooltippedIcon Icon="InfoCircleOutline"
+                                                 ToolTipPlacement="Center"
+                                                 ToolTipContent="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostsHint}" />
+                    </StackPanel>
+                </controls:HeaderedItem.SideHeader>
+                <StackPanel Spacing="10">
+                    <ItemsControl Name="GitHostList" ItemsSource="{Binding ApplicationConfiguration.GitHosts}" Grid.IsSharedSizeScope="True">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="git:GitHost">
+                                <Grid Margin="15 5" ColumnSpacing="15">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" MaxWidth="250" SharedSizeGroup="Name" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <avalonia:MaterialIcon Kind="{Binding Icon}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Login}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource ForegroundSecondaryBrush}" />
+                                    <Button Grid.Column="3" ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostEdit}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostEdit}"
+                                            Content="{avalonia:MaterialIconExt Kind=PencilOutline}"
+                                            Background="{DynamicResource InfoBrush}"
+                                            Command="{Binding $parent[Window].((viewModels:ApplicationSettingsViewModel)DataContext).EditGitHostCommand}"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Grid.Column="4" ToolTip.Tip="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostRemove}" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostRemove}"
+                                            Content="{avalonia:MaterialIconExt Kind=CloseCircleOutline}"
+                                            Background="{DynamicResource DangerBrush}"
+                                            Command="{Binding $parent[Window].((viewModels:ApplicationSettingsViewModel)DataContext).RemoveGitHostCommand}"
+                                            CommandParameter="{Binding .}" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                </controls:HeaderedItem>
-
-        </UniformGrid>
+                    <ContentControl Name="GitHostFormPresenter" Content="{Binding GitHostForm}" HorizontalContentAlignment="Stretch">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate DataType="viewModels:GitHostForm">
+                                <StackPanel Margin="15 5" Spacing="10">
+                                    <Grid ColumnDefinitions="* *" ColumnSpacing="10" RowDefinitions="Auto Auto Auto" RowSpacing="10">
+                                        <controls:HeaderedItem Header="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostProvider}">
+                                            <ComboBox Name="GitHostProviderComboBox" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostProvider}" HorizontalAlignment="Stretch" Margin="0 5"
+                                                      ItemsSource="{x:Static git:GitProvider.All}" SelectedItem="{Binding Provider}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate DataType="git:GitProvider">
+                                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                                            <avalonia:MaterialIcon Kind="{Binding Icon}" />
+                                                            <TextBlock Text="{Binding Converter={x:Static converters:Converter.GitProviderNameConverter}}" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </controls:HeaderedItem>
+                                        <controls:HeaderedItem Grid.Column="1" IsVisible="{Binding HasWebAddress}" Header="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostWebAddress}">
+                                            <TextBox Name="GitHostWebAddressTextBox" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostWebAddress}" Text="{Binding WebAddress}" PlaceholderText="https://git.example.com" Margin="0 5" />
+                                        </controls:HeaderedItem>
+                                        <controls:HeaderedItem Grid.Row="1" Header="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostName}">
+                                            <TextBox Name="GitHostNameTextBox" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostName}" Text="{Binding Name}" Margin="0 5" />
+                                        </controls:HeaderedItem>
+                                        <controls:HeaderedItem Grid.Row="1" Grid.Column="1" Header="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostKeyPage}">
+                                            <TextBox Name="GitHostKeyPageTextBox" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostKeyPage}" Text="{Binding KeyPage}" Margin="0 5" />
+                                        </controls:HeaderedItem>
+                                        <controls:HeaderedItem Grid.Row="2" Header="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostHostName}">
+                                            <TextBox Name="GitHostHostNameTextBox" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostHostName}" Text="{Binding HostName}" Margin="0 5" />
+                                        </controls:HeaderedItem>
+                                        <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="* *" ColumnSpacing="10">
+                                            <controls:HeaderedItem Header="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostPort}">
+                                                <NumericUpDown Name="GitHostPortUpDown" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostPort}" Value="{Binding Port}" Margin="0 5"
+                                                               Minimum="1" Maximum="65535" Increment="1" FormatString="0" ParsingNumberStyle="Integer" />
+                                            </controls:HeaderedItem>
+                                            <controls:HeaderedItem Grid.Column="1" Header="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostUser}">
+                                                <TextBox Name="GitHostUserTextBox" AutomationProperties.Name="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostUser}" Text="{Binding User}" Margin="0 5" />
+                                            </controls:HeaderedItem>
+                                        </Grid>
+                                    </Grid>
+                                    <TextBlock Name="GitHostErrorTextBlock" Text="{Binding ErrorText}" TextWrapping="Wrap"
+                                               IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                               Foreground="{DynamicResource DangerBrush}" />
+                                    <controls:SubmitButtons Name="GitHostSubmitButtons" MinHeight="35" UseDefaultKeys="True"
+                                                            BooleanSubmit="{Binding $parent[Window].((viewModels:ApplicationSettingsViewModel)DataContext).SubmitGitHostCommand}"
+                                                            AbortButtonTooltip="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostCancel}"
+                                                            SubmitButtonTooltip="{x:Static resources:StringsAndTexts.ApplicationSettingsGitHostSave}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                </StackPanel>
+            </controls:HeaderedItem>
+        </StackPanel>
     </ScrollViewer>
 </Window>

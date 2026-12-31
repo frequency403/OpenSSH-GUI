@@ -463,7 +463,7 @@ Only continue if you have verified this fingerprint. Trust this host and add the
         <value>Keys in the SSH agent</value>
     </data>
     <data name="MainWindowGit" xml:space="preserve">
-        <value>Set up the key for GitHub, GitLab and Git</value>
+        <value>Set up the key for Git</value>
     </data>
     <data name="MainWindowGitOpenKeyPage" xml:space="preserve">
         <value>Copy the public key and open the page</value>
@@ -854,5 +854,68 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="SshdConfigX11Forwarding" xml:space="preserve">
         <value>Forwarding of graphical X11 programs</value>
+    </data>
+    <data name="MainWindowGitManageHosts" xml:space="preserve">
+        <value>Manage Git hosts</value>
+    </data>
+    <data name="ApplicationSettingsGitHosts" xml:space="preserve">
+        <value>Git hosts</value>
+    </data>
+    <data name="ApplicationSettingsGitHostsHint" xml:space="preserve">
+        <value>The menu of the Git button in the key list shows these entries.</value>
+    </data>
+    <data name="ApplicationSettingsGitHostAdd" xml:space="preserve">
+        <value>Add Git host</value>
+    </data>
+    <data name="ApplicationSettingsGitHostEdit" xml:space="preserve">
+        <value>Edit Git host</value>
+    </data>
+    <data name="ApplicationSettingsGitHostRemove" xml:space="preserve">
+        <value>Remove Git host</value>
+    </data>
+    <data name="ApplicationSettingsGitHostSave" xml:space="preserve">
+        <value>Save Git host</value>
+    </data>
+    <data name="ApplicationSettingsGitHostCancel" xml:space="preserve">
+        <value>Discard the input</value>
+    </data>
+    <data name="ApplicationSettingsGitHostProvider" xml:space="preserve">
+        <value>Provider</value>
+    </data>
+    <data name="ApplicationSettingsGitHostOther" xml:space="preserve">
+        <value>Other provider</value>
+    </data>
+    <data name="ApplicationSettingsGitHostWebAddress" xml:space="preserve">
+        <value>Web address</value>
+    </data>
+    <data name="ApplicationSettingsGitHostName" xml:space="preserve">
+        <value>Name in the menu</value>
+    </data>
+    <data name="ApplicationSettingsGitHostKeyPage" xml:space="preserve">
+        <value>Page for SSH keys</value>
+    </data>
+    <data name="ApplicationSettingsGitHostHostName" xml:space="preserve">
+        <value>SSH host</value>
+    </data>
+    <data name="ApplicationSettingsGitHostPort" xml:space="preserve">
+        <value>SSH port</value>
+    </data>
+    <data name="ApplicationSettingsGitHostUser" xml:space="preserve">
+        <value>SSH user</value>
+    </data>
+    <data name="ApplicationSettingsGitHostInvalidName" xml:space="preserve">
+        <value>Enter a name for the menu.</value>
+    </data>
+    <data name="ApplicationSettingsGitHostNameExists" xml:space="preserve">
+        <value>The name "{0}" is already in use.</value>
+    </data>
+    <data name="ApplicationSettingsGitHostInvalidKeyPage" xml:space="preserve">
+        <value>Enter the page for SSH keys as a web address with http or https.</value>
+    </data>
+    <data name="ApplicationSettingsGitHostInvalidHostName" xml:space="preserve">
+        <value>Enter the SSH host without port and user name.</value>
+    </data>
+    <data name="ApplicationSettingsGitHostInvalidUser" xml:space="preserve">
+        <value>Enter the SSH user. Spaces and the characters " ' \ = # are not allowed.</value>
     </data>
 </root>
