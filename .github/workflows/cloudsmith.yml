@@ -32,7 +32,7 @@ jobs:
     env:
       REPOSITORY: frequency403/opensshgui/any-distro/any-version
     steps:
-      - uses: cloudsmith-io/cloudsmith-cli-action@588ab68e633b5d891e63f9135ec265c053f2fedf # v3.5.1
+      - uses: cloudsmith-io/cloudsmith-cli-action@v3.5.1
         with:
           # Without verify-auth, because it writes the email address of the user to the public log.
           # The free plan has neither OpenID Connect nor service accounts, so this is the key of a user.
