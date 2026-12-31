@@ -173,33 +173,25 @@ public sealed class FileInfoWindowUiTests : IDisposable
     [AvaloniaFact]
     public async Task ConvertKey_UpdatesDisplayedFormat()
     {
-        var validFormats = new[]
-        {
-            "PuTTYv3",
-            "PuTTYv2",
-            "OpenSSH"
-        };
         var key = await CreateKeyAsync("id_Format");
         var window = await ShowAsync(key);
 
         var formatLabel = window.FindControl<TextBlock>("KeyFormatsTextBlock")!;
         var formatBefore = window.ViewModel!.KeyFile.Format;
-        var textBefore = formatLabel.Text;
 
-        validFormats.ShouldContain(textBefore);
-        textBefore.ShouldBe(formatBefore.ToString());
+        formatBefore.ShouldBe(SshKeyFormat.OpenSSH);
+        formatLabel.Text.ShouldBe(SshKeyFormat.OpenSSH.ToString());
 
         var changeFormatButton = window.FindControl<SplitButton>("ChangeKeyFormatButton")!;
         Click(window, changeFormatButton);
 
-        await WaitAsync(() => window.ViewModel.KeyFile.Format != formatBefore);
+        await WaitAsync(() => window.ViewModel.KeyFile.Format == SshKeyFormat.PuTTYv2);
 
         var formatAfter = window.ViewModel.KeyFile.Format;
         var textAfter = formatLabel.Text;
 
-        formatAfter.ShouldNotBe(formatBefore);
-        validFormats.ShouldContain(textAfter);
-        textAfter.ShouldBe(formatAfter.ToString());
+        window.ViewModel.KeyFile.Format.ShouldBe(SshKeyFormat.PuTTYv2);
+        formatLabel.Text.ShouldBe(SshKeyFormat.PuTTYv2.ToString());
 
         window.Close();
     }
@@ -208,20 +200,12 @@ public sealed class FileInfoWindowUiTests : IDisposable
     public async Task RenameKey_WhenRenameFails_ShowsErrorAndKeepsWindowOpen()
     {
         var key = await CreateKeyAsync("id_failure");
-        var conflictingPath = Path.Combine(_home.FullName, "id_existing");
-
-        await File.WriteAllTextAsync(
-            conflictingPath,
-            "existing file",
-            TestContext.Current.CancellationToken);
+        var originalPath = key.AbsoluteFilePath
+                ?? throw new InvalidOperationException("The SSH key has no path.");
 
         _messageBoxes
             .ShowValidatedInputAsync(Arg.Any<ValidatedInputParams>())
-            .Returns(new ValidatedInputResult("id_existing"));
-
-        _messageBoxes
-            .ShowMessageBoxAsync(Arg.Any<MessageBoxParams>())
-            .Returns(MessageBoxResult.No);
+            .Returns(new ValidatedInputResult("id_invalid/name"));
 
         var errorShown = new TaskCompletionSource(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -245,7 +229,7 @@ public sealed class FileInfoWindowUiTests : IDisposable
             .ShowErrorMessageBoxAsync(Arg.Any<Exception>());
 
         File.Exists(key.AbsoluteFilePath).ShouldBeTrue();
-        File.Exists(conflictingPath).ShouldBeTrue();
+        File.Exists(originalPath).ShouldBeTrue();
         window.IsVisible.ShouldBeTrue();
 
         window.Close();
