@@ -65,5 +65,11 @@ case "prompt":
     let r = CGRect(dictionaryRepresentation: w["kCGWindowBounds"] as! CFDictionary)!; print("system prompt", w["kCGWindowOwnerName"]!, r)
     click(CGPoint(x: r.minX + r.width * 0.25, y: r.minY + r.height * 0.88)); usleep(800000)
   }
+case "menubar":
+  let root = AXUIElementCreateApplication(app()!.processIdentifier)
+  print("localizedName", app()!.localizedName ?? "nil")
+  func show(_ e: AXUIElement, _ d: Int) { if d > 4 { return }; print(String(repeating: "  ", count: d) + str(e, "AXRole") + " '" + str(e, "AXTitle") + "'"); if str(e, "AXTitle") == "Apple" { return }; for k in kids(e) { show(k, d + 1) } }
+  let bar = attr(root, "AXMenuBar") as! AXUIElement; show(bar, 0)
+  if kids(bar).count > 1 { let f = frame(kids(bar)[1]); click(CGPoint(x: f.midX, y: f.midY)) }
 default: exit(2)
 }
