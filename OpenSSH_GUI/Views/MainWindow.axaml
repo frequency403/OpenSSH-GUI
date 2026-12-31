@@ -469,6 +469,21 @@
                     </Button.Flyout>
                     <materialIcons:MaterialIcon Kind="InformationSlabCircleOutline" />
                 </Button>
+
+                <!-- Star on GitHub -->
+
+                <Button Name="StarButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowStarOnGitHub}" Margin="10 5" Classes="Status"
+                                       Padding="7" HorizontalAlignment="Stretch"
+                                       VerticalAlignment="Stretch" CornerRadius="5"
+                                       Command="{Binding OpenBrowserCommand}">
+                    <Button.CommandParameter>
+                        <sys:Int32>3</sys:Int32>
+                    </Button.CommandParameter>
+                    <ToolTip.Tip>
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowStarOnGitHub}" />
+                    </ToolTip.Tip>
+                    <materialIcons:MaterialIcon Kind="StarOutline" />
+                </Button>
             </UniformGrid>
         </Border>
 

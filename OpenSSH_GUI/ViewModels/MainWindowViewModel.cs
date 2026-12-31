@@ -329,6 +329,7 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             1 => $"{SourceUrl}/discussions",
             2 => $"{SourceUrl}#authors",
+            3 => SourceUrl,
             _ => ProjectUrl
         };
 

@@ -235,6 +235,9 @@
     <data name="MainWindowHelpMenuQuestion" xml:space="preserve">
         <value>Ask a question or for help</value>
     </data>
+    <data name="MainWindowStarOnGitHub" xml:space="preserve">
+        <value>Give the project a star on GitHub</value>
+    </data>
     <data name="MainWindowHelpMenuAbout" xml:space="preserve">
         <value>About</value>
     </data>
