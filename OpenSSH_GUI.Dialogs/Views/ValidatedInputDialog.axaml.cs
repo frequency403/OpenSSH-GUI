@@ -35,7 +35,7 @@ public partial class ValidatedInputDialog : Window
     {
         InitializeComponent();
 
-        _validator = @params.Validator ?? throw new ArgumentNullException(nameof(@params.Validator));
+        _validator = @params.Validator;
 
         Title = @params.Title;
         PART_Prompt.Text = @params.Prompt;

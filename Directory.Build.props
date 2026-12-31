@@ -12,6 +12,8 @@
         <RepositoryUrl>https://github.com/frequency403/OpenSSH-GUI</RepositoryUrl>
         <VersionPrefix>3.10.0</VersionPrefix>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <!-- Texts that depend on the culture (CA1304, CA1310, CA1311), fields that are never disposed (CA1001), wrong argument names (CA2208) -->
+        <WarningsAsErrors>$(WarningsAsErrors);CA1001;CA1304;CA1310;CA1311;CA2208</WarningsAsErrors>
         <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     </PropertyGroup>
     

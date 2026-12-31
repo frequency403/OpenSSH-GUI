@@ -161,15 +161,15 @@ public readonly record struct BasicSshKeyFileInformation()
 
         using var sr = new StringReader(content);
         while (sr.ReadLine() is { } line)
-            if (line.StartsWith(PuttyFileStart))
+            if (line.StartsWith(PuttyFileStart, StringComparison.Ordinal))
             {
                 keyTypeRaw = SplitPpkField(line);
             }
-            else if (line.StartsWith("Comment:"))
+            else if (line.StartsWith("Comment:", StringComparison.Ordinal))
             {
                 comment = SplitPpkField(line);
             }
-            else if (line.StartsWith("Public-Lines:") &&
+            else if (line.StartsWith("Public-Lines:", StringComparison.Ordinal) &&
                      int.TryParse(SplitPpkField(line), out var pubLineCount))
             {
                 for (var i = 0; i < pubLineCount; i++)
@@ -311,7 +311,7 @@ public readonly record struct BasicSshKeyFileInformation()
         try
         {
             using var fs = file.OpenText();
-            return fs.ReadLine()?.TrimStart().StartsWith(OpensshPrivateHeader) == true;
+            return fs.ReadLine()?.TrimStart().StartsWith(OpensshPrivateHeader, StringComparison.Ordinal) == true;
         }
         catch
         {

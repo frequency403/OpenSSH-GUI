@@ -50,8 +50,29 @@ public static class DependencyInjectionExtensions
         var option1 = string.Equals(
             t1Name.Replace("Window", string.Empty), t2Name.Replace("ViewModel", string.Empty),
             StringComparison.Ordinal);
-        var option2 = t2Name.StartsWith(t1Name) && t2Name.EndsWith("ViewModel");
+        var option2 = t2Name.StartsWith(t1Name, StringComparison.Ordinal) && t2Name.EndsWith("ViewModel", StringComparison.Ordinal);
         return option1 || option2;
+    }
+
+    /// <summary>Creates the window in a scope of its own. The scope ends when the window closes or cannot be initialized.</summary>
+    private static async ValueTask<TView> ResolveViewAsync<TView, TViewModel>(IServiceProvider serviceProvider, Func<TView, ValueTask> initialize)
+        where TView : WindowBase<TViewModel>
+        where TViewModel : ViewModelBase
+    {
+        var scope = serviceProvider.CreateAsyncScope();
+        try
+        {
+            var view = scope.ServiceProvider.GetRequiredKeyedService<TView>(typeof(TView).Name);
+            await initialize(view);
+            if (view.ViewModel is not { IsInitialized: true }) throw new InvalidOperationException("ViewModel not properly initialized");
+            view.Closed += async (_, _) => await scope.DisposeAsync();
+            return view;
+        }
+        catch
+        {
+            await scope.DisposeAsync();
+            throw;
+        }
     }
 
     extension(IServiceProvider serviceProvider)
@@ -74,40 +95,13 @@ public static class DependencyInjectionExtensions
         /// <exception cref="InvalidOperationException">
         ///     Thrown if the ViewModel is <see langword="null" /> or was not properly initialized.
         /// </exception>
-        public async ValueTask<TView> ResolveViewAsync<TView, TViewModel, TViewModelInitializerParameter>(
+        public ValueTask<TView> ResolveViewAsync<TView, TViewModel, TViewModelInitializerParameter>(
             TViewModelInitializerParameter initializerParameters,
             WindowStartupLocation windowStartupLocation = WindowStartupLocation.CenterScreen,
             CancellationToken token = default)
             where TView : WindowBase<TViewModel, TViewModelInitializerParameter>
             where TViewModel : ViewModelBase<TViewModelInitializerParameter>
-        {
-            var scope = serviceProvider.CreateScope();
-            var scopeOwnership = scope;
-            try
-            {
-                var resolvedView = scope.ServiceProvider.GetRequiredKeyedService<TView>(typeof(TView).Name);
-                await resolvedView.InitializeAsync(initializerParameters, windowStartupLocation, token);
-                ArgumentNullException.ThrowIfNull(resolvedView.ViewModel);
-
-                if (!resolvedView.ViewModel.IsInitialized)
-                    throw new InvalidOperationException("ViewModel not properly initialized");
-
-                resolvedView.Closed += async (_, _) =>
-                {
-                    if (scope is IAsyncDisposable asyncScope)
-                        await asyncScope.DisposeAsync();
-                    else
-                        scope.Dispose();
-                };
-
-                scopeOwnership = null;
-                return resolvedView;
-            }
-            finally
-            {
-                scopeOwnership?.Dispose();
-            }
-        }
+            => ResolveViewAsync<TView, TViewModel>(serviceProvider, view => view.InitializeAsync(initializerParameters, windowStartupLocation, token));
 
         /// <summary>
         ///     Resolves a <typeparamref name="TView" /> from a dedicated <see cref="IServiceScope" />,
@@ -121,39 +115,12 @@ public static class DependencyInjectionExtensions
         /// <exception cref="InvalidOperationException">
         ///     Thrown if the ViewModel is <see langword="null" /> or was not properly initialized.
         /// </exception>
-        public async ValueTask<TView> ResolveViewAsync<TView, TViewModel>(
+        public ValueTask<TView> ResolveViewAsync<TView, TViewModel>(
             WindowStartupLocation windowStartupLocation = WindowStartupLocation.CenterScreen,
             CancellationToken token = default)
             where TView : WindowBase<TViewModel>
             where TViewModel : ViewModelBase
-        {
-            var scope = serviceProvider.CreateScope();
-            var scopeOwnership = scope;
-            try
-            {
-                var resolvedView = scope.ServiceProvider.GetRequiredKeyedService<TView>(typeof(TView).Name);
-                await resolvedView.InitializeAsync(windowStartupLocation, token);
-                ArgumentNullException.ThrowIfNull(resolvedView.ViewModel);
-
-                if (!resolvedView.ViewModel.IsInitialized)
-                    throw new InvalidOperationException("ViewModel not properly initialized");
-
-                resolvedView.Closed += async (_, _) =>
-                {
-                    if (scope is IAsyncDisposable asyncScope)
-                        await asyncScope.DisposeAsync();
-                    else
-                        scope.Dispose();
-                };
-
-                scopeOwnership = null;
-                return resolvedView;
-            }
-            finally
-            {
-                scopeOwnership?.Dispose();
-            }
-        }
+            => ResolveViewAsync<TView, TViewModel>(serviceProvider, view => view.InitializeAsync(windowStartupLocation, token));
     }
 
     extension(IHostBuilder builder)
@@ -178,7 +145,7 @@ public static class DependencyInjectionExtensions
 
                 serviceCollection.AddOptionsWithValidateOnStart<T>()
                     .Bind(sectionName is null ? hostBuilderContext.Configuration : hostBuilderContext.Configuration.GetRequiredSection(sectionName));
-                serviceCollection.AddSingleton(new JsonFileConfigurationWriter<T>(filePath, typeInfo));
+                serviceCollection.AddSingleton(_ => new JsonFileConfigurationWriter<T>(filePath, typeInfo));
                 serviceCollection.AddSingleton<IMutableConfiguration<T>, MutableConfiguration<T>>();
             }).ConfigureAppConfiguration(configurationBuilder =>
             {
