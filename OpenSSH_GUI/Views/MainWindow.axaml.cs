@@ -20,6 +20,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>, IDialogHost
 
     private readonly DataGridLength[] _columnWidths;
     private readonly ILogger<MainWindow> _logger;
+    private bool _dialogTookFocus;
 
     public MainWindow(ILogger<MainWindow> logger)
     {
@@ -28,11 +29,20 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>, IDialogHost
         _columnWidths = [..KeyList.Columns.Select(column => column.Width)];
         KeyList.SelectionChanged += (_, _) => KeyList.ScrollIntoView(KeyList.SelectedItem, null);
         KeyList.SizeChanged += (_, _) => FoldColumns();
+        // The focus also comes back when a dialog is closed. Then the user did not leave the application.
+        Deactivated += (_, _) => _dialogTookFocus = OwnedWindows.Count > 0;
+        Activated += OnActivated;
         DragDrop.SetAllowDrop(this, true);
         DragDrop.AddDragEnterHandler(this, OnDrag);
         DragDrop.AddDragOverHandler(this, OnDrag);
         DragDrop.AddDragLeaveHandler(this, (_, _) => DropHint.IsVisible = false);
         DragDrop.AddDropHandler(this, OnDrop);
+    }
+
+    /// <summary>Someone can have changed the keys of the server while the user worked with another application.</summary>
+    private async void OnActivated(object? sender, EventArgs e)
+    {
+        if (!_dialogTookFocus && ViewModel is { } viewModel) await viewModel.ServerConnectionService.RefreshAuthorizedKeysAsync();
     }
 
     /// <summary>

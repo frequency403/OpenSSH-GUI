@@ -42,6 +42,12 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
 
     private readonly MultipleDisposable _disposables = new();
 
+    /// <summary>
+    ///     Only one operation at a time reads or saves <c>authorized_keys</c>. Otherwise a slow read could replace
+    ///     <see cref="AuthorizedKeyBlobs" /> with the state before a change.
+    /// </summary>
+    private readonly SemaphoreSlim _authorizedKeysLock = new(1, 1);
+
     /// <summary>The public keys of the login. The key files can be locked again or deleted while the connection exists.</summary>
     private readonly HashSet<string> _loginKeys;
 
@@ -321,9 +327,17 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     /// <summary>Reads the <c>authorized_keys</c> file of the server and updates <see cref="AuthorizedKeyBlobs" />.</summary>
     public async ValueTask<AuthorizedKeysFile> GetAuthorizedKeysFromServerAsync(CancellationToken token = default)
     {
-        var file = AuthorizedKeysFile.Parse((await ReadRemoteFileAsync(SshConfigFiles.Authorized_Keys, token)).Text);
-        AuthorizedKeyBlobs = GetBlobs(file);
-        return file;
+        await _authorizedKeysLock.WaitAsync(token);
+        try
+        {
+            var file = AuthorizedKeysFile.Parse((await ReadRemoteFileAsync(SshConfigFiles.Authorized_Keys, token)).Text);
+            AuthorizedKeyBlobs = GetBlobs(file);
+            return file;
+        }
+        finally
+        {
+            _authorizedKeysLock.Release();
+        }
     }
 
     /// <summary>
@@ -340,10 +354,18 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         CancellationToken token = default)
     {
         if (!authorizedKeysFile.ChangesMade) return;
-        var current = await ReadRemoteFileAsync(SshConfigFiles.Authorized_Keys, token);
-        var changed = current with { Text = authorizedKeysFile.ApplyTo(current.Text) };
-        await WriteRemoteFileAsync(SshConfigFiles.Authorized_Keys, changed, token);
-        AuthorizedKeyBlobs = GetBlobs(AuthorizedKeysFile.Parse(changed.Text));
+        await _authorizedKeysLock.WaitAsync(token);
+        try
+        {
+            var current = await ReadRemoteFileAsync(SshConfigFiles.Authorized_Keys, token);
+            var changed = current with { Text = authorizedKeysFile.ApplyTo(current.Text) };
+            await WriteRemoteFileAsync(SshConfigFiles.Authorized_Keys, changed, token);
+            AuthorizedKeyBlobs = GetBlobs(AuthorizedKeysFile.Parse(changed.Text));
+        }
+        finally
+        {
+            _authorizedKeysLock.Release();
+        }
     }
 
     private static FrozenSet<string> GetBlobs(AuthorizedKeysFile file) => file.AuthorizedKeys.Select(key => key.Blob).ToFrozenSet();
