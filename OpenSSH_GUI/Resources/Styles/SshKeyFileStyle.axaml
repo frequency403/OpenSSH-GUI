@@ -47,76 +47,75 @@
     </DataTemplate>
     <DataTemplate x:Key="SshKeyExportButtons" DataType="keys:SshKeyFile">
         <StackPanel Orientation="Horizontal" Spacing="4">
-            <Button Classes="quiet" Name="UploadKeyButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowUploadKey}"
-                    HorizontalAlignment="Stretch" ToolTip.ShowOnDisabled="True"
-                    IsVisible="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ServerConnectionService.IsConnected}"
-                    Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).UploadPublicKeyCommand}"
-                    CommandParameter="{Binding .}">
-                <!-- The tag is true when the server already has the key. -->
-                <Button.Tag>
-                    <MultiBinding Converter="{x:Static converters:Converter.IsKeyOnServerConverter}">
-                        <Binding Path="PrivateKeyFile" />
-                        <Binding Path="$parent[Window].((viewModels:MainWindowViewModel)DataContext).ServerConnectionService.ServerConnection.AuthorizedKeyBlobs" />
-                    </MultiBinding>
-                </Button.Tag>
-                <Button.IsEnabled>
-                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                        <Binding Path="!NeedsPassword" />
-                        <Binding Path="!$self.Tag" />
-                    </MultiBinding>
-                </Button.IsEnabled>
+            <Button Classes="quiet" Name="PublicKeyButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowPublicKey}"
+                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}" ToolTip.ShowOnDisabled="True">
                 <ToolTip.Tip>
                     <StackPanel>
-                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowUploadKey}" />
-                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowKeyPasswordProtectedLocked}"
-                               Foreground="{DynamicResource DangerBrush}"
-                               IsVisible="{Binding NeedsPassword}" />
-                        <Label Name="KeyOnServerHint" Content="{x:Static openSshGui:StringsAndTexts.MainWindowUploadKeyOnServer}"
-                               IsVisible="{Binding #UploadKeyButton.Tag}" />
-                    </StackPanel>
-                </ToolTip.Tip>
-                <StackPanel>
-                    <avalonia:MaterialIcon Foreground="{DynamicResource VerifiedBrush}" Kind="CloudUploadOutline" />
-                </StackPanel>
-            </Button>
-            <Button Classes="quiet" Name="CopyPublicKeyButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowCopyPublicKey}"
-                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}" ToolTip.ShowOnDisabled="True"
-                    Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).CopyPublicKeyCommand}"
-                    CommandParameter="{Binding .}">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowCopyPublicKey}" />
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowPublicKey}" />
                         <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowKeyPasswordProtectedLocked}"
                                Foreground="{DynamicResource DangerBrush}"
                                IsVisible="{Binding NeedsPassword}" />
                     </StackPanel>
                 </ToolTip.Tip>
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuItem Name="CopyPublicKeyItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowPublicKeyCopy}" InputGesture="{x:Static openSshGui:Shortcuts.CopyPublicKey}"
+                                  Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).CopyPublicKeyCommand}" CommandParameter="{Binding .}">
+                            <MenuItem.Icon>
+                                <avalonia:MaterialIcon Kind="ContentCopy" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Name="ShowPublicKeyItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowPublicKeyShow}"
+                                  Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ShowPublicKeyExportWindowCommand}" CommandParameter="{Binding .}">
+                            <MenuItem.Icon>
+                                <avalonia:MaterialIcon Kind="EyeOutline" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Name="SavePublicKeyItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowPublicKeyExportToFile}"
+                                  Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).SavePublicKeyCommand}" CommandParameter="{Binding .}">
+                            <MenuItem.Icon>
+                                <avalonia:MaterialIcon Kind="ContentSaveOutline" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Name="UploadPublicKeyItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowPublicKeyExportToServer}"
+                                  ToolTip.ShowOnDisabled="True" ToolTip.ServiceEnabled="{Binding !$self.IsEnabled}"
+                                  Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).UploadPublicKeyCommand}" CommandParameter="{Binding .}">
+                            <!-- The tag is true when the server already has the key. -->
+                            <MenuItem.Tag>
+                                <MultiBinding Converter="{x:Static converters:Converter.IsKeyOnServerConverter}">
+                                    <Binding Path="PrivateKeyFile" />
+                                    <Binding Path="$parent[Window].((viewModels:MainWindowViewModel)DataContext).ServerConnectionService.ServerConnection.AuthorizedKeyBlobs" />
+                                </MultiBinding>
+                            </MenuItem.Tag>
+                            <MenuItem.IsEnabled>
+                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                    <Binding Path="$parent[Window].((viewModels:MainWindowViewModel)DataContext).ServerConnectionService.IsConnected" />
+                                    <Binding Path="!$self.Tag" />
+                                </MultiBinding>
+                            </MenuItem.IsEnabled>
+                            <ToolTip.Tip>
+                                <Panel>
+                                    <Label Name="NotConnectedHint" Content="{x:Static openSshGui:StringsAndTexts.MainWindowPublicKeyNotConnected}"
+                                           IsVisible="{Binding !$parent[Window].((viewModels:MainWindowViewModel)DataContext).ServerConnectionService.IsConnected}" />
+                                    <Label Name="KeyOnServerHint" Content="{x:Static openSshGui:StringsAndTexts.MainWindowUploadKeyOnServer}"
+                                           IsVisible="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ServerConnectionService.IsConnected}" />
+                                </Panel>
+                            </ToolTip.Tip>
+                            <MenuItem.Icon>
+                                <avalonia:MaterialIcon Kind="CloudUploadOutline" />
+                            </MenuItem.Icon>
+                        </MenuItem>
+                    </MenuFlyout>
+                </Button.Flyout>
                 <StackPanel>
                     <avalonia:MaterialIcon Foreground="{DynamicResource VerifiedBrush}">
                         <avalonia:MaterialIcon.Kind>
-                            <MultiBinding Converter="{x:Static converters:Converter.CopyIconConverter}">
+                            <MultiBinding Converter="{x:Static converters:Converter.PublicKeyIconConverter}">
                                 <Binding Path="." />
                                 <Binding Path="$parent[Window].((viewModels:MainWindowViewModel)DataContext).CopiedKey" />
                             </MultiBinding>
                         </avalonia:MaterialIcon.Kind>
                     </avalonia:MaterialIcon>
-                </StackPanel>
-            </Button>
-            <Button Classes="quiet" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}"
-                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}" ToolTip.ShowOnDisabled="True"
-                    Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ShowPublicKeyExportWindowCommand}"
-                    CommandParameter="{Binding .}">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}" />
-                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowKeyPasswordProtectedLocked}"
-                               Foreground="{DynamicResource DangerBrush}"
-                               IsVisible="{Binding NeedsPassword}" />
-                    </StackPanel>
-                </ToolTip.Tip>
-                <StackPanel Orientation="Horizontal">
-                    <avalonia:MaterialIcon Foreground="{DynamicResource DangerBrush}" Kind="Publish" />
-                    <avalonia:MaterialIcon Foreground="{DynamicResource DangerBrush}" Kind="KeyOutline" />
                 </StackPanel>
             </Button>
             <Button Classes="quiet" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText}"

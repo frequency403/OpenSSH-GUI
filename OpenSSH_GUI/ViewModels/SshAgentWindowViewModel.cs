@@ -9,6 +9,7 @@ using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using ReactiveUI.SourceGenerators;
 
 namespace OpenSSH_GUI.ViewModels;
@@ -19,7 +20,8 @@ public sealed partial class SshAgentWindowViewModel(
     ILogger<SshAgentWindowViewModel> logger,
     ISshAgentService agentService,
     IMessageBoxProvider messageBoxProvider,
-    SshKeyManager sshKeyManager) : ViewModelBase
+    SshKeyManager sshKeyManager,
+    ActivityLog activities) : ViewModelBase
 {
     /// <summary>The unlocked keys that the agent does not hold yet.</summary>
     [Reactive] private IReadOnlyList<SshKeyFile> _availableKeys = [];
@@ -70,33 +72,36 @@ public sealed partial class SshAgentWindowViewModel(
     [ReactiveCommand]
     private Task AddKeyAsync(CancellationToken cancellationToken = default)
     {
-        return SelectedKey?.PrivateKeyFile is { } privateKey
-            ? ChangeAsync(() => agentService.AddAsync(privateKey, cancellationToken), cancellationToken)
+        return SelectedKey is { PrivateKeyFile: { } privateKey } key
+            ? ChangeAsync(() => agentService.AddAsync(privateKey, cancellationToken), string.Format(StringsAndTexts.ActivityAgentKeyAdded, key.FileName), cancellationToken)
             : Task.CompletedTask;
     }
 
     [ReactiveCommand]
     private Task RemoveKeyAsync(SshAgentIdentity identity, CancellationToken cancellationToken = default) =>
-        ChangeAsync(() => agentService.RemoveAsync(identity, cancellationToken), cancellationToken);
+        ChangeAsync(() => agentService.RemoveAsync(identity, cancellationToken), string.Format(StringsAndTexts.ActivityAgentKeyRemoved, identity.Comment is { Length: > 0 } comment ? comment : identity.Fingerprint), cancellationToken);
 
     [ReactiveCommand]
     private async Task RemoveAllKeysAsync(CancellationToken cancellationToken = default)
     {
         if (!await messageBoxProvider.ConfirmRemovalAsync(StringsAndTexts.SshAgentWindowRemoveAll, StringsAndTexts.SshAgentWindowRemoveAllQuestion)) return;
-        await ChangeAsync(() => agentService.RemoveAllAsync(cancellationToken), cancellationToken);
+        await ChangeAsync(() => agentService.RemoveAllAsync(cancellationToken), StringsAndTexts.ActivityAgentCleared, cancellationToken);
     }
 
-    private async Task ChangeAsync(Func<Task> change, CancellationToken cancellationToken)
+    private async Task ChangeAsync(Func<Task> change, string successText, CancellationToken cancellationToken)
     {
         try
         {
             await change();
+            activities.AddSuccess(successText);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             logger.LogError(e, "The SSH agent did not accept the change");
+            var text = string.Format(StringsAndTexts.SshAgentWindowChangeFailed, e.Message);
+            activities.AddFailure(text);
             await messageBoxProvider.ShowMessageBoxAsync(
-                StringsAndTexts.Error, string.Format(StringsAndTexts.SshAgentWindowChangeFailed, e.Message),
+                StringsAndTexts.Error, text,
                 MessageBoxButtons.Ok, MaterialIconKind.ErrorOutline);
         }
 

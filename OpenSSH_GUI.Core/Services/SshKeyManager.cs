@@ -72,15 +72,6 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     }
 
     /// <summary>
-    ///     Performs the initial SSH key search on disk.
-    ///     Must be called after the DI container is fully built.
-    /// </summary>
-    public async ValueTask InitialSearchAsync(CancellationToken token = default)
-    {
-        (await RerunSearchAsync(token)).ThrowIfFailure();
-    }
-
-    /// <summary>
     ///     Changes the password of an SSH key file, handling both OpenSSH and PuTTY formats transparently.
     ///     The already decrypted key is re-encrypted in-process and written back in its original format.
     ///     An empty <paramref name="newPassword" /> removes the encryption.

@@ -1,6 +1,7 @@
 ﻿using System.Collections.Specialized;
 using System.Reflection;
 using System.Security.Authentication;
+using System.Text;
 using Avalonia.Collections;
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
@@ -25,6 +26,7 @@ using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
 using OpenSSH_GUI.Extensions;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using OpenSSH_GUI.Views;
 using ReactiveUI;
 using ReactiveUI.Primitives;
@@ -90,10 +92,12 @@ public partial class MainWindowViewModel : ViewModelBase
         IGitConfigService gitConfigService,
         ISshBackupService backupService,
         IFileOwnershipService ownershipService,
-        ISshdConfigService sshdConfigService)
+        ISshdConfigService sshdConfigService,
+        ActivityLog activities)
     {
         SshKeyManager = sshKeyManager;
         ServerConnectionService = serverConnectionService;
+        Activities = activities;
         _logger = logger;
         _serviceProvider = serviceProvider;
         _messageBoxProvider = messageBoxProvider;
@@ -133,10 +137,20 @@ public partial class MainWindowViewModel : ViewModelBase
         _isProvidePasswordExecutingHelper = ProvidePasswordCommand.IsExecuting
             .ToProperty(this, vm => vm.IsProvidePasswordExecuting)
             .DisposeWith(Disposables);
+
+        string? server = null;
+        this.WhenAnyValue(vm => vm.ServerConnectionService.IsConnected).ObserveOnUiThread().Subscribe(isConnected =>
+        {
+            // A lost connection stays as an object, but it no longer has a name.
+            if (isConnected) server = ServerConnectionService.ServerConnection?.ConnectionString;
+            else if (ServerConnectionService.ServerConnection is not null)
+                Activities.AddFailure(string.Format(StringsAndTexts.ActivityConnectionLost, server));
+        }).DisposeWith(Disposables);
     }
 
     public ServerConnectionService ServerConnectionService { get; }
     public SshKeyManager SshKeyManager { get; }
+    public ActivityLog Activities { get; }
 
     /// <summary>The keys that match the search.</summary>
     public DataGridCollectionView Keys { get; }
@@ -195,8 +209,14 @@ public partial class MainWindowViewModel : ViewModelBase
             else if (await ImportKeyAsync(Path.GetFileName(path), name => SshKeyManager.ImportKeyAsync(path, directory, name, cancellationToken)) is { } error)
                 errors.Add(error);
 
-        if (errors.Count > 0)
-            await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowImportKeyTitle, string.Join(Environment.NewLine, errors));
+        await ShowErrorsAsync(StringsAndTexts.MainWindowImportKeyTitle, errors);
+    }
+
+    private async Task ShowErrorsAsync(string title, IReadOnlyList<string> errors)
+    {
+        if (errors.Count == 0) return;
+        foreach (var error in errors) Activities.AddFailure(error);
+        await _messageBoxProvider.ShowMessageBoxAsync(title, string.Join(Environment.NewLine, errors));
     }
 
     /// <returns>The first lookup path that exists.</returns>
@@ -230,6 +250,7 @@ public partial class MainWindowViewModel : ViewModelBase
             case KeyManagerOperationResult.KeyAdded added:
                 SearchText = null;
                 SelectedKey = added.Key;
+                Activities.AddSuccess(string.Format(StringsAndTexts.ActivityKeyImported, added.Key.FileName));
                 return null;
             case KeyManagerOperationResult.Failure { Error: KeyOperationException { Error: KeyOperationError.NotAPrivateKey } }:
                 return string.Format(StringsAndTexts.MainWindowImportKeyNotAPrivateKey, fileName);
@@ -265,6 +286,7 @@ public partial class MainWindowViewModel : ViewModelBase
         try
         {
             keyFile.Reset();
+            Activities.AddSuccess(string.Format(StringsAndTexts.ActivityKeyLocked, keyFile.FileName));
         }
         catch (Exception e)
         {
@@ -275,10 +297,20 @@ public partial class MainWindowViewModel : ViewModelBase
     [ReactiveCommand]
     private async Task ReloadKeysAsync(CancellationToken cancellationToken = default)
     {
-        if (await SshKeyManager.RerunSearchAsync(cancellationToken) is KeyManagerOperationResult.Failure failure)
+        if (await LoadKeysAsync(cancellationToken) is KeyManagerOperationResult.Failure failure)
             await _messageBoxProvider.ShowKeyErrorAsync(StringsAndTexts.Error, failure.Error);
         else
             _logger.LogInformation("Keys reloaded");
+    }
+
+    /// <summary>Searches the keys on the disk, also at the start of the application.</summary>
+    public async Task<KeyManagerOperationResult> LoadKeysAsync(CancellationToken cancellationToken = default)
+    {
+        using var activity = Activities.Start(StringsAndTexts.ActivityLoadingKeys);
+        var result = await SshKeyManager.RerunSearchAsync(cancellationToken);
+        if (result is KeyManagerOperationResult.Failure failure) activity.Fail(failure.Error.KeyErrorText);
+        else activity.Succeed(string.Format(StringsAndTexts.ActivityKeysLoaded, SshKeyManager.SshKeys.Count));
+        return result;
     }
 
     [ReactiveCommand]
@@ -311,11 +343,45 @@ public partial class MainWindowViewModel : ViewModelBase
         if (GetTopLevel() is not { Clipboard: { } clipboard }) return;
         await clipboard.SetTextAsync(publicKey);
         await clipboard.FlushAsync();
+        Activities.AddSuccess(string.Format(StringsAndTexts.ActivityPublicKeyCopied, key.FileName));
         CopiedKey = key;
         DispatcherTimer.RunOnce(() =>
         {
             if (ReferenceEquals(CopiedKey, key)) CopiedKey = null;
         }, CopiedDuration);
+    }
+
+    /// <summary>Saves the public key in a file that the user chooses. Keys in the PuTTY format have no such file.</summary>
+    [ReactiveCommand]
+    private async Task SavePublicKeyAsync(SshKeyFile key, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (GetTopLevel() is not { StorageProvider: { } storageProvider }) return;
+            var publicKey = $"{key.PublicKey.TrimEnd()}\n";
+            var name = Path.WithOpenSshPublicKeyExtension(key.FileName!);
+            using var file = await storageProvider.SaveFilePickerAsync(
+                new FilePickerSaveOptions
+                {
+                    Title = StringsAndTexts.MainWindowPublicKeyExportToFile,
+                    SuggestedFileName = name,
+                    DefaultExtension = Path.GetExtension(name).TrimStart('.'),
+                    ShowOverwritePrompt = true
+                });
+            if (file is null) return;
+            await using (var stream = await file.OpenWriteAsync())
+            {
+                await stream.WriteAsync(Encoding.UTF8.GetBytes(publicKey), cancellationToken);
+            }
+
+            Activities.AddSuccess(string.Format(StringsAndTexts.ActivityPublicKeyExported, key.FileName, file.TryGetLocalPath() ?? file.Name));
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Error saving the public key");
+            Activities.AddFailure(StringsAndTexts.MainWindowPublicKeyExportToFile, e.Message);
+            await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
+        }
     }
 
     /// <summary>Adds the public key to the server that is connected, after a confirmation.</summary>
@@ -325,16 +391,21 @@ public partial class MainWindowViewModel : ViewModelBase
         var title = StringsAndTexts.MainWindowUploadKeyTitle;
         var server = ServerConnectionService.ServerConnection?.ConnectionString;
         if (!await _messageBoxProvider.ConfirmAsync(title, string.Format(StringsAndTexts.MainWindowUploadKeyQuestion, key.FileName, server))) return;
+        using var activity = Activities.Start(string.Format(StringsAndTexts.ActivityUploadingKey, key.FileName, server));
         try
         {
             var result = await ServerConnectionService.InstallPublicKeyAsync(key, cancellationToken);
+            var text = DescribeUpload(result);
+            if (result.LoginWorks) activity.Succeed(string.Format(StringsAndTexts.ActivityPublicKeyExported, key.FileName, server));
+            else activity.Fail(text);
             await _messageBoxProvider.ShowMessageBoxAsync(
-                title, DescribeUpload(result), MessageBoxButtons.Ok,
+                title, text, MessageBoxButtons.Ok,
                 result.LoginWorks ? MaterialIconKind.InformationOutline : MaterialIconKind.WarningOutline);
         }
         catch (Exception e)
         {
             _logger.LogError(e, "Error uploading the public key");
+            activity.Fail(e.Message);
             await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
         }
     }
@@ -362,8 +433,15 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         if (result is KeyManagerOperationResult.Failure { Error: var error })
-            await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowRestrictPermissionsTitle,
-                error is AuthenticationException ? StringsAndTexts.MainWindowRestrictPermissionsNotGranted : error.KeyErrorText);
+        {
+            var text = error is AuthenticationException ? StringsAndTexts.MainWindowRestrictPermissionsNotGranted : error.KeyErrorText;
+            Activities.AddFailure(StringsAndTexts.MainWindowRestrictPermissionsTitle, text);
+            await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowRestrictPermissionsTitle, text);
+        }
+        else
+        {
+            Activities.AddSuccess(string.Format(StringsAndTexts.ActivityPermissionsRestricted, key.FileName));
+        }
 
         Task<bool> ConfirmAsync(string question) => _messageBoxProvider.ConfirmAsync(
             StringsAndTexts.MainWindowRestrictPermissionsTitle, string.Format(question, key.FileName));
@@ -419,12 +497,15 @@ public partial class MainWindowViewModel : ViewModelBase
         var messageBoxIcon = MaterialIconKind.InformationOutline;
         if (ServerConnectionService.IsConnected)
         {
+            var server = ServerConnectionService.ServerConnection?.ConnectionString;
             try
             {
                 await ServerConnectionService.CloseConnectionAsync(cancellationToken);
+                Activities.AddSuccess(string.Format(StringsAndTexts.ActivityDisconnected, server));
             }
             catch (Exception exception)
             {
+                Activities.AddFailure(StringsAndTexts.MainWindowDisconnectBoxTitle, exception.Message);
                 messageBoxText = exception.Message;
                 messageBoxIcon = MaterialIconKind.ErrorOutline;
             }
@@ -444,17 +525,24 @@ public partial class MainWindowViewModel : ViewModelBase
     [ReactiveCommand]
     private async Task DeleteKeyAsync(SshKeyFile sshKeyFile, CancellationToken cancellationToken = default)
     {
-        if (await _messageBoxProvider.ConfirmRemovalAsync(
-                string.Format(StringsAndTexts.MainWindowViewModelDeleteKeyTitleText, sshKeyFile.FileName),
-                string.Format(StringsAndTexts.MainWindowViewModelDeleteKeyQuestionTextPair, sshKeyFile.FileName)))
-            if (await SshKeyManager.TryDeleteKeyAsync(sshKeyFile, cancellationToken) is KeyManagerOperationResult.Failure failure)
-                await _messageBoxProvider.ShowKeyErrorAsync(string.Format(StringsAndTexts.MainWindowViewModelDeleteKeyTitleText, sshKeyFile.FileName), failure.Error);
+        var name = sshKeyFile.FileName;
+        var title = string.Format(StringsAndTexts.MainWindowViewModelDeleteKeyTitleText, name);
+        if (!await _messageBoxProvider.ConfirmRemovalAsync(title, string.Format(StringsAndTexts.MainWindowViewModelDeleteKeyQuestionTextPair, name))) return;
+        if (await SshKeyManager.TryDeleteKeyAsync(sshKeyFile, cancellationToken) is KeyManagerOperationResult.Failure failure)
+        {
+            Activities.AddFailure(title, failure.Error.KeyErrorText);
+            await _messageBoxProvider.ShowKeyErrorAsync(title, failure.Error);
+        }
+        else
+        {
+            Activities.AddSuccess(string.Format(StringsAndTexts.ActivityKeyDeleted, name));
+        }
     }
 
     [ReactiveCommand]
     private async Task ProvidePasswordAsync(SshKeyFile key, CancellationToken cancellationToken = default)
     {
-        if (await _messageBoxProvider.ShowRetryMessageBoxAsync(
+        var result = await _messageBoxProvider.ShowRetryMessageBoxAsync(
                 async () =>
                 {
                     using var secureInputResult = await _messageBoxProvider.ShowSecureInputAsync(
@@ -471,9 +559,12 @@ public partial class MainWindowViewModel : ViewModelBase
                     return await key.SetPasswordAsync(secureInputResult.Value) ? RetryResult.Succeeded : RetryResult.Failed;
                 }, StringsAndTexts.MainWindowViewModelProvidePasswordErrorHeading,
                 StringsAndTexts.MainWindowViewModelProvidePasswordErrorContent,
-                retries: 3, showTryCountInTitle: true, icon: MaterialIconKind.WarningOutline) is RetryResult.Failed)
-            await _messageBoxProvider.ShowErrorMessageBoxAsync(
-                customMessage: string.Format(StringsAndTexts.MainWindowViewModelProvidePasswordFailed, key.FileName));
+                retries: 3, showTryCountInTitle: true, icon: MaterialIconKind.WarningOutline);
+        if (result is RetryResult.Succeeded) Activities.AddSuccess(string.Format(StringsAndTexts.ActivityKeyUnlocked, key.FileName));
+        if (result is not RetryResult.Failed) return;
+        var error = string.Format(StringsAndTexts.MainWindowViewModelProvidePasswordFailed, key.FileName);
+        Activities.AddFailure(error);
+        await _messageBoxProvider.ShowErrorMessageBoxAsync(customMessage: error);
     }
 
     private async Task OpenWindow<TWindow, TViewModel, TInitializer>(TInitializer param,

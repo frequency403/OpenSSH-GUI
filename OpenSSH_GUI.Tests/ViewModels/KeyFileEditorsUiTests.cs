@@ -25,6 +25,7 @@ using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Extensions;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using OpenSSH_GUI.SshConfig.Extensions;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
@@ -298,7 +299,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
 
         window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text)
             .Intersect(["id_locked", key.Fingerprint]).Count().ShouldBe(2);
-        IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText).ShouldBeFalse();
+        IsEnabled(StringsAndTexts.MainWindowPublicKey).ShouldBeFalse();
         IsEnabled(StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText).ShouldBeFalse();
         window.Close();
     }
@@ -426,6 +427,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         if (_services is not null) await _services.DisposeAsync();
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<ActivityLog>();
         services.AddSingleton(Application.Current!);
         services.AddSingleton(_messageBoxes);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder()

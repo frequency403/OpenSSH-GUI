@@ -152,7 +152,7 @@ public class App(
 
             try
             {
-                await serviceProvider.GetRequiredService<SshKeyManager>().InitialSearchAsync(hostApplicationLifetime.ApplicationStopping);
+                (await serviceProvider.GetRequiredKeyedService<MainWindow>(nameof(MainWindow)).ViewModel!.LoadKeysAsync(hostApplicationLifetime.ApplicationStopping)).ThrowIfFailure();
                 logger.LogInformation("Initial key search completed");
             }
             catch (Exception ex)

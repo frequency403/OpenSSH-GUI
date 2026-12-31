@@ -21,6 +21,7 @@ using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using OpenSSH_GUI.SshConfig.Extensions;
 using OpenSSH_GUI.Tests.Headless;
 using OpenSSH_GUI.ViewModels;
@@ -65,6 +66,7 @@ public sealed class GitSetupUiTests : IDisposable
         _configuration = new HostBuilder().AddMutableConfiguration(SettingsPath, SourceGenerationContext.Default.ApplicationConfiguration).Build();
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<ActivityLog>();
         services.AddSingleton(Application.Current!);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddSshConfig(SshPath("config"), true, false).Build());
         services.AddSingleton(Configuration);

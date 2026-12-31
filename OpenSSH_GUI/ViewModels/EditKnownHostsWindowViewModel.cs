@@ -9,6 +9,7 @@ using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
@@ -21,7 +22,8 @@ public partial class EditKnownHostsWindowViewModel(
     ILogger<EditKnownHostsWindowViewModel> logger,
     ITextConfigFileService fileService,
     IMessageBoxProvider messageBoxProvider,
-    ServerConnectionService serverConnectionService) : ViewModelBase
+    ServerConnectionService serverConnectionService,
+    ActivityLog activities) : ViewModelBase
 {
     private string FilePath { get; } = SshConfigFiles.Known_Hosts.GetPathOfFile();
 
@@ -58,15 +60,21 @@ public partial class EditKnownHostsWindowViewModel(
             {
                 var current = await fileService.ReadAsync(FilePath, cancellationToken);
                 await fileService.WriteAsync(FilePath, _fileLocal.ApplyTo(current), current, cancellationToken);
+                activities.AddSuccess(string.Format(StringsAndTexts.ActivityFileSaved, FilePath));
             }
 
-            if (_fileRemote is not null)
+            if (_fileRemote is { ChangesMade: true })
+            {
                 await _server!.WriteKnownHostsToServerAsync(_fileRemote, cancellationToken);
+                activities.AddSuccess(string.Format(StringsAndTexts.ActivityFileSavedOnServer, Path.GetFileName(FilePath), _server.ConnectionString));
+            }
+
             return _isSaved = true;
         }
         catch (Exception e)
         {
             logger.LogError(e, "Error saving known hosts");
+            activities.AddFailure(StringsAndTexts.EditKnownHostsWindowTitle, e.Message);
             await messageBoxProvider.ShowErrorMessageBoxAsync(e);
             return false;
         }

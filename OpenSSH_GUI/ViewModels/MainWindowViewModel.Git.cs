@@ -41,6 +41,7 @@ public partial class MainWindowViewModel
             if (GetTopLevel() is not { Clipboard: { } clipboard, Launcher: { } launcher }) return;
             await clipboard.SetValueAsync(DataFormat.Text, target.Key.PublicKey);
             await clipboard.FlushAsync();
+            Activities.AddSuccess(string.Format(StringsAndTexts.ActivityPublicKeyCopied, target.Key.FileName));
             if (!await launcher.LaunchUriAsync(target.Host.KeyPage))
                 await _messageBoxProvider.ShowMessageBoxAsync(
                     target.Host.Name, string.Format(StringsAndTexts.MainWindowGitPageNotOpened, target.Host.KeyPage),
@@ -67,24 +68,30 @@ public partial class MainWindowViewModel
     private async Task TestGitLoginAsync(GitHostKey target, CancellationToken cancellationToken = default)
     {
         var (host, key) = target;
+        using var activity = Activities.Start(string.Format(StringsAndTexts.ActivityGitTestingLogin, host.Name));
         try
         {
             var answer = await ServerConnectionService.GetLoginMessageAsync(
                 new KeyConnectionCredentials(host.Address, host.User, key), cancellationToken);
+            var text = string.Format(StringsAndTexts.MainWindowGitLoginSucceeded, host.Name, key.FileName);
+            activity.Succeed(text);
             await _messageBoxProvider.ShowMessageBoxAsync(
-                host.Name, $"{string.Format(StringsAndTexts.MainWindowGitLoginSucceeded, host.Name, key.FileName)}\n\n{answer}".TrimEnd(),
+                host.Name, $"{text}\n\n{answer}".TrimEnd(),
                 MessageBoxButtons.Ok, MaterialIconKind.InformationOutline);
         }
         catch (SshAuthenticationException e)
         {
             _logger.LogInformation(e, "{host} rejected the key", host.Name);
+            var text = string.Format(StringsAndTexts.MainWindowGitLoginRejected, host.Name, key.FileName);
+            activity.Fail(text);
             await _messageBoxProvider.ShowMessageBoxAsync(
-                host.Name, string.Format(StringsAndTexts.MainWindowGitLoginRejected, host.Name, key.FileName),
+                host.Name, text,
                 MessageBoxButtons.Ok, MaterialIconKind.WarningOutline);
         }
         catch (Exception e)
         {
             _logger.LogError(e, "Error testing the login at {host}", host.Name);
+            activity.Fail(e.Message);
             await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
         }
     }
@@ -113,6 +120,7 @@ public partial class MainWindowViewModel
                 var list = string.Join(Environment.NewLine, changes.Select(DescribeChange));
                 if (!await _messageBoxProvider.ConfirmAsync(title, string.Format(StringsAndTexts.MainWindowGitSignQuestion, list))) return;
                 await _gitConfigService.ApplyAsync(changes, cancellationToken);
+                Activities.AddSuccess(string.Format(StringsAndTexts.ActivityGitSigning, key.FileName));
             }
 
             await _messageBoxProvider.ShowMessageBoxAsync(
@@ -126,6 +134,7 @@ public partial class MainWindowViewModel
         catch (Exception e)
         {
             _logger.LogError(e, "Error changing the Git configuration");
+            Activities.AddFailure(title, e.Message);
             await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
         }
     }

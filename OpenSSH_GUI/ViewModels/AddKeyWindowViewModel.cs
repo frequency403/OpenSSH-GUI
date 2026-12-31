@@ -10,6 +10,7 @@ using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Extensions;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Concurrency;
@@ -32,6 +33,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
     private const SshKeyType DefaultKeyType = SshKeyType.ED25519;
 
     private const int DefaultRsaKeySize = 4096;
+    private readonly ActivityLog _activities;
     private readonly IOptionsMonitor<ApplicationConfiguration> _applicationConfigurationMonitor;
     private readonly ILogger<AddKeyWindowViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
@@ -68,8 +70,10 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
         SshKeyManager sshKeyManager,
         IOptionsMonitor<ApplicationConfiguration> applicationConfigurationMonitor,
         Application application,
-        IMessageBoxProvider messageBoxProvider)
+        IMessageBoxProvider messageBoxProvider,
+        ActivityLog activities)
     {
+        _activities = activities;
         _logger = logger;
         _sshKeyManager = sshKeyManager;
         _applicationConfigurationMonitor = applicationConfigurationMonitor;
@@ -179,6 +183,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
         if (!inputParameter) return true;
 
         var fullNewFilePath = Path.Combine(ChosenPath, KeyName);
+        using var activity = _activities.Start(string.Format(StringsAndTexts.ActivityKeyCreating, KeyName));
 
         try
         {
@@ -198,11 +203,13 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
                 genParm.Comment = Comment;
 
             (await _sshKeyManager.GenerateNewKey(fullNewFilePath, genParm)).ThrowIfFailure();
+            activity.Succeed(string.Format(StringsAndTexts.ActivityKeyCreated, KeyName));
             return true;
         }
         catch (Exception e)
         {
             _logger.LogError(e, "Error creating key");
+            activity.Fail(e.KeyErrorText);
             await _messageBoxProvider.ShowKeyErrorAsync(StringsAndTexts.Error, e);
             return false;
         }
