@@ -540,9 +540,6 @@ eval "$(ssh-agent)"</value>
     <data name="ApplicationSettingsLookupPathsHint" xml:space="preserve">
         <value>OpenSSH GUI durchsucht diese Ordner nach privaten Keys. Unterordner werden nicht durchsucht.</value>
     </data>
-    <data name="ApplicationSettingsCacheOptions" xml:space="preserve">
-        <value>Cache-Optionen</value>
-    </data>
     <data name="ErrorReportTitle" xml:space="preserve">
         <value>Unerwarteter Fehler</value>
     </data>
@@ -907,5 +904,23 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="ApplicationSettingsGitHostInvalidUser" xml:space="preserve">
         <value>Geben Sie den SSH-Benutzer ein. Leerzeichen und die Zeichen " ' \ = # sind nicht erlaubt.</value>
+    </data>
+    <data name="ApplicationSettingsAppearance" xml:space="preserve">
+        <value>Darstellung</value>
+    </data>
+    <data name="ApplicationSettingsLogsAndCache" xml:space="preserve">
+        <value>Protokolle und Cache</value>
+    </data>
+    <data name="ApplicationSettingsCacheFolder" xml:space="preserve">
+        <value>Cache-Ordner</value>
+    </data>
+    <data name="ApplicationSettingsThemeDefault" xml:space="preserve">
+        <value>Wie das System</value>
+    </data>
+    <data name="ApplicationSettingsThemeDark" xml:space="preserve">
+        <value>Dunkel</value>
+    </data>
+    <data name="ApplicationSettingsThemeLight" xml:space="preserve">
+        <value>Hell</value>
     </data>
 </root>

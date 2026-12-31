@@ -283,14 +283,14 @@ Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). 
 
 ![Application settings](images/settings.png)
 
+The window has these sections from version 3.11.0. Changes take effect immediately.
+
 | Section | Options |
 |---|---|
-| Log Level | Verbose / Debug / Information / Warning / Error / Fatal |
-| Theme | Default (system) / Dark / Light |
-| Cache Options | Delete log files older than N days; clear whole application cache |
-| Font Size | Numeric up/down; reset button restores the default |
-| Lookup Paths | Add/remove directories the key crawler searches |
+| Appearance | Theme: like the system, dark or light. Font size: the arrow restores the default |
+| Lookup Paths | Add or remove folders that are searched for keys. `~/.ssh` cannot be removed |
 | Git hosts | The entries in the menu of the Git button, see below |
+| Logs and cache | Log level (Verbose, Debug, Information, Warning, Error, Fatal); delete log files older than 7, 14, 21 or 28 days; open the cache folder or clear it completely |
 
 #### Git hosts
 

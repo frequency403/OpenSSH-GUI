@@ -362,7 +362,7 @@
         <value>Password copied to clipboard</value>
     </data>
     <data name="ApplicationSettingsLogLevel" xml:space="preserve">
-        <value>LogLevel</value>
+        <value>Log level</value>
     </data>
     <data name="ApplicationSettingsTheme" xml:space="preserve">
         <value>Theme</value>
@@ -552,9 +552,6 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="ApplicationSettingsLookupPathsHint" xml:space="preserve">
         <value>OpenSSH GUI searches these folders for private keys. Subfolders are not searched.</value>
-    </data>
-    <data name="ApplicationSettingsCacheOptions" xml:space="preserve">
-        <value>Cache options</value>
     </data>
     <data name="ErrorReportTitle" xml:space="preserve">
         <value>Unexpected error</value>
@@ -917,5 +914,23 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="ApplicationSettingsGitHostInvalidUser" xml:space="preserve">
         <value>Enter the SSH user. Spaces and the characters " ' \ = # are not allowed.</value>
+    </data>
+    <data name="ApplicationSettingsAppearance" xml:space="preserve">
+        <value>Appearance</value>
+    </data>
+    <data name="ApplicationSettingsLogsAndCache" xml:space="preserve">
+        <value>Logs and cache</value>
+    </data>
+    <data name="ApplicationSettingsCacheFolder" xml:space="preserve">
+        <value>Cache folder</value>
+    </data>
+    <data name="ApplicationSettingsThemeDefault" xml:space="preserve">
+        <value>Like the system</value>
+    </data>
+    <data name="ApplicationSettingsThemeDark" xml:space="preserve">
+        <value>Dark</value>
+    </data>
+    <data name="ApplicationSettingsThemeLight" xml:space="preserve">
+        <value>Light</value>
     </data>
 </root>

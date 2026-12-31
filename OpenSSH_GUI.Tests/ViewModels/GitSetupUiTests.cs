@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using NSubstitute;
 using OpenSSH_GUI.Core.Configuration;
+using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
@@ -262,6 +263,54 @@ public sealed class GitSetupUiTests : IDisposable
         ApplicationConfiguration.LoadOrRepair(SettingsPath).GitHosts.ShouldBeEmpty();
         OpenMenu(window, key).Items.OfType<MenuItem>().Select(item => item.Header)
             .ShouldBe([StringsAndTexts.MainWindowGitSignCommits, StringsAndTexts.MainWindowGitManageHosts]);
+        settings.Close();
+        window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(14)]
+    [InlineData(24)]
+    public async Task ManageHosts_SmallWindow_ShowsTheListAndThenTheInput(double fontSize)
+    {
+        var window = await ShowAsync();
+        var settings = await OpenSettingsAsync(window, await CreateKeyAsync("id_home"));
+        settings.FontSize = fontSize;
+        (settings.Width, settings.Height) = (settings.MinWidth, settings.MinHeight);
+        Dispatcher.UIThread.RunJobs();
+        IsInView("AddGitHostButton").ShouldBeTrue();
+
+        settings.ViewModel!.AddGitHostCommand.Execute().Subscribe();
+        Dispatcher.UIThread.RunJobs();
+        IsInView("GitHostSubmitButtons").ShouldBeTrue();
+        settings.Close();
+        window.Close();
+
+        bool IsInView(string name)
+        {
+            var control = settings.GetVisualDescendants().OfType<Control>().Single(control => control.Name == name);
+            var bounds = new Rect(control.Bounds.Size).TransformToAABB(control.TransformToVisual(settings)!.Value);
+            return new Rect(settings.ClientSize).Contains(bounds);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Settings_ClickOnATheme_IsAppliedAndSaved()
+    {
+        var application = Application.Current!;
+        var original = application.RequestedThemeVariant;
+        var window = await ShowAsync();
+        var settings = await OpenSettingsAsync(window, await CreateKeyAsync("id_home"));
+        var list = settings.FindControl<ListBox>("ThemeList")!;
+
+        var item = list.ContainerFromItem(ThemeVariant.Light)!;
+        var position = item.TranslatePoint(new Point(item.Bounds.Width / 2, item.Bounds.Height / 2), settings)!.Value;
+        settings.MouseMove(position);
+        settings.MouseDown(position, MouseButton.Left);
+        settings.MouseUp(position, MouseButton.Left);
+        await WaitAsync(() => Configuration.Current.PreferredTheme == ThemeVariant.Light);
+
+        application.RequestedThemeVariant.ShouldBe(Avalonia.Styling.ThemeVariant.Light);
+        application.RequestedThemeVariant = original;
         settings.Close();
         window.Close();
     }

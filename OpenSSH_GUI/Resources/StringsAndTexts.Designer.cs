@@ -207,9 +207,39 @@ namespace OpenSSH_GUI.Resources {
             }
         }
 
-        public static string ApplicationSettingsCacheOptions {
+        public static string ApplicationSettingsAppearance {
             get {
-                return ResourceManager.GetString("ApplicationSettingsCacheOptions", resourceCulture);
+                return ResourceManager.GetString("ApplicationSettingsAppearance", resourceCulture);
+            }
+        }
+
+        public static string ApplicationSettingsLogsAndCache {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsLogsAndCache", resourceCulture);
+            }
+        }
+
+        public static string ApplicationSettingsCacheFolder {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsCacheFolder", resourceCulture);
+            }
+        }
+
+        public static string ApplicationSettingsThemeDefault {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsThemeDefault", resourceCulture);
+            }
+        }
+
+        public static string ApplicationSettingsThemeDark {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsThemeDark", resourceCulture);
+            }
+        }
+
+        public static string ApplicationSettingsThemeLight {
+            get {
+                return ResourceManager.GetString("ApplicationSettingsThemeLight", resourceCulture);
             }
         }
 

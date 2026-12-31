@@ -81,6 +81,9 @@
                     SSH port.
                 </p>
                 <p>
+                    The settings have a new layout with everything on one page.
+                </p>
+                <p>
                     A backup also contains certificates and the files in ~/.ssh that the SSH config includes. Keys that a
                     server already has can no longer be uploaded a second time, and the key list shows the complete key type after
                     it was reloaded.

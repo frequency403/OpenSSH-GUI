@@ -1,4 +1,6 @@
 using Avalonia.Data.Converters;
+using Material.Icons;
+using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.Git;
 using OpenSSH_GUI.Core.Lib.Keys;
@@ -33,6 +35,20 @@ public static class Converter
                       AuthorizedKey.TryParse(key.ToOpenSshPublicFormat()) is { } entry && blobs.Contains(entry.Blob));
 
     public static FuncValueConverter<object?, int> NullToColumnSpanConverter { get; } = new(o => o is null ? 2 : 1);
+
+    public static FuncValueConverter<ThemeVariant, MaterialIconKind> ThemeIconConverter { get; } = new(variant => variant switch
+    {
+        ThemeVariant.Dark => MaterialIconKind.WeatherNight,
+        ThemeVariant.Light => MaterialIconKind.WhiteBalanceSunny,
+        _ => MaterialIconKind.ThemeLightDark
+    });
+
+    public static FuncValueConverter<ThemeVariant, string> ThemeNameConverter { get; } = new(variant => variant switch
+    {
+        ThemeVariant.Dark => StringsAndTexts.ApplicationSettingsThemeDark,
+        ThemeVariant.Light => StringsAndTexts.ApplicationSettingsThemeLight,
+        _ => StringsAndTexts.ApplicationSettingsThemeDefault
+    });
 
     private static string? EnumToString<TEnum>(TEnum value) where TEnum : struct, Enum => Enum.GetName(value);
 
