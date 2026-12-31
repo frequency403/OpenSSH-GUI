@@ -19,7 +19,7 @@ namespace OpenSSH_GUI.Core.Lib.Keys;
 ///     Represents an SSH key file used in the OpenSSH GUI application, encapsulating properties
 ///     and functionality for managing SSH keys.
 /// </summary>
-public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDisposable
+public sealed partial record SshKeyFile : ReactiveRecord, IDisposable
 {
     private const int RecommendedRsaKeyLength = 3072;
 
@@ -279,13 +279,6 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
     /// </remarks>
     public override string ToString() => FileName ?? string.Empty;
 
-    /// <inheritdoc cref="Dispose" />
-    public ValueTask DisposeAsync()
-    {
-        Dispose();
-        return ValueTask.CompletedTask;
-    }
-
     /// <summary>Clears the passphrase, releases the decrypted key and ends all subscriptions.</summary>
     public void Dispose()
     {
@@ -295,11 +288,6 @@ public sealed partial record SshKeyFile : ReactiveRecord, IDisposable, IAsyncDis
         PrivateKeyFile?.Dispose();
         PrivateKeyFile = null;
     }
-
-    /// <summary>
-    ///     Implicit conversion to the underlying <see cref="Renci.SshNet.PrivateKeyFile" />.
-    /// </summary>
-    public static implicit operator PrivateKeyFile?(SshKeyFile sshKeyFile) => sshKeyFile.PrivateKeyFile;
 
     /// <summary>Older key formats contain no readable public key, so the fingerprint comes from the decrypted key.</summary>
     private static string GetFingerprint((PrivateKeyFile? Key, BasicSshKeyFileInformation? Information) source) => source switch

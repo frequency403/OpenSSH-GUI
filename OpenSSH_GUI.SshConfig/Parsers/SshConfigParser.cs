@@ -67,37 +67,6 @@ public static class SshConfigParser
     // ─────────────────────────────────────────────────────────────────────────
 
     /// <summary>
-    ///     Parses the SSH configuration file at <paramref name="path" />.
-    /// </summary>
-    /// <param name="path">Absolute or relative path to the configuration file.</param>
-    /// <param name="options">Parser options, or <see langword="null" /> to use <see cref="SshConfigParserOptions.Default" />.</param>
-    /// <returns>The fully parsed and include-resolved <see cref="SshConfigDocument" />.</returns>
-    /// <exception cref="SshConfigParseException">The file contains a syntax error.</exception>
-    /// <exception cref="IOException">The file could not be read.</exception>
-    public static SshConfigDocument Load(string path, SshConfigParserOptions? options = null)
-    {
-        var fullPath = Path.GetFullPath(path);
-        var content = File.ReadAllText(fullPath);
-        return ParseDocument(content, fullPath, options ?? SshConfigParserOptions.Default, 0);
-    }
-
-    /// <summary>
-    ///     Asynchronously parses the SSH configuration file at <paramref name="path" />.
-    /// </summary>
-    /// <param name="path">Absolute or relative path to the configuration file.</param>
-    /// <param name="options">Parser options, or <see langword="null" /> to use <see cref="SshConfigParserOptions.Default" />.</param>
-    /// <param name="cancellationToken">Token to cancel the operation.</param>
-    public static async Task<SshConfigDocument> LoadAsync(
-        string path,
-        SshConfigParserOptions? options = null,
-        CancellationToken cancellationToken = default)
-    {
-        var fullPath = Path.GetFullPath(path);
-        var content = await File.ReadAllTextAsync(fullPath, cancellationToken).ConfigureAwait(false);
-        return ParseDocument(content, fullPath, options ?? SshConfigParserOptions.Default, 0);
-    }
-
-    /// <summary>
     ///     Parses SSH configuration content from a string.
     ///     <c>Include</c> directives are resolved relative to
     ///     <see cref="SshConfigParserOptions.IncludeBasePath" /> when set, or the current directory.
@@ -105,14 +74,6 @@ public static class SshConfigParser
     /// <param name="content">Raw configuration text.</param>
     /// <param name="options">Parser options, or <see langword="null" /> to use <see cref="SshConfigParserOptions.Default" />.</param>
     public static SshConfigDocument Parse(string content, SshConfigParserOptions? options = null) => ParseDocument(content, null, options ?? SshConfigParserOptions.Default, 0);
-
-    /// <summary>
-    ///     Parses SSH configuration content from a <see cref="ReadOnlySpan{T}" /> of characters.
-    /// </summary>
-    /// <param name="content">Raw configuration characters.</param>
-    /// <param name="options">Parser options, or <see langword="null" /> to use <see cref="SshConfigParserOptions.Default" />.</param>
-    public static SshConfigDocument Parse(ReadOnlySpan<char> content, SshConfigParserOptions? options = null) =>
-        ParseDocument(content.ToString(), null, options ?? SshConfigParserOptions.Default, 0);
 
     // ─────────────────────────────────────────────────────────────────────────
     // Core parse loop
