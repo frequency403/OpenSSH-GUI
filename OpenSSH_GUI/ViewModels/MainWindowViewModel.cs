@@ -1,7 +1,10 @@
 ﻿using System.Collections.Specialized;
 using System.Reflection;
 using System.Security.Authentication;
+using Avalonia.Collections;
+using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using JetBrains.Annotations;
 using Material.Icons;
 using Microsoft.Extensions.Configuration;
@@ -37,6 +40,8 @@ public partial class MainWindowViewModel : ViewModelBase
     private static readonly string ProjectUrl = Assembly.GetExecutingAssembly().GetMetadata("ProjectUrl");
     private static readonly string SourceUrl = Assembly.GetExecutingAssembly().GetMetadata("SourceUrl");
 
+    private static readonly TimeSpan CopiedDuration = TimeSpan.FromSeconds(2);
+
     private readonly IMutableConfiguration<ApplicationConfiguration> _applicationConfiguration;
     private readonly ISshBackupService _backupService;
     private readonly IDialogHost _dialogHost;
@@ -54,6 +59,16 @@ public partial class MainWindowViewModel : ViewModelBase
     public partial string ItemsCountTooltip { get; }
 
     [Reactive] private SshKeyFile? _selectedKey;
+
+    /// <summary>The key whose public key was copied a moment ago.</summary>
+    [Reactive(SetModifier = AccessModifier.Private)]
+    private SshKeyFile? _copiedKey;
+
+    [Reactive] private string? _searchText;
+
+    /// <summary>Whether there are keys, but the search hides all of them.</summary>
+    [Reactive(SetModifier = AccessModifier.Private)]
+    private bool _hasNoMatches;
 
     [Reactive(SetModifier = AccessModifier.Private)]
     private string _version;
@@ -88,6 +103,8 @@ public partial class MainWindowViewModel : ViewModelBase
         _sshdConfigService = sshdConfigService;
         Version = configuration[Program.VersionEnvVar] ?? "VERSION ERROR";
 
+        Keys = new DataGridCollectionView(SshKeyManager.SshKeys) { Filter = key => MatchesSearch((SshKeyFile)key) };
+
         _windowTitleHelper = this.WhenAnyValue(vm => vm.Version)
             .Select(v => string.Join(" v", Program.AppName, v))
             .ToProperty(this, vm => vm.WindowTitle, string.Empty)
@@ -99,6 +116,13 @@ public partial class MainWindowViewModel : ViewModelBase
             .Select(_ => SshKeyManager.SshKeys.Count)
             .StartWith(SshKeyManager.SshKeys.Count)
             .ObserveOnUiThread();
+
+        this.WhenAnyValue(vm => vm.SearchText).Subscribe(_ =>
+        {
+            Keys.Refresh();
+            UpdateHasNoMatches();
+        }).DisposeWith(Disposables);
+        sshKeysCountChanged.Subscribe(_ => UpdateHasNoMatches()).DisposeWith(Disposables);
 
         _itemsCountTooltipHelper = sshKeysCountChanged
             .Select(count => string.Format(StringsAndTexts.MainWindowFoundKeyPairsCountLabel, count))
@@ -112,8 +136,17 @@ public partial class MainWindowViewModel : ViewModelBase
     public ServerConnectionService ServerConnectionService { get; }
     public SshKeyManager SshKeyManager { get; }
 
+    /// <summary>The keys that match the search.</summary>
+    public DataGridCollectionView Keys { get; }
+
     /// <summary>Whether the server configuration can be edited without a connection to a server.</summary>
     public bool CanEditLocalSshdConfig => _sshdConfigService.IsLocalAvailable;
+
+    private void UpdateHasNoMatches() => HasNoMatches = Keys.IsEmpty && SshKeyManager.SshKeys.Count > 0;
+
+    private bool MatchesSearch(SshKeyFile key) =>
+        SearchText?.Trim() is not { Length: > 0 } text
+        || new[] { key.FileName, key.Comment, key.Fingerprint, key.KeyType.ToString() }.Any(value => value?.Contains(text, StringComparison.OrdinalIgnoreCase) is true);
 
     [ReactiveCommand]
     private Task OpenApplicationSettingsWindowAsync(CancellationToken cancellationToken = default) =>
@@ -190,7 +223,12 @@ public partial class MainWindowViewModel : ViewModelBase
             name = newName;
         }
 
-        if (result.IsSuccess) SelectedKey = result.ResultValue;
+        if (result.IsSuccess)
+        {
+            SearchText = null;
+            SelectedKey = result.ResultValue;
+        }
+
         return result.Exception switch
         {
             null or OperationCanceledException => null,
@@ -262,6 +300,25 @@ public partial class MainWindowViewModel : ViewModelBase
     [ReactiveCommand]
     private Task ShowPublicKeyExportWindow(SshKeyFile key, CancellationToken token = default) =>
         ShowExportWindow(key, key.PublicKey, false, token);
+
+    [ReactiveCommand]
+    private async Task CopyPublicKeyAsync(SshKeyFile key, CancellationToken cancellationToken = default)
+    {
+        if (key.PublicKey is not { Length: > 0 } publicKey)
+        {
+            await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.Error, StringsAndTexts.MainWindowViewModelExportKeyErrorMessage);
+            return;
+        }
+
+        if (GetTopLevel() is not { Clipboard: { } clipboard }) return;
+        await clipboard.SetTextAsync(publicKey);
+        await clipboard.FlushAsync();
+        CopiedKey = key;
+        DispatcherTimer.RunOnce(() =>
+        {
+            if (ReferenceEquals(CopiedKey, key)) CopiedKey = null;
+        }, CopiedDuration);
+    }
 
     /// <summary>Adds the public key to the server that is connected, after a confirmation.</summary>
     [ReactiveCommand]

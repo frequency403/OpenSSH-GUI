@@ -2,11 +2,13 @@ using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Resources.Wrapper;
+using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.ViewModels;
 
 namespace OpenSSH_GUI.Views;
@@ -28,6 +30,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>, IDialogHost
         InitializeComponent();
         _columnWidths = [..KeyList.Columns.Select(column => column.Width)];
         KeyList.SelectionChanged += (_, _) => KeyList.ScrollIntoView(KeyList.SelectedItem, null);
+        KeyList.DoubleTapped += OnKeyDoubleTapped;
         KeyList.SizeChanged += (_, _) => FoldColumns();
         // The focus also comes back when a dialog is closed. Then the user did not leave the application.
         Deactivated += (_, _) => _dialogTookFocus = OwnedWindows.Count > 0;
@@ -43,6 +46,36 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>, IDialogHost
     private async void OnActivated(object? sender, EventArgs e)
     {
         if (!_dialogTookFocus && ViewModel is { } viewModel) await viewModel.ServerConnectionService.RefreshAuthorizedKeysAsync();
+    }
+
+    private void OnKeyDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        // The second click on a button of the row belongs to the button.
+        if (e.Source is not Visual source || source.FindAncestorOfType<Button>(true) is not null) return;
+        if (source.FindAncestorOfType<DataGridRow>(true)?.DataContext is SshKeyFile { KeyFileInfo.KeyFileSource: { } file }) Execute(ViewModel?.OpenFileInfoWindowCommand, file);
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled || ViewModel is not { } viewModel) return;
+        e.Handled = true;
+        if (Shortcuts.NewKey.Matches(e)) Execute(viewModel.OpenCreateKeyWindowCommand, null);
+        else if (Shortcuts.Reload.Matches(e)) Execute(viewModel.ReloadKeysCommand, null);
+        else if (Shortcuts.Search.Matches(e)) SearchTextBox.Focus(NavigationMethod.Tab);
+        else if (e.Key is Key.Escape && SearchTextBox.IsKeyboardFocusWithin) SearchTextBox.Clear();
+        else if (KeyList.IsKeyboardFocusWithin && viewModel.SelectedKey is { } key)
+        {
+            if (Shortcuts.Delete.Matches(e)) Execute(viewModel.DeleteKeyCommand, key);
+            else if (Shortcuts.CopyPublicKey.Matches(e) && !key.NeedsPassword) Execute(viewModel.CopyPublicKeyCommand, key);
+            else e.Handled = false;
+        }
+        else e.Handled = false;
+    }
+
+    private static void Execute(ICommand? command, object? parameter)
+    {
+        if (command?.CanExecute(parameter) is true) command.Execute(parameter);
     }
 
     /// <summary>
@@ -89,7 +122,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>, IDialogHost
         OnDrag(sender, e);
         DropHint.IsVisible = false;
         if (e.DragEffects is not DragDropEffects.Copy || e.DataTransfer.TryGetFiles() is not { Length: > 0 } files) return;
-        if (ViewModel?.ImportKeysCommand is ICommand command && command.CanExecute(files)) command.Execute(files);
+        Execute(ViewModel?.ImportKeysCommand, files);
     }
 
     public Task ShowDialog<TWindow>(TWindow dialogWindow) where TWindow : Window
