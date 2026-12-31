@@ -26,6 +26,32 @@ permissions:
   contents: read
 
 jobs:
+  # release-please only updates the version and the date in the metadata, the text for the software centers is written by hand.
+  # The text is read from main, so after a correction there it is enough to run this job again.
+  release-notes:
+    name: Release notes in the Linux metadata
+    if: github.head_ref == 'release-please--branches--main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      METADATA: repos/${{ github.repository }}/contents/packaging/openssh-gui.metainfo.xml
+    steps:
+      - name: Install xmllint
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libxml2-utils
+
+      - name: Compare with the previous release
+        run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          gh api -H "Accept: application/vnd.github.raw" "$METADATA?ref=main" > next.xml
+          gh api -H "Accept: application/vnd.github.raw" "$METADATA?ref=$tag" > previous.xml
+          next=$(xmllint --xpath 'normalize-space(//release[1]/description)' next.xml)
+          previous=$(xmllint --xpath 'normalize-space(//release[1]/description)' previous.xml)
+          if [ -z "$next" ] || [ "$next" = "$previous" ]; then
+            echo "::error::Describe the changes since $tag in packaging/openssh-gui.metainfo.xml on main, then run this job again."
+            exit 1
+          fi
+
   binaries:
     name: ${{ matrix.rid }}
     runs-on: ubuntu-latest
