@@ -143,16 +143,16 @@ public partial class MainWindowViewModel
                         Title = StringsAndTexts.MainWindowRestoreBackupTitle,
                         Prompt = string.Format(StringsAndTexts.MainWindowRestoreBackupPasswordPrompt, Path.GetFileName(path))
                     });
-                if (input is null) return null;
+                if (input is null) return RetryResult.Cancelled;
                 try
                 {
                     backup = await _backupService.ReadAsync(path, input.Value, cancellationToken);
-                    return true;
+                    return RetryResult.Succeeded;
                 }
                 catch (InvalidDataException e)
                 {
                     _logger.LogInformation(e, "The backup could not be decrypted");
-                    return false;
+                    return RetryResult.Failed;
                 }
             }, StringsAndTexts.MainWindowRestoreBackupTitle, StringsAndTexts.MainWindowRestoreBackupPasswordWrong, MaterialIconKind.WarningOutline);
         return backup;

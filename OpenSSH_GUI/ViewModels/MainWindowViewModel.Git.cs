@@ -9,6 +9,7 @@ using OpenSSH_GUI.Core.Lib.Git;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Dialogs.Enums;
+using OpenSSH_GUI.Dialogs.Extensions;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.Views;
 using ReactiveUI.SourceGenerators;
@@ -110,9 +111,7 @@ public partial class MainWindowViewModel
             if (changes.Count > 0)
             {
                 var list = string.Join(Environment.NewLine, changes.Select(DescribeChange));
-                if (await _messageBoxProvider.ShowMessageBoxAsync(
-                        title, string.Format(StringsAndTexts.MainWindowGitSignQuestion, list),
-                        MessageBoxButtons.YesNo, MaterialIconKind.QuestionBoxOutline) is not MessageBoxResult.Yes) return;
+                if (!await _messageBoxProvider.ConfirmAsync(title, string.Format(StringsAndTexts.MainWindowGitSignQuestion, list))) return;
                 await _gitConfigService.ApplyAsync(changes, cancellationToken);
             }
 

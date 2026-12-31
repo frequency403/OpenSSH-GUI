@@ -71,19 +71,15 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
         ? Task.FromResult(true)
         : _messageBoxProvider.ConfirmRemovalAsync(StringsAndTexts.MainWindowEditAuthorizedKeys, StringsAndTexts.DiscardChanges);
 
-    protected override async Task BooleanSubmitAsync(bool inputParameter,
+    protected override async Task<bool> BooleanSubmitAsync(bool inputParameter,
         CancellationToken cancellationToken = default)
     {
-        CloseOnBooleanSubmit = true;
-        if (!inputParameter) return;
+        if (!inputParameter) return true;
         try
         {
             if (AuthorizedKeysFileRemote is { } changed && _server!.WouldLockOut(changed) &&
                 !await _messageBoxProvider.ConfirmRemovalAsync(StringsAndTexts.EditAuthorizedKeysLockOutTitle, StringsAndTexts.EditAuthorizedKeysLockOutText))
-            {
-                CloseOnBooleanSubmit = false;
-                return;
-            }
+                return false;
 
             if (AuthorizedKeysFileLocal.ChangesMade)
             {
@@ -93,13 +89,13 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
 
             if (AuthorizedKeysFileRemote is { } remote)
                 await _server!.WriteAuthorizedKeysChangesToServerAsync(remote, cancellationToken);
-            _isSaved = true;
+            return _isSaved = true;
         }
         catch (Exception e)
         {
             _logger.LogError(e, "Error saving authorized keys");
             await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
-            CloseOnBooleanSubmit = false;
+            return false;
         }
     }
 

@@ -10,6 +10,7 @@ using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
+using OpenSSH_GUI.Dialogs.Extensions;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
 using OpenSSH_GUI.Extensions;
@@ -188,15 +189,10 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
                 var result = await _keyManager.RenameKeyAsync(keyFile, filename, token: cancellationToken);
                 if (result is KeyManagerOperationResult.Conflict)
                 {
-                    if (await _messageBoxProvider.ShowMessageBoxAsync(
-                            new MessageBoxParams
-                            {
-                                Title = StringsAndTexts.FileInfoWindowConfirmFileOverwrite,
-                                Message =
-                                    string.Format(StringsAndTexts.FileInfoWindowFileAlreadyExists, filename),
-                                Buttons = MessageBoxButtons.YesNo,
-                                Icon = MaterialIconKind.QuestionMarkCircleOutline
-                            }) is not MessageBoxResult.Yes)
+                    if (!await _messageBoxProvider.ConfirmAsync(
+                            StringsAndTexts.FileInfoWindowConfirmFileOverwrite,
+                            string.Format(StringsAndTexts.FileInfoWindowFileAlreadyExists, filename),
+                            MaterialIconKind.QuestionMarkCircleOutline))
                     {
                         _logger.LogInformation("User declined overwrite of key file");
                         return;

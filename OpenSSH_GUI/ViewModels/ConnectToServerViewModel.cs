@@ -227,11 +227,10 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         return Task.FromResult(true);
     }
 
-    protected override Task BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
+    protected override Task<bool> BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
     {
-        CloseOnBooleanSubmit = !inputParameter;
         // The command is not busy while the application connects, because the same command cancels.
         if (inputParameter) _ = ConnectAsync(GetCredentials);
-        return Task.CompletedTask;
+        return Task.FromResult(!inputParameter);
     }
 }

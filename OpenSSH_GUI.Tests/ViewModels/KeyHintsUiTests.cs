@@ -53,7 +53,7 @@ public sealed class KeyHintsUiTests : IDisposable
         var messageBoxes = Substitute.For<IMessageBoxProvider>();
         messageBoxes.ShowMessageBoxAsync(Arg.Any<string>(), Arg.Do<string>(_messages.Add), Arg.Any<MessageBoxButtons>(), Arg.Any<MaterialIconKind>())
             .Returns(_ => _answer);
-        messageBoxes.ShowRetryMessageBoxAsync(null!, null!, null!).ReturnsForAnyArgs(async call => await call.Arg<Func<Task<bool?>>>()() is true);
+        messageBoxes.ShowRetryMessageBoxAsync(null!, null!, null!).ReturnsForAnyArgs(call => call.Arg<Func<Task<RetryResult>>>()());
         messageBoxes.ShowSecureInputAsync(Arg.Any<SecureInputParams>()).Returns(call => EnterPasswordAsync(call.Arg<SecureInputParams>()));
         var services = new ServiceCollection();
         services.AddLogging();

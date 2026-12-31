@@ -171,13 +171,12 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
         && !format.GetKeyFilePaths(Path.Combine(directory, keyName)).Any(File.Exists);
 
     /// <inheritdoc />
-    protected override async Task BooleanSubmitAsync(
+    protected override async Task<bool> BooleanSubmitAsync(
         bool inputParameter,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(_sshKeyManager);
-        CloseOnBooleanSubmit = true;
-        if (!inputParameter) return;
+        if (!inputParameter) return true;
 
         var fullNewFilePath = Path.Combine(ChosenPath, KeyName);
 
@@ -199,12 +198,13 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
                 genParm.Comment = Comment;
 
             (await _sshKeyManager.GenerateNewKey(fullNewFilePath, genParm)).ThrowIfFailure();
+            return true;
         }
         catch (Exception e)
         {
             _logger.LogError(e, "Error creating key");
             await _messageBoxProvider.ShowKeyErrorAsync(StringsAndTexts.Error, e);
-            CloseOnBooleanSubmit = false;
+            return false;
         }
     }
 }

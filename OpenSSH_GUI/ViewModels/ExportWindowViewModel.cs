@@ -40,7 +40,7 @@ public partial class ExportWindowViewModel(ILogger<ExportWindowViewModel> logger
         return base.InitializeAsync(parameters, cancellationToken);
     }
 
-    protected override async Task BooleanSubmitAsync(bool inputParameter,
+    protected override async Task<bool> BooleanSubmitAsync(bool inputParameter,
         CancellationToken cancellationToken = default)
     {
         try
@@ -56,5 +56,7 @@ public partial class ExportWindowViewModel(ILogger<ExportWindowViewModel> logger
         {
             logger.LogError(e, "Error submitting export to clipboard");
         }
+
+        return true;
     }
 }

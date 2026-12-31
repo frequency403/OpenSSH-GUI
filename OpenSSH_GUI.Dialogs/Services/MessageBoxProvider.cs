@@ -67,24 +67,18 @@ public class MessageBoxProvider(Window owner) : IMessageBoxProvider
     /// <inheritdoc />
     public Task ShowErrorReportAsync(ErrorReportParams @params) => new ErrorReportDialog(@params).ShowDialog(GetTopWindow());
 
-    public async Task<bool> ShowRetryMessageBoxAsync(Func<Task<bool?>> tryActionAsync, string title, string message,
+    /// <inheritdoc />
+    public async Task<RetryResult> ShowRetryMessageBoxAsync(Func<Task<RetryResult>> tryActionAsync, string title, string message,
         MaterialIconKind icon = MaterialIconKind.ErrorOutline, int retries = 3, bool showTryCountInTitle = true)
     {
-        var tryCount = 1;
-        var titleBase = title;
-
-        while (tryCount <= retries)
+        for (var attempt = 1; attempt <= retries; attempt++)
         {
-            if (showTryCountInTitle)
-                title = string.Join(" ", titleBase, string.Join("/", tryCount, retries));
-            if (await tryActionAsync() is null or true)
-                return true;
-            if (await ShowMessageBoxAsync(title, message, MessageBoxButtons.OkCancel, icon) is MessageBoxResult.Cancel)
-                return true;
-            tryCount++;
+            if (await tryActionAsync() is var result and not RetryResult.Failed) return result;
+            var attemptTitle = showTryCountInTitle ? $"{title} {attempt}/{retries}" : title;
+            if (await ShowMessageBoxAsync(attemptTitle, message, MessageBoxButtons.OkCancel, icon) is MessageBoxResult.Cancel) return RetryResult.Cancelled;
         }
 
-        return tryCount <= retries;
+        return RetryResult.Failed;
     }
 
     /// <inheritdoc />

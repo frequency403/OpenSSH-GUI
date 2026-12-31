@@ -62,13 +62,13 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
         (await manager.GenerateNewKey(path, new SshKeyGenerateInfo(SshKeyType.ED25519))).ThrowIfFailure();
         await File.WriteAllTextAsync(otherPath, "other", TestContext.Current.CancellationToken);
         _messageBoxes.ShowValidatedInputAsync(Arg.Any<ValidatedInputParams>()).Returns(new ValidatedInputResult("id_other"));
-        _messageBoxes.ShowMessageBoxAsync(Arg.Any<MessageBoxParams>()).Returns(MessageBoxResult.No);
+        _messageBoxes.ShowMessageBoxAsync(Arg.Any<string>(), Arg.Any<string>(), MessageBoxButtons.YesNo, Arg.Any<MaterialIconKind>()).Returns(MessageBoxResult.No);
         var viewModel = _services.GetRequiredService<FileInfoWindowViewModel>();
 
         await viewModel.ChangeFileNameCommand.Execute(manager.SshKeys.ShouldHaveSingleItem()).FirstAsync();
 
-        await _messageBoxes.Received(1).ShowMessageBoxAsync(Arg.Any<MessageBoxParams>());
-        await _messageBoxes.DidNotReceive().ShowMessageBoxAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<MessageBoxButtons>(), Arg.Any<MaterialIconKind>());
+        await _messageBoxes.Received(1).ShowMessageBoxAsync(Arg.Any<string>(), Arg.Any<string>(), MessageBoxButtons.YesNo, Arg.Any<MaterialIconKind>());
+        await _messageBoxes.DidNotReceive().ShowMessageBoxAsync(Arg.Any<string>(), Arg.Any<string>(), MessageBoxButtons.Ok, Arg.Any<MaterialIconKind>());
         File.Exists(path).ShouldBeTrue();
         (await File.ReadAllTextAsync(otherPath, TestContext.Current.CancellationToken)).ShouldBe("other");
     }

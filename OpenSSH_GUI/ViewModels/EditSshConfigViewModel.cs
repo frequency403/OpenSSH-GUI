@@ -69,17 +69,16 @@ public sealed partial class EditSshConfigViewModel(
     private string WithNewLinesOfFile(string text) => text.ReplaceLineEndings(SshConfigTextEditor.DetectNewLine(_originalText));
 
     /// <inheritdoc />
-    protected override async Task BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
+    protected override async Task<bool> BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
     {
-        CloseOnBooleanSubmit = true;
-        if (!inputParameter) return;
+        if (!inputParameter) return true;
         try
         {
-            if (!HasChanges) return;
+            if (!HasChanges) return true;
             var text = WithNewLinesOfFile(Document.Text);
             SshConfigTextEditor.Validate(text, Path.GetDirectoryName(FilePath));
             await fileService.WriteAsync(FilePath, text, _originalText, cancellationToken);
-            _isSaved = true;
+            return _isSaved = true;
         }
         catch (Exception e)
         {
@@ -87,7 +86,7 @@ public sealed partial class EditSshConfigViewModel(
             ErrorText = e is SshConfigParseException
                 ? string.Format(StringsAndTexts.EditSshConfigWindowSyntaxError, e.Message)
                 : e.Message;
-            CloseOnBooleanSubmit = false;
+            return false;
         }
     }
 

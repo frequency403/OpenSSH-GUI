@@ -52,10 +52,10 @@ public partial class RestoreBackupWindowViewModel(ISshBackupService backupServic
         await base.InitializeAsync(parameter, cancellationToken);
     }
 
-    protected override Task BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
+    protected override Task<bool> BooleanSubmitAsync(bool inputParameter, CancellationToken cancellationToken = default)
     {
         if (inputParameter) ConfirmedItems = [..Items.Where(item => item is { CanRestore: true, IsSelected: true })];
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
     private static RestoreBackupItem CreateItem(SshBackupKey key, bool isListed) => new()

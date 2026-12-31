@@ -8,8 +8,8 @@ namespace OpenSSH_GUI.Resources.Controls;
 
 public partial class SubmitButtons : UserControl
 {
-    public static readonly DirectProperty<SubmitButtons, ReactiveCommand<bool, RxVoid>> BooleanSubmitProperty =
-        AvaloniaProperty.RegisterDirect<SubmitButtons, ReactiveCommand<bool, RxVoid>>(
+    public static readonly DirectProperty<SubmitButtons, ReactiveCommand<bool, bool>> BooleanSubmitProperty =
+        AvaloniaProperty.RegisterDirect<SubmitButtons, ReactiveCommand<bool, bool>>(
             nameof(BooleanSubmit),
             c => c.BooleanSubmit,
             (c, v) => c.BooleanSubmit = v);
@@ -109,7 +109,7 @@ public partial class SubmitButtons : UserControl
     } = null;
 
 
-    public ReactiveCommand<bool, RxVoid> BooleanSubmit
+    public ReactiveCommand<bool, bool> BooleanSubmit
     {
         get;
         set
@@ -118,7 +118,7 @@ public partial class SubmitButtons : UserControl
             _isExecuting?.Dispose();
             _isExecuting = value?.IsExecuting.Subscribe(isExecuting => IsBusy = isExecuting);
         }
-    } = ReactiveCommand.Create<bool, RxVoid>(_ => new RxVoid());
+    } = ReactiveCommand.Create<bool, bool>(_ => false);
 
 
     /// <summary>Whether <see cref="BooleanSubmit" /> is executing. The submit button shows it.</summary>

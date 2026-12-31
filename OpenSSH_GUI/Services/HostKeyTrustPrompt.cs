@@ -2,7 +2,7 @@ using Avalonia.Threading;
 using Material.Icons;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.HostKeys;
-using OpenSSH_GUI.Dialogs.Enums;
+using OpenSSH_GUI.Dialogs.Extensions;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
 
@@ -20,11 +20,7 @@ public sealed class HostKeyTrustPrompt(IMessageBoxProvider messageBoxProvider) :
             StringsAndTexts.HostKeyUnknownText, hostKey.KnownHostsName, hostKey.KeyType, hostKey.FingerprintSha256);
         if (knownKeyTypes.Count > 0)
             text = $"{string.Format(StringsAndTexts.HostKeyOtherTypeText, string.Join(", ", knownKeyTypes))}\n\n{text}";
-        var result = await Dispatcher.UIThread.InvokeAsync(() => messageBoxProvider.ShowMessageBoxAsync(
-            StringsAndTexts.HostKeyUnknownTitle,
-            text,
-            MessageBoxButtons.YesNo,
-            MaterialIconKind.ShieldAlertOutline));
-        return result is MessageBoxResult.Yes;
+        return await Dispatcher.UIThread.InvokeAsync(() => messageBoxProvider.ConfirmAsync(
+            StringsAndTexts.HostKeyUnknownTitle, text, MaterialIconKind.ShieldAlertOutline));
     }
 }

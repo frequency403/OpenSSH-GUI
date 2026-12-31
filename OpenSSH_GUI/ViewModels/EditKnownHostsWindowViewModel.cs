@@ -48,11 +48,10 @@ public partial class EditKnownHostsWindowViewModel(
         ? Task.FromResult(true)
         : messageBoxProvider.ConfirmRemovalAsync(StringsAndTexts.EditKnownHostsWindowTitle, StringsAndTexts.DiscardChanges);
 
-    protected override async Task BooleanSubmitAsync(bool inputParameter,
+    protected override async Task<bool> BooleanSubmitAsync(bool inputParameter,
         CancellationToken cancellationToken = default)
     {
-        CloseOnBooleanSubmit = true;
-        if (!inputParameter) return;
+        if (!inputParameter) return true;
         try
         {
             if (_fileLocal.ChangesMade)
@@ -63,13 +62,13 @@ public partial class EditKnownHostsWindowViewModel(
 
             if (_fileRemote is not null)
                 await _server!.WriteKnownHostsToServerAsync(_fileRemote, cancellationToken);
-            _isSaved = true;
+            return _isSaved = true;
         }
         catch (Exception e)
         {
             logger.LogError(e, "Error saving known hosts");
             await messageBoxProvider.ShowErrorMessageBoxAsync(e);
-            CloseOnBooleanSubmit = false;
+            return false;
         }
     }
 

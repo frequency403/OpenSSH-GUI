@@ -52,7 +52,9 @@ public interface IMessageBoxProvider
     /// <param name="params">The parameters for the dialog.</param>
     Task ShowErrorReportAsync(ErrorReportParams @params);
 
-    public Task<bool> ShowRetryMessageBoxAsync(Func<Task<bool?>> tryActionAsync, string title, string message,
+    /// <summary>Repeats an action while it fails and the user wants another attempt.</summary>
+    /// <returns><see cref="RetryResult.Failed" /> if all attempts failed.</returns>
+    public Task<RetryResult> ShowRetryMessageBoxAsync(Func<Task<RetryResult>> tryActionAsync, string title, string message,
         MaterialIconKind icon = MaterialIconKind.ErrorOutline, int retries = 3, bool showTryCountInTitle = true);
 
     /// <summary>
