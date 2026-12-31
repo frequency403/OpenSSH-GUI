@@ -34,6 +34,7 @@ Package repository hosting is graciously provided by [Cloudsmith](https://clouds
 - **Import:** drag private keys into the window to copy them to `~/.ssh` (from version 3.9.0)
 - **Backup:** save all keys and SSH files in one encrypted file and restore them on any computer (from version 3.10.0)
 - **SSH config:** edit `~/.ssh/config` with syntax colors, search, a form for new hosts, a syntax check and a backup
+- **SSH server config:** edit `sshd_config` on this computer or on a connected Linux server, as a form or as text. A failed login test restores the previous version (from version 3.11.0)
 - **SSH agent:** see which keys the agent holds, add and remove them
 - **Known hosts and authorized keys:** edit both files locally or on a connected server
 

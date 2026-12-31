@@ -411,6 +411,19 @@
                                     <materialIcons:MaterialIcon Kind="AccountCogOutline" />
                                 </MenuItem.Icon>
                             </MenuItem>
+                            <MenuItem Name="SshdConfigMenuItem"
+                                      Header="{x:Static openSshGui:StringsAndTexts.MainWindowSettingsMenuSshdConfig}"
+                                      Command="{Binding OpenEditSshdConfigWindowCommand}">
+                                <MenuItem.IsEnabled>
+                                    <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                        <Binding Path="CanEditLocalSshdConfig" />
+                                        <Binding Path="ServerConnectionService.IsConnected" />
+                                    </MultiBinding>
+                                </MenuItem.IsEnabled>
+                                <MenuItem.Icon>
+                                    <materialIcons:MaterialIcon Kind="ServerSecurity" />
+                                </MenuItem.Icon>
+                            </MenuItem>
                             <Separator />
                             <MenuItem Name="CreateBackupMenuItem"
                                       Header="{x:Static openSshGui:StringsAndTexts.MainWindowCreateBackupTitle}"

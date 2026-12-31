@@ -41,6 +41,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly ISshBackupService _backupService;
     private readonly IDialogHost _dialogHost;
     private readonly IGitConfigService _gitConfigService;
+    private readonly ISshdConfigService _sshdConfigService;
     private readonly ILogger<MainWindowViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
     private readonly IFileOwnershipService _ownershipService;
@@ -71,7 +72,8 @@ public partial class MainWindowViewModel : ViewModelBase
         IMutableConfiguration<ApplicationConfiguration> applicationConfiguration,
         IGitConfigService gitConfigService,
         ISshBackupService backupService,
-        IFileOwnershipService ownershipService)
+        IFileOwnershipService ownershipService,
+        ISshdConfigService sshdConfigService)
     {
         SshKeyManager = sshKeyManager;
         ServerConnectionService = serverConnectionService;
@@ -83,6 +85,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _gitConfigService = gitConfigService;
         _backupService = backupService;
         _ownershipService = ownershipService;
+        _sshdConfigService = sshdConfigService;
         Version = configuration[Program.VersionEnvVar] ?? "VERSION ERROR";
 
         _windowTitleHelper = this.WhenAnyValue(vm => vm.Version)
@@ -111,6 +114,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
     /// <summary>Whether the menu offers to sign commits.</summary>
     public bool CanSignCommits => _gitConfigService.IsAvailable;
+
+    /// <summary>Whether the server configuration can be edited without a connection to a server.</summary>
+    public bool CanEditLocalSshdConfig => _sshdConfigService.IsLocalAvailable;
 
     [ReactiveCommand]
     private Task OpenApplicationSettingsWindowAsync(CancellationToken cancellationToken = default) =>
@@ -205,6 +211,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
     [ReactiveCommand]
     private Task OpenEditSshConfigWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<EditSshConfigWindow, EditSshConfigViewModel>(cancellationToken);
+
+    [ReactiveCommand]
+    private Task OpenEditSshdConfigWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<EditSshdConfigWindow, EditSshdConfigViewModel>(cancellationToken);
 
     [ReactiveCommand]
     private Task OpenSshAgentWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<SshAgentWindow, SshAgentWindowViewModel>(cancellationToken);

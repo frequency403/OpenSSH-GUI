@@ -53,6 +53,8 @@ public static class DependencyInjectionExtensions
                 services.AddSingleton<IFileOwnershipService, FileOwnershipService>();
                 services.AddSingleton<SshKeyManager>();
                 services.AddSingleton<ITextConfigFileService, TextConfigFileService>();
+                services.AddSingleton<ISudoPasswordPrompt, SudoPasswordPrompt>();
+                services.AddSingleton<ISshdConfigService, SshdConfigService>();
                 services.AddSingleton<ISshBackupService, SshBackupService>();
                 services.AddSingleton<ISshAgentService, SshAgentService>();
                 services.AddSingleton<IGitConfigService, GitConfigService>();
@@ -64,6 +66,7 @@ public static class DependencyInjectionExtensions
                 services.RegisterViewWithViewModel<ExportWindow, ExportWindowViewModel>();
                 services.RegisterViewWithViewModel<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
                 services.RegisterViewWithViewModel<EditSshConfigWindow, EditSshConfigViewModel>();
+                services.RegisterViewWithViewModel<EditSshdConfigWindow, EditSshdConfigViewModel>();
                 services.RegisterViewWithViewModel<EditAuthorizedKeysWindow, EditAuthorizedKeysViewModel>();
                 services.RegisterViewWithViewModel<ConnectToServerWindow, ConnectToServerViewModel>();
                 services.RegisterViewWithViewModel<AddKeyWindow, AddKeyWindowViewModel>();

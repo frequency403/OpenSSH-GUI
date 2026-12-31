@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.HostKeys;
@@ -15,6 +16,9 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
 {
     /// <summary>The limit for connecting. It does not include the time the user needs to confirm a host key.</summary>
     private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(15);
+
+    private const int LoginTestAttempts = 5;
+    private static readonly TimeSpan LoginTestInterval = TimeSpan.FromSeconds(1);
 
     private readonly MultipleDisposable _disposables = new();
 
@@ -134,6 +138,44 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
             _logger.LogError(e, "Error setting up the key on the server");
             throw;
         }
+    }
+
+    /// <summary>
+    ///     Logs in again with the credentials of the current connection, which stays as it is. The host key has to be the one that
+    ///     is known for the current port, also when the server listens on another port now.
+    /// </summary>
+    /// <param name="port">The port to connect to.</param>
+    /// <param name="token">A token to cancel the operation.</param>
+    /// <returns>Whether the server accepts the login.</returns>
+    public async ValueTask<bool> TestCurrentLoginAsync(int port, CancellationToken token = default)
+    {
+        var server = ServerConnection;
+        var credentials = server.ConnectionCredentials;
+        for (var attempt = 1;; attempt++)
+            try
+            {
+                int? tunnelPort = server.JumpHost is { } jumpHost
+                    ? port == credentials.Port ? jumpHost.TunnelPort : jumpHost.ForwardPort(credentials.Hostname, port)
+                    : null;
+                using var connection = ServerConnection.WithCredentials(
+                    credentials.WithPort(port),
+                    hostKey => _knownHostKeyStore.Verify(hostKey with { Port = credentials.Port }) is HostKeyVerificationStatus.Trusted,
+                    GetKnownKeyTypes(credentials), tunnelPort);
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+                timeout.CancelAfter(ConnectTimeout);
+                return await connection.TestLoginAsync(timeout.Token);
+            }
+            catch (SocketException e) when (attempt < LoginTestAttempts)
+            {
+                // The service can need a moment to open its port again.
+                _logger.LogInformation(e, "The server does not accept connections yet");
+                await Task.Delay(LoginTestInterval, token);
+            }
+            catch (Exception e) when (!token.IsCancellationRequested)
+            {
+                _logger.LogWarning(e, "The login after the change of the server configuration failed");
+                return false;
+            }
     }
 
     private async ValueTask<bool> TestLoginAsync(ConnectionCredentials server, SshKeyFile key, ServerConnection? jumpHost, CancellationToken token)

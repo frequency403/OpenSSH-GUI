@@ -204,6 +204,21 @@ Open it from the settings icon in the main window. It edits the local `~/.ssh/co
 - **Save:** the syntax is checked first. On an error the window shows the position and the file is not changed. Unknown keywords are not detected.
 - **Backup:** the previous version is kept as `config.bak`. Saving stops if another program changed the file in the meantime.
 
+### SSH server config editor
+
+![SSH server config editor](images/sshd-config-editor.png)
+
+From version 3.11.0. Open it from the settings icon in the main window. It edits `sshd_config` and the files that it includes, on this computer or on the connected server. The list at the top selects the computer. The two icons next to it switch between the form and the text; both show the same files.
+
+- **Form:** the settings that are changed most often. "In use" shows the value of the running version of `sshd`, including its defaults. The tooltip of a field names the file that sets it. Only the line of the setting changes, everything else in the file stays. The arrow removes a setting, so that the default is used. `Match` blocks are only shown in the text.
+- **Text:** every file with line numbers, syntax colors and search.
+- **Save:** the installed `sshd` checks the files. If it reports an error, the window shows the message with the line, and the previous files stay active. Otherwise the service is reloaded. Saving stops if another program changed a file in the meantime.
+- **Protection against locking yourself out:** on a server, the application logs in a second time with the same credentials, while the first connection stays open. If this fails, the previous files are restored and the service is reloaded again. This also works for a changed port, even if systemd opens it (`ssh.socket`, the default on Ubuntu since 24.04). The next connection to a new port asks you to confirm the host key again.
+- **Rights:** the operating system asks for them when you save, or already when you open files that only administrators can read. On a server you need to be `root` or be allowed to use `sudo`. The password is only kept while the window is open.
+- **Backup:** the previous version is next to the file, as `.sshd_config.openssh-gui.bak` (Linux and macOS) or `sshd_config.openssh-gui.bak` (Windows).
+
+Limits: the configuration of a Windows server can only be edited on that computer. The Flatpak version only edits the configuration of the connected server. On macOS the system opens the port of `sshd`, so a different `Port` has no effect there.
+
 ### SSH agent
 
 ![SSH agent window](images/ssh-agent.png)
@@ -349,5 +364,5 @@ The file is created automatically on first run. You can also edit it by hand, an
 ## Known limitations
 
 - Private key files of security keys (`ed25519-sk`, `ecdsa-sk`) are not listed. The SSH agent window shows them when the agent holds them.
-- Editing `sshd_config` and the remote SSH config is not possible.
+- Editing the SSH config (`~/.ssh/config`) of a server is not possible, and neither is editing `sshd_config` of a Windows server over the connection.
 - Remote server operations require the connecting user to have read/write access to `~/.ssh/known_hosts` and `~/.ssh/authorized_keys` on the remote machine.
