@@ -95,7 +95,7 @@
                   ItemsSource="{Binding SshKeyManager.SshKeys}">
             <DataGrid.Columns>
 
-                <!-- Key Type column -->
+                <!-- Key type and status column -->
                 <DataGridTemplateColumn Width="Auto" MinWidth="190"
                                         CanUserSort="True"
                                         CanUserResize="False"
@@ -106,14 +106,14 @@
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="3" Margin="5">
                             <materialIcons:MaterialIcon Kind="KeyVariant" />
                             <Label
-                                Content="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridColumnHeadingKeyTypeText}" />
+                                Content="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridColumnHeadingKeyTypeAndStatusText}" />
                         </StackPanel>
                     </DataGridTemplateColumn.Header>
 
                 </DataGridTemplateColumn>
 
                 <!-- File name column -->
-                <DataGridTemplateColumn Width="1*" MinWidth="150"
+                <DataGridTemplateColumn Width="1*" MinWidth="110"
                                         CanUserSort="True"
                                         CanUserResize="True"
                                         CanUserReorder="False"

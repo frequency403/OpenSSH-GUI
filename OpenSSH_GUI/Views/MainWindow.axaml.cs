@@ -15,15 +15,17 @@ namespace OpenSSH_GUI.Views;
 public partial class MainWindow : WindowBase<MainWindowViewModel>, IDialogHost
 {
     /// <summary>Widths of the key list, as a multiple of the font size.</summary>
-    private const double WidthForAllColumns = 80;
-    private const double WidthForFingerprintColumn = 71;
+    private const double WidthForAllColumns = 86;
+    private const double WidthForFingerprintColumn = 73;
 
+    private readonly DataGridLength[] _columnWidths;
     private readonly ILogger<MainWindow> _logger;
 
     public MainWindow(ILogger<MainWindow> logger)
     {
         _logger = logger;
         InitializeComponent();
+        _columnWidths = [..KeyList.Columns.Select(column => column.Width)];
         KeyList.SelectionChanged += (_, _) => KeyList.ScrollIntoView(KeyList.SelectedItem, null);
         KeyList.SizeChanged += (_, _) => FoldColumns();
         DragDrop.SetAllowDrop(this, true);
@@ -46,8 +48,11 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>, IDialogHost
 
     private void Fold(string column, string styleClass, bool fold)
     {
+        if (KeyList.Classes.Contains(styleClass) == fold) return;
         KeyList.Columns.Single(c => c.SortMemberPath == column).IsVisible = !fold;
         KeyList.Classes.Set(styleClass, fold);
+        // The visible columns took over the space of the hidden ones and would keep it.
+        foreach (var (c, width) in KeyList.Columns.Zip(_columnWidths)) c.Width = width;
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

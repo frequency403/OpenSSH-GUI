@@ -97,8 +97,8 @@ All windows can be used with the keyboard, and buttons and fields have names for
 
 The main window lists all discovered SSH keys in a table. Each row shows:
 
-- Lock icon: a crossed-out lock marks a key without a passphrase. The blue button with the lock asks for the passphrase and unlocks the key. After that, the purple button at the same place forgets the passphrase and locks the key again
-- Key algorithm (RSA, ECDSA, ED25519) and format (OpenSSH / PuTTY). A warning sign marks RSA keys with less than 3072 bits, the default of `ssh-keygen`. A shield at the start of the row and a colored row mean that [other accounts can access the file](#restrict-file-permissions)
+- Status icons at the start of the row. A shield and a colored row mean that [other accounts can access the file](#restrict-file-permissions). A crossed-out lock marks a key without a passphrase. The blue button with the lock asks for the passphrase and unlocks the key. After that, the purple button at the same place forgets the passphrase and locks the key again. A warning sign marks RSA keys with less than 3072 bits, the default of `ssh-keygen`
+- Key algorithm (RSA, ECDSA, ED25519) and format (OpenSSH / PuTTY)
 - File name; the tooltip shows the complete path
 - SHA-256 fingerprint
 - Comment
