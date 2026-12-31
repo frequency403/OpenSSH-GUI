@@ -46,7 +46,7 @@ public abstract class WindowBase<TViewModel> : ReactiveWindow<TViewModel>
         }
         catch (Exception e)
         {
-            Logger.LogError(e, "Failed to resolve {className}", nameof(TViewModel));
+            Logger.LogError(e, "Failed to resolve {className}", typeof(TViewModel).Name);
             throw;
         }
 

@@ -255,7 +255,7 @@ public partial class ApplicationSettingsViewModel : ViewModelBase
         ApplicationConfiguration.Write(ApplicationConfiguration.DefaultApplicationConfigurationFileFullPath, ApplicationConfiguration.Default);
 
         stopWatch.Stop();
-        _logger.LogInformation("Cache cleared in {ElapsedTime} ms", stopWatch.Elapsed.Milliseconds);
+        _logger.LogInformation("Cache cleared in {ElapsedTime} ms", stopWatch.ElapsedMilliseconds);
     }
 
     [ReactiveCommand]
