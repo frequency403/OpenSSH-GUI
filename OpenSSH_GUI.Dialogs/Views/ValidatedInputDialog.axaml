@@ -25,20 +25,17 @@
                                        IsVisible="False" />
                 <TextBlock x:Name="PART_Prompt"
                            TextWrapping="Wrap"
-                           VerticalAlignment="Center"
-                           FontSize="14" />
+                           VerticalAlignment="Center" />
             </StackPanel>
 
             <!-- Text input -->
             <TextBox x:Name="PART_Input"
-                     FontSize="14"
                      PlaceholderText="{x:Static resources:DialogTexts.EnterValue}"
                      KeyDown="OnInputKeyDown" />
 
             <!-- Validation error hint -->
             <TextBlock x:Name="PART_Error"
                        Foreground="{DynamicResource DangerBrush}"
-                       FontSize="12"
                        IsVisible="False"
                        TextWrapping="Wrap" />
 

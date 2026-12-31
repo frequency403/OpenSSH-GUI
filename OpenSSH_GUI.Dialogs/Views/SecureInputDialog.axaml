@@ -26,8 +26,7 @@
                                        IsVisible="False" />
                 <TextBlock x:Name="PART_Prompt"
                            TextWrapping="Wrap"
-                           VerticalAlignment="Center"
-                           FontSize="14" />
+                           VerticalAlignment="Center" />
             </StackPanel>
 
             <!-- Password input: PasswordChar hides content visually.
@@ -36,14 +35,12 @@
                  managed string that could linger in the interned string pool. -->
             <TextBox x:Name="PART_Input"
                      PasswordChar="●"
-                     FontSize="14"
                      PlaceholderText="{x:Static resources:DialogTexts.EnterPassword}"
                      IsUndoEnabled="False" />
 
             <!-- Error hint, shown only on validation failure -->
             <TextBlock x:Name="PART_Error"
                        Foreground="{DynamicResource DangerBrush}"
-                       FontSize="12"
                        IsVisible="False"
                        TextWrapping="Wrap" />
 

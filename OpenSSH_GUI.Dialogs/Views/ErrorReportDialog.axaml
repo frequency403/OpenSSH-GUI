@@ -26,14 +26,12 @@
                        TextWrapping="Wrap"
                        MaxLines="5"
                        TextTrimming="CharacterEllipsis"
-                       VerticalAlignment="Center"
-                       FontSize="14" />
+                       VerticalAlignment="Center" />
         </Grid>
 
         <TextBlock x:Name="PART_Description"
                    Grid.Row="1"
-                   TextWrapping="Wrap"
-                   FontSize="12" />
+                   TextWrapping="Wrap" />
 
         <!-- Preview of the full report -->
         <Border Grid.Row="2" Classes="card">
@@ -42,7 +40,6 @@
                      IsReadOnly="True"
                      AcceptsReturn="True"
                      TextWrapping="NoWrap"
-                     FontSize="12"
                      ScrollViewer.HorizontalScrollBarVisibility="Auto"
                      ScrollViewer.VerticalScrollBarVisibility="Auto" />
         </Border>
@@ -50,7 +47,6 @@
         <TextBlock x:Name="PART_Hint"
                    Grid.Row="3"
                    TextWrapping="Wrap"
-                   FontSize="12"
                    IsVisible="False" />
 
         <!-- Buttons -->
