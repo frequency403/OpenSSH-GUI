@@ -65,8 +65,24 @@
         <!-- x-release-please-start-version-date -->
         <release version="3.10.0" date="2026-12-31">
             <url type="details">https://github.com/frequency403/OpenSSH-GUI/releases/tag/v3.10.0</url>
+            <!-- x-release-please-end -->
+            <!-- Describes the next release until it is published. package.yml rejects a release with the text of the previous one. -->
+            <description>
+                <p>
+                    Edit the sshd_config of a connected Linux server, as a form or as text. After a change, a second login
+                    tests the access, and the previous version is restored if it fails. Outside of Flatpak, the
+                    sshd_config of this computer can be edited, too.
+                </p>
+                <p>
+                    The application runs natively on Wayland. X11 is still used when there is no suitable Wayland compositor.
+                </p>
+                <p>
+                    A backup also contains certificates and the files that the SSH config includes. Keys that a server
+                    already has can no longer be uploaded a second time, and the key list shows the complete key type after
+                    it was reloaded.
+                </p>
+            </description>
         </release>
-        <!-- x-release-please-end -->
     </releases>
 
     <categories>
