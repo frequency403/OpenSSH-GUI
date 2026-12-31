@@ -53,6 +53,7 @@ public static class DependencyInjectionExtensions
                 services.AddSingleton<IFileOwnershipService, FileOwnershipService>();
                 services.AddSingleton<SshKeyManager>();
                 services.AddSingleton<ITextConfigFileService, TextConfigFileService>();
+                services.AddSingleton<ISshBackupService, SshBackupService>();
                 services.AddSingleton<ISshAgentService, SshAgentService>();
                 services.AddSingleton<IGitConfigService, GitConfigService>();
 
@@ -68,6 +69,7 @@ public static class DependencyInjectionExtensions
                 services.RegisterViewWithViewModel<AddKeyWindow, AddKeyWindowViewModel>();
                 services.RegisterViewWithViewModel<ApplicationSettingsWindow, ApplicationSettingsViewModel>();
                 services.RegisterViewWithViewModel<FileInfoWindow, FileInfoWindowViewModel>();
+                services.RegisterViewWithViewModel<RestoreBackupWindow, RestoreBackupWindowViewModel>();
                 services.RegisterViewWithViewModel<SshAgentWindow, SshAgentWindowViewModel>();
 
                 services.AddTransient<IMessageBoxProvider, MessageBoxProvider>();

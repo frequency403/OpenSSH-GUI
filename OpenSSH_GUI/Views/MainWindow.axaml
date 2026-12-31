@@ -232,6 +232,19 @@
                 <materialIcons:MaterialIcon Kind="Import" />
             </Button>
 
+            <!-- Create Backup -->
+
+            <Button Name="CreateBackupButton" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowCreateBackupToolTip}"
+                    Command="{Binding CreateBackupCommand}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    Background="{DynamicResource VerifiedBrush}">
+                <ToolTip.Tip>
+                    <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowCreateBackupToolTip}" />
+                </ToolTip.Tip>
+                <materialIcons:MaterialIcon Kind="ArchiveLockOutline" />
+            </Button>
+
             <!-- Open Edit Known Host Window  -->
 
             <Button AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowEditKnownHostsFileToolTip}" Command="{Binding OpenEditKnownHostsWindowCommand}"

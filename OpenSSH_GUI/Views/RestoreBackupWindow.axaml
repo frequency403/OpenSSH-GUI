@@ -1,0 +1,47 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:viewModels="clr-namespace:OpenSSH_GUI.ViewModels"
+        xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"
+        xmlns:controls="clr-namespace:OpenSSH_GUI.Resources.Controls"
+        mc:Ignorable="d"
+        x:Class="OpenSSH_GUI.Views.RestoreBackupWindow"
+        x:DataType="viewModels:RestoreBackupWindowViewModel"
+        Width="560"
+        Height="420"
+        MinWidth="400"
+        MinHeight="260"
+        WindowStartupLocation="CenterOwner"
+        Title="{x:Static openSshGui:StringsAndTexts.MainWindowRestoreBackupTitle}">
+    <Grid RowDefinitions="* Auto" RowSpacing="10" Margin="20 10">
+        <ScrollViewer Grid.Row="0">
+            <ItemsControl Name="ItemsControl" ItemsSource="{Binding Items}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="viewModels:RestoreBackupItem">
+                        <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0 0 0 1" Padding="5 8">
+                            <CheckBox AutomationProperties.Name="{Binding FileName}" IsChecked="{Binding IsSelected}"
+                                      IsEnabled="{Binding CanRestore}" HorizontalAlignment="Stretch">
+                                <Grid ColumnDefinitions="Auto *" ColumnSpacing="10" Margin="5 0 0 0">
+                                    <avalonia:MaterialIcon Grid.Column="0" Kind="{Binding Icon}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis"
+                                                   ToolTip.Tip="{Binding FileName}" />
+                                        <TextBlock Text="{Binding Note}" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource ForegroundSecondaryBrush}"
+                                                   IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    </StackPanel>
+                                </Grid>
+                            </CheckBox>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <controls:SubmitButtons UseDefaultKeys="True" Grid.Row="1"
+                                BooleanSubmit="{Binding BooleanSubmitCommand}"
+                                SubmitButtonIconKind="BackupRestore"
+                                SubmitButtonTooltip="{x:Static openSshGui:StringsAndTexts.RestoreBackupWindowSubmitToolTip}" />
+    </Grid>
+</Window>

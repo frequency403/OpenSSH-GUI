@@ -69,6 +69,7 @@ public sealed class KeyHintsUiTests : IDisposable
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
         services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();
         services.AddSingleton<SshKeyManager>();
+        services.AddSingleton<ISshBackupService, SshBackupService>();
         services.RegisterViewWithViewModel<MainWindow, MainWindowViewModel>();
         _services = services.BuildServiceProvider();
     }

@@ -43,6 +43,7 @@ The project is split into four assemblies:
 - The secure password input dialog (`SecureInputDialog`) intercepts `TextInputEvent` at tunnel phase to avoid Avalonia's default string accumulation in the `TextBox` internal buffer.
 - Fingerprints and metadata come from the unencrypted public part of a key file, so no passphrase is needed to list keys.
 - Renaming a key, converting it or changing its passphrase creates a backup first and restores it on failure. If the restore fails too, the backup stays in a directory of its own below `~/.ssh/OpenSSH_GUI`. Deleting a key does not create a backup.
+- The backup that a user creates (`SshBackupService`) is a ZIP file with AES-256 from `System.IO.Compression`. Its key derivation uses only 1000 iterations of PBKDF2, so the application generates the password with 125 bits. File names are not encrypted.
 
 ## Used libraries
 

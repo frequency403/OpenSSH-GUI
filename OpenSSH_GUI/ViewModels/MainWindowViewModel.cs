@@ -38,6 +38,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private static readonly string SourceUrl = Assembly.GetExecutingAssembly().GetMetadata("SourceUrl");
 
     private readonly IMutableConfiguration<ApplicationConfiguration> _applicationConfiguration;
+    private readonly ISshBackupService _backupService;
     private readonly IDialogHost _dialogHost;
     private readonly IGitConfigService _gitConfigService;
     private readonly ILogger<MainWindowViewModel> _logger;
@@ -67,7 +68,8 @@ public partial class MainWindowViewModel : ViewModelBase
         IMessageBoxProvider messageBoxProvider,
         IDialogHost dialogHost,
         IMutableConfiguration<ApplicationConfiguration> applicationConfiguration,
-        IGitConfigService gitConfigService)
+        IGitConfigService gitConfigService,
+        ISshBackupService backupService)
     {
         SshKeyManager = sshKeyManager;
         ServerConnectionService = serverConnectionService;
@@ -77,6 +79,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _dialogHost = dialogHost;
         _applicationConfiguration = applicationConfiguration;
         _gitConfigService = gitConfigService;
+        _backupService = backupService;
         Version = configuration[Program.VersionEnvVar] ?? "VERSION ERROR";
 
         _windowTitleHelper = this.WhenAnyValue(vm => vm.Version)
@@ -131,7 +134,10 @@ public partial class MainWindowViewModel : ViewModelBase
         await ImportKeysAsync(files, cancellationToken);
     }
 
-    /// <summary>Copies the private keys into the first lookup path that exists. The original files stay as they are.</summary>
+    /// <summary>
+    ///     Copies the private keys, also those of a backup, into the first lookup path that exists. The original files stay as
+    ///     they are.
+    /// </summary>
     [ReactiveCommand]
     private async Task ImportKeysAsync(IReadOnlyList<IStorageItem> items, CancellationToken cancellationToken = default)
     {
@@ -140,7 +146,9 @@ public partial class MainWindowViewModel : ViewModelBase
         var errors = new List<string>();
         // A public key is copied together with its private key.
         foreach (var path in names.Where(name => !names.Any(other => other != name && Path.WithOpenSshPublicKeyExtension(other) == name)))
-            if (await ImportKeyAsync(path, directory, cancellationToken) is { } error)
+            if (path.EndsWith(BackupExtension, StringComparison.OrdinalIgnoreCase))
+                errors.AddRange(await RestoreBackupAsync(path, directory, cancellationToken));
+            else if (await ImportKeyAsync(Path.GetFileName(path), name => SshKeyManager.ImportKeyAsync(path, directory, name, cancellationToken)) is { } error)
                 errors.Add(error);
 
         if (errors.Count > 0)
@@ -149,11 +157,10 @@ public partial class MainWindowViewModel : ViewModelBase
 
     /// <summary>Imports one key and asks for another name as long as the name is not available.</summary>
     /// <returns>The error message, or <see langword="null" /> after a success or a cancellation.</returns>
-    private async Task<string?> ImportKeyAsync(string path, string directory, CancellationToken cancellationToken)
+    private async Task<string?> ImportKeyAsync(string fileName, Func<string?, ValueTask<KeyManagerOperationResult<SshKeyFile>>> importAsync)
     {
-        var fileName = Path.GetFileName(path);
-        var result = await SshKeyManager.ImportKeyAsync(path, directory, token: cancellationToken);
-        for (var name = fileName; result.IsConflict; result = await SshKeyManager.ImportKeyAsync(path, directory, name, cancellationToken))
+        var result = await importAsync(null);
+        for (var name = fileName; result.IsConflict; result = await importAsync(name))
         {
             var input = await _messageBoxProvider.ShowValidatedInputAsync(
                 new ValidatedInputParams
@@ -312,12 +319,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         var view = await _serviceProvider
-            .ResolveViewAsync<ExportWindow, ExportWindowViewModel, (string WindowTitle, string Export)>(
-                new ValueTuple<string, string>
-                {
-                    Item1 = windowTitle,
-                    Item2 = content
-                }, token: token);
+            .ResolveViewAsync<ExportWindow, ExportWindowViewModel, ExportContent>(new ExportContent(windowTitle, content), token: token);
         await _dialogHost.ShowDialog(view);
     }
 

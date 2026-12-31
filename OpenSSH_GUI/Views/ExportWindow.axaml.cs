@@ -5,7 +5,7 @@ using OpenSSH_GUI.ViewModels;
 namespace OpenSSH_GUI.Views;
 
 [UsedImplicitly, ExcludeFromViewRegistration]
-public partial class ExportWindow : WindowBase<ExportWindowViewModel, (string WindowTitle, string Export)>
+public partial class ExportWindow : WindowBase<ExportWindowViewModel, ExportContent>
 {
     public ExportWindow() { InitializeComponent(); }
 }

@@ -1215,6 +1215,84 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string MainWindowCreateBackupToolTip {
+            get {
+                return ResourceManager.GetString("MainWindowCreateBackupToolTip", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowCreateBackupTitle {
+            get {
+                return ResourceManager.GetString("MainWindowCreateBackupTitle", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowCreateBackupNothingToSave {
+            get {
+                return ResourceManager.GetString("MainWindowCreateBackupNothingToSave", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowBackupPasswordTitle {
+            get {
+                return ResourceManager.GetString("MainWindowBackupPasswordTitle", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowBackupPasswordHint {
+            get {
+                return ResourceManager.GetString("MainWindowBackupPasswordHint", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowRestoreBackupTitle {
+            get {
+                return ResourceManager.GetString("MainWindowRestoreBackupTitle", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowRestoreBackupPasswordPrompt {
+            get {
+                return ResourceManager.GetString("MainWindowRestoreBackupPasswordPrompt", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowRestoreBackupPasswordWrong {
+            get {
+                return ResourceManager.GetString("MainWindowRestoreBackupPasswordWrong", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowRestoreBackupNotABackup {
+            get {
+                return ResourceManager.GetString("MainWindowRestoreBackupNotABackup", resourceCulture);
+            }
+        }
+        
+        public static string RestoreBackupWindowKeyExists {
+            get {
+                return ResourceManager.GetString("RestoreBackupWindowKeyExists", resourceCulture);
+            }
+        }
+        
+        public static string RestoreBackupWindowFileHasContent {
+            get {
+                return ResourceManager.GetString("RestoreBackupWindowFileHasContent", resourceCulture);
+            }
+        }
+        
+        public static string RestoreBackupWindowOldAccess {
+            get {
+                return ResourceManager.GetString("RestoreBackupWindowOldAccess", resourceCulture);
+            }
+        }
+        
+        public static string RestoreBackupWindowSubmitToolTip {
+            get {
+                return ResourceManager.GetString("RestoreBackupWindowSubmitToolTip", resourceCulture);
+            }
+        }
+        
         public static string MainWindowImportKeyToolTip {
             get {
                 return ResourceManager.GetString("MainWindowImportKeyToolTip", resourceCulture);

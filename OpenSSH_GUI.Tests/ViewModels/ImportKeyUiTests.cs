@@ -1,10 +1,12 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Material.Icons;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,6 +36,7 @@ namespace OpenSSH_GUI.Tests.ViewModels;
 public sealed class ImportKeyUiTests : IDisposable
 {
     private static readonly string HomeVariable = OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME";
+    private readonly IDialogHost _dialogHost = Substitute.For<IDialogHost>();
     private readonly DirectoryInfo _home = Directory.CreateTempSubdirectory("osg-");
     private readonly IMessageBoxProvider _messageBoxes = Substitute.For<IMessageBoxProvider>();
     private readonly List<string> _messages = [];
@@ -64,7 +67,7 @@ public sealed class ImportKeyUiTests : IDisposable
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
         services.AddSingleton(Substitute.For<IHostKeyTrustPrompt>());
         services.AddSingleton(Substitute.For<IKnownHostKeyStore>());
-        services.AddSingleton(Substitute.For<IDialogHost>());
+        services.AddSingleton(_dialogHost);
         services.AddSingleton(Substitute.For<IGitConfigService>());
         services.AddSingleton(Substitute.For<IFileOwnershipService>());
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());
@@ -74,8 +77,10 @@ public sealed class ImportKeyUiTests : IDisposable
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
         services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();
         services.AddSingleton<SshKeyManager>();
+        services.AddSingleton<ISshBackupService, SshBackupService>();
         services.AddTransient<SshKeyFile>();
         services.RegisterViewWithViewModel<MainWindow, MainWindowViewModel>();
+        services.RegisterViewWithViewModel<RestoreBackupWindow, RestoreBackupWindowViewModel>();
         _services = services.BuildServiceProvider();
     }
 
@@ -123,6 +128,59 @@ public sealed class ImportKeyUiTests : IDisposable
         await _messageBoxes.Received(2).ShowValidatedInputAsync(Arg.Any<ValidatedInputParams>());
         Files(".ssh").ShouldBe(["id_new", "id_new.pub", "id_test"]);
         (await File.ReadAllTextAsync(HomePath(".ssh", "id_test"), Token)).ShouldBe("other");
+        _messages.ShouldBeEmpty();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task Drop_Backup_RestoresTheSelectedFilesAndReplacesNothing()
+    {
+        await CreateKeyAsync("id_listed");
+        await CreateKeyAsync("id_lost");
+        foreach (var name in (string[])["id_listed", "id_lost"])
+            (await Manager.ImportKeyAsync(HomePath("Downloads", name), HomePath(".ssh"), token: Token)).ThrowIfFailure();
+        foreach (var name in (string[])["config", "known_hosts", "authorized_keys"])
+            await File.WriteAllTextAsync(HomePath(".ssh", name), $"# {name}\n", Token);
+        var service = _services.GetRequiredService<ISshBackupService>();
+        await File.WriteAllBytesAsync(HomePath("Downloads", "backup.zip"), (await service.CreateAsync(Manager.SshKeys, "password", Token))!, Token);
+        var lost = Manager.SshKeys.Single(key => key.FileName == "id_lost");
+        var content = await File.ReadAllTextAsync(lost.AbsoluteFilePath!, Token);
+        (await Manager.TryDeleteKeyAsync(lost, Token)).ThrowIfFailure();
+        File.Delete(HomePath(".ssh", "config"));
+        File.Delete(HomePath(".ssh", "known_hosts"));
+        await File.WriteAllTextAsync(HomePath(".ssh", "authorized_keys"), "changed", Token);
+        _messageBoxes.ShowSecureInputAsync(Arg.Any<SecureInputParams>())
+            .Returns(_ => new SecureInputResult("wrong"u8.ToArray()), _ => new SecureInputResult("password"u8.ToArray()));
+        var passwordResults = new List<bool?>();
+        _messageBoxes.ShowRetryMessageBoxAsync(Arg.Any<Func<Task<bool?>>>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<MaterialIconKind>(), Arg.Any<int>(), Arg.Any<bool>())
+            .Returns(async call =>
+            {
+                var tryAction = call.Arg<Func<Task<bool?>>>();
+                do passwordResults.Add(await tryAction());
+                while (passwordResults[^1] is false);
+                return true;
+            });
+        (string Name, bool IsSelected, bool IsEnabled)[] choices = [];
+        _dialogHost.ShowDialog(Arg.Any<RestoreBackupWindow>()).Returns(call =>
+        {
+            var dialog = call.Arg<RestoreBackupWindow>();
+            dialog.Show();
+            Dispatcher.UIThread.RunJobs();
+            choices = [..dialog.GetVisualDescendants().OfType<CheckBox>().Select(box => (AutomationProperties.GetName(box)!, box.IsChecked == true, box.IsEffectivelyEnabled))];
+            dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+            return Task.CompletedTask;
+        });
+        var window = await ShowAsync();
+
+        await DropAsync(window, DragDropEffects.Copy, "backup.zip");
+        await WaitAsync(() => File.Exists(HomePath(".ssh", "config")));
+
+        passwordResults.ShouldBe([false, true]);
+        choices.ShouldBe([("id_listed", false, false), ("id_lost", true, true), ("config", true, true), ("known_hosts", false, true), ("authorized_keys", false, false)]);
+        Files(".ssh").ShouldBe(["authorized_keys", "config", "id_listed", "id_listed.pub", "id_lost", "id_lost.pub"]);
+        (await File.ReadAllTextAsync(HomePath(".ssh", "id_lost"), Token)).ShouldBe(content);
+        (await File.ReadAllTextAsync(HomePath(".ssh", "authorized_keys"), Token)).ShouldBe("changed");
+        Manager.SshKeys.Select(key => key.FileName).ShouldBe(["id_listed", "id_lost"]);
         _messages.ShouldBeEmpty();
         window.Close();
     }

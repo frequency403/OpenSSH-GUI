@@ -631,7 +631,7 @@ eval "$(ssh-agent)"</value>
         <value>Die Anmeldung damit ist fehlgeschlagen. Auf Windows-Servern gehören die Schlüssel von Administratoren in C:\ProgramData\ssh\administrators_authorized_keys.</value>
     </data>
     <data name="MainWindowImportKeyToolTip" xml:space="preserve">
-        <value>Private Schlüssel importieren (oder die Dateien in dieses Fenster ziehen)</value>
+        <value>Private Schlüssel oder ein Backup importieren (oder die Dateien in dieses Fenster ziehen)</value>
     </data>
     <data name="MainWindowImportKeyTitle" xml:space="preserve">
         <value>Private Schlüssel importieren</value>
@@ -665,5 +665,44 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="MainWindowShortRsaKey" xml:space="preserve">
         <value>Dieser RSA-Schlüssel hat nur {0} Bit. Empfohlen sind mindestens 3072 Bit.</value>
+    </data>
+    <data name="MainWindowCreateBackupToolTip" xml:space="preserve">
+        <value>Schlüssel, config, known_hosts und authorized_keys in einem verschlüsselten Backup sichern</value>
+    </data>
+    <data name="MainWindowCreateBackupTitle" xml:space="preserve">
+        <value>Backup erstellen</value>
+    </data>
+    <data name="MainWindowCreateBackupNothingToSave" xml:space="preserve">
+        <value>Es gibt keine Schlüssel oder Konfigurationsdateien zum Sichern.</value>
+    </data>
+    <data name="MainWindowBackupPasswordTitle" xml:space="preserve">
+        <value>Passwort des Backups</value>
+    </data>
+    <data name="MainWindowBackupPasswordHint" xml:space="preserve">
+        <value>Bewahren Sie dieses Passwort sicher auf. Es wird nicht gespeichert, und ohne das Passwort lässt sich das Backup nicht öffnen.</value>
+    </data>
+    <data name="MainWindowRestoreBackupTitle" xml:space="preserve">
+        <value>Backup wiederherstellen</value>
+    </data>
+    <data name="MainWindowRestoreBackupPasswordPrompt" xml:space="preserve">
+        <value>Passwort des Backups {0}</value>
+    </data>
+    <data name="MainWindowRestoreBackupPasswordWrong" xml:space="preserve">
+        <value>Das Passwort ist falsch oder die Datei ist beschädigt.</value>
+    </data>
+    <data name="MainWindowRestoreBackupNotABackup" xml:space="preserve">
+        <value>{0} ist kein verschlüsseltes Backup.</value>
+    </data>
+    <data name="RestoreBackupWindowKeyExists" xml:space="preserve">
+        <value>Bereits in der Schlüsselliste</value>
+    </data>
+    <data name="RestoreBackupWindowFileHasContent" xml:space="preserve">
+        <value>Die vorhandene Datei hat Inhalt und wird nicht ersetzt</value>
+    </data>
+    <data name="RestoreBackupWindowOldAccess" xml:space="preserve">
+        <value>Kann Einträge zurückbringen, die seit dem Backup entfernt wurden</value>
+    </data>
+    <data name="RestoreBackupWindowSubmitToolTip" xml:space="preserve">
+        <value>Ausgewählte Dateien wiederherstellen</value>
     </data>
 </root>

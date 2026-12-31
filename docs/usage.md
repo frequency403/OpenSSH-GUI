@@ -118,6 +118,24 @@ The keys are copied to the first directory in the lookup paths, normally `~/.ssh
 
 Existing files are never overwritten. If the name is already used, the application asks for another one.
 
+### Back up and restore keys
+
+This works from version 3.10.0. The green button with the archive saves these files in one ZIP file, encrypted with AES-256:
+
+- all keys of the main window with their `.pub` files. Locked keys are included and keep their passphrase
+- `config`, `known_hosts` and `authorized_keys` from `~/.ssh`, but no files that `config` includes
+
+The application then shows the password of the backup **once**. It is random, because the ZIP format protects short passwords badly. Store it in a password manager: the application does not save it, and nobody can open the backup without it. The names of the files in the backup are readable without the password.
+
+To restore a backup, drag it into the main window or choose it with the import button, also on another computer. After you entered the password, you select the files:
+
+![Selection of the files that are restored from a backup](images/restore-backup.png)
+
+- **Keys** are copied to the first directory in the lookup paths, like [imported keys](#import-keys). If a name is already used by another key, the application asks for a new one.
+- **`config`, `known_hosts` and `authorized_keys`** are only restored if the existing file is missing or empty. The last two are not selected at first, because an old copy can allow a login or trust a server again that you removed since then.
+
+You can also open the backup without the application, for example with 7-Zip.
+
 ### Restrict file permissions
 
 ![Warning next to a key that other accounts can access](images/restrict-permissions.png)
