@@ -76,6 +76,10 @@
                     A status bar in the main window shows what the application is doing. A click on it opens the history of
                     the current session.
                 </p>
+                <p>
+                    Screen readers read the names of servers and hosts in lists. On X11, dialogs have the keyboard focus as soon
+                    as they open.
+                </p>
             </description>
         </release>
     </releases>
