@@ -23,6 +23,7 @@ using OpenSSH_GUI.Dialogs.Views;
 using OpenSSH_GUI.Resources.Controls;
 using OpenSSH_GUI.Services;
 using OpenSSH_GUI.Tests.Headless;
+using OpenSSH_GUI.Tests.Core;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
 using Shouldly;
@@ -109,7 +110,10 @@ public sealed class HealthCheckWindowUiTests : IDisposable
         var damaged = SshKeyFileSource.FromDisk(Write("id_damaged", "-----BEGIN OPENSSH PRIVATE KEY-----\nAAAA\n-----END OPENSSH PRIVATE KEY-----\n"));
         var dsa = SshKeyFileSource.FromDisk(Write("id_dsa", "-----BEGIN DSA PRIVATE KEY-----\nAAAA\n-----END DSA PRIVATE KEY-----\n"));
 
-        var window = await ShowAsync(healthy, bare, small, damaged, dsa);
+        // Its file needs no passphrase, because the private key is on the device.
+        var securityKey = SshKeyFileSource.FromDisk(await SecurityKeyFiles.CopyAsync(SecurityKeyFiles.WithoutPassphrase, SshDirectory));
+
+        var window = await ShowAsync(healthy, bare, small, damaged, dsa, securityKey);
 
         GetFindings(window, true).ShouldBe(["id_damaged UnreadableKey", "id_dsa OutdatedKey"], true);
         GetFindings(window, false).ShouldBe(["id_bare WithoutPassphrase", "id_small ShortRsaKey"], true);

@@ -309,6 +309,32 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         }, "generate the key", CancellationToken.None);
 
     /// <summary>
+    ///     Creates a key on a security key and adds its file to the managed collection. It waits until the user touched the device.
+    /// </summary>
+    /// <param name="fullFilePath">The full path of the file for the key.</param>
+    /// <param name="createAsync">Creates the private and the public key file. It never replaces a file.</param>
+    public ValueTask<KeyManagerOperationResult> AddSecurityKeyAsync(string fullFilePath, Func<Task> createAsync) => RunAsync(
+        async _ =>
+        {
+            if (SshKeyFormat.OpenSSH.GetKeyFilePaths(fullFilePath).FirstOrDefault(File.Exists) is { } existing)
+                throw new KeyOperationException(KeyOperationError.FileExists, existing);
+            await createAsync();
+            var key = _keyFactory.Create();
+            try
+            {
+                await key.LoadAsync(SshKeyFileSource.FromDisk(fullFilePath));
+            }
+            catch
+            {
+                key.Dispose();
+                throw;
+            }
+
+            _sshKeysInternal.Add(key);
+            return new KeyManagerOperationResult.KeyAdded(key);
+        }, "create the security key", CancellationToken.None);
+
+    /// <summary>
     ///     Copies a private key, and the public key next to it, into a directory and adds it to the managed collection.
     ///     The content and the format stay the same, so a locked key needs no passphrase. The source files are not changed.
     /// </summary>
@@ -489,7 +515,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         }
         catch (Exception e)
         {
-            Log(LogLevel.Error, e, "Failed to {purpose}", purpose);
+            Log(e is OperationCanceledException ? LogLevel.Information : LogLevel.Error, e, "Failed to {purpose}", purpose);
             keepBackups = changes.HasBackups;
             var errors = changes.Revert();
             foreach (var error in errors) Log(LogLevel.Warning, error, "A change of the files could not be reverted");

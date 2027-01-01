@@ -14,6 +14,9 @@ public sealed class SshAgentService : ISshAgentService
     private const string WindowsPipeName = "openssh-ssh-agent";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
+    /// <summary>The limit for a signature. The user may have to find and touch a security key first.</summary>
+    internal static readonly TimeSpan SignatureTimeout = TimeSpan.FromSeconds(60);
+
     private readonly ILogger<SshAgentService> _logger;
     private readonly string? _socketPath;
 
@@ -30,17 +33,17 @@ public sealed class SshAgentService : ISshAgentService
     public Task<IReadOnlyList<SshAgentIdentity>> GetIdentitiesAsync(CancellationToken cancellationToken = default)
     {
         return RunAsync<IReadOnlyList<SshAgentIdentity>>(
-            async agent => [..(await agent.RequestIdentitiesAsync(cancellationToken)).Select(SshAgentIdentity.Create)]);
+            async (agent, token) => [..(await agent.RequestIdentitiesAsync(token)).Select(SshAgentIdentity.Create)], cancellationToken);
     }
 
     /// <inheritdoc />
     public async Task AddAsync(PrivateKeyFile key, CancellationToken cancellationToken = default)
     {
-        await RunAsync(async agent =>
+        await RunAsync(async (agent, token) =>
         {
-            await agent.AddIdentityAsync(key, cancellationToken);
+            await agent.AddIdentityAsync(key, token);
             return true;
-        });
+        }, cancellationToken);
         _logger.LogInformation("Added a key to the SSH agent");
     }
 
@@ -48,22 +51,22 @@ public sealed class SshAgentService : ISshAgentService
     public async Task RemoveAsync(SshAgentIdentity identity, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(identity.Source);
-        await RunAsync(async agent =>
+        await RunAsync(async (agent, token) =>
         {
-            await agent.RemoveIdentityAsync(identity.Source, cancellationToken);
+            await agent.RemoveIdentityAsync(identity.Source, token);
             return true;
-        });
+        }, cancellationToken);
         _logger.LogInformation("Removed the key {fingerprint} from the SSH agent", identity.Fingerprint);
     }
 
     /// <inheritdoc />
     public async Task RemoveAllAsync(CancellationToken cancellationToken = default)
     {
-        await RunAsync(async agent =>
+        await RunAsync(async (agent, token) =>
         {
-            await agent.RemoveAllIdentitiesAsync(cancellationToken);
+            await agent.RemoveAllIdentitiesAsync(token);
             return true;
-        });
+        }, cancellationToken);
         _logger.LogInformation("Removed all keys from the SSH agent");
     }
 
@@ -74,12 +77,20 @@ public sealed class SshAgentService : ISshAgentService
         return OperatingSystem.IsWindows() ? WindowsPipeName : null;
     }
 
-    private async Task<T> RunAsync<T>(Func<SshAgent, Task<T>> action)
+    private async Task<T> RunAsync<T>(Func<SshAgent, CancellationToken, Task<T>> action, CancellationToken cancellationToken)
     {
         if (_socketPath is null) throw new SshAgentUnavailableException($"{SocketVariable} is not set.");
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(Timeout);
         try
         {
-            return await action(new SshAgent(_socketPath, Timeout));
+            // The identities keep this object for their signatures, so it gets their limit.
+            return await action(new SshAgent(_socketPath, SignatureTimeout), timeout.Token);
+        }
+        catch (OperationCanceledException e) when (!cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning(e, "The SSH agent does not answer in time");
+            throw new SshAgentUnavailableException(e.Message, e);
         }
         catch (Exception e) when (e is SocketException or IOException or TimeoutException or UnauthorizedAccessException)
         {

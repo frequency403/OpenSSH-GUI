@@ -416,7 +416,7 @@
                                 <materialIcons:MaterialIcon Kind="EyeOutline" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Name="ExportPrivateMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText}" IsEnabled="{Binding !SelectedKey.NeedsPassword}"
+                        <MenuItem Name="ExportPrivateMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText}" IsEnabled="{Binding SelectedKey.PrivateKeyFile, Converter={x:Static ObjectConverters.IsNotNull}}"
                                   Command="{Binding ShowPrivateKeyExportWindowCommand}" CommandParameter="{Binding SelectedKey}">
                             <MenuItem.Icon>
                                 <materialIcons:MaterialIcon Kind="ShieldKeyOutline" />

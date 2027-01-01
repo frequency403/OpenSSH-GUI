@@ -64,7 +64,8 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
     {
         ConnectionCredentials = credentials;
         _loginKeys = ConnectionCredentials.Keys
-            .Where(key => key.PrivateKeyFile is not null).Select(key => key.AuthorizedKey.Blob).ToHashSet();
+            .Where(key => key.PrivateKeyFile is not null).Select(key => key.AuthorizedKey.Blob)
+            .Concat(ConnectionCredentials.AgentKeys.Select(key => key.Blob)).ToHashSet();
         var connectionInfo = ConnectionCredentials.GetConnectionInfo(tunnelPort);
         SshAlgorithms.RemoveOutdated(connectionInfo);
         SshAlgorithms.PreferKnownKeyTypes(connectionInfo, knownKeyTypes ?? []);

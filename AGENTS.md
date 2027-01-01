@@ -7,6 +7,7 @@ Instructions for AI coding agents working in this repository. Paths are relative
 OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH keys and SSH files. It can:
 - find, load, import, generate, re-encrypt, rename, convert (OpenSSH/PuTTY) and delete SSH keys;
 - list, add and remove the keys of the SSH agent (`ISshAgentService`, based on SshNet.Agent);
+- create keys on FIDO2 security keys and add them to the agent (`ISecurityKeyService`, runs `ssh-keygen` and `ssh-add`), and log in with them through the agent;
 - edit `known_hosts` and `authorized_keys` locally, and on remote servers over SFTP;
 - upload a public key to the connected server and test the login (`ServerConnectionService.InstallPublicKeyAsync`);
 - set a key up for GitHub, GitLab and other Git hosts of the settings: open the key page, add a `Host` block, test the login, sign commits (`MainWindowViewModel.Git.cs`);
@@ -200,7 +201,9 @@ Changes here need tests and careful review.
    - At startup `FileSystemAnalyzer` creates missing `authorized_keys`, `known_hosts` and `config`, never `sshd_config`.
    - `KnownHostsFile` and `AuthorizedKeysFile` are parsed for display only. To save, `ApplyTo` changes the current text of the file, so comments, markers, options and unknown lines survive. Never write these files from the parsed objects.
 3. **Passphrase handling:**
-   - Passphrases stay **in-process**. Never shell out to `ssh-keygen -P/-N` or put a secret on a command line. `SshKeyManager.ChangePasswordOfKeyAsync` re-encrypts from the decrypted `PrivateKeyFile`.
+   - Passphrases stay **in-process**. Never shell out to `ssh-keygen -P/-N` with a secret or put a secret on a command line. `SshKeyManager.ChangePasswordOfKeyAsync` re-encrypts from the decrypted `PrivateKeyFile`.
+   - Only security keys (`-sk`) need OpenSSH, because SSH.NET cannot read or create them. `SecurityKeyService` is the one exception: OpenSSH asks for the PIN and the passphrase through `SSH_ASKPASS`. That program is the application itself (`AskPass`, called first in `Program.Main`), which passes the question through a named pipe that only the same user can open. `-N ""` is only for a key without a passphrase. A cancelled question must end the program, because OpenSSH reads an empty answer. Never repeat a PIN automatically, because the device locks itself.
+   - `SshKeyFile.IsSecurityKey` keys have no `PrivateKeyFile` and are never locked. `ServerConnectionService` takes them from the agent (`ConnectionCredentials.AgentKeys`), and a login then waits longer for the touch.
    - Keep passphrase bytes in `SshKeyFilePassword` (a `ReactiveBufferWriter<byte>`).
    - `SshKeyFile.Dispose` clears the passphrase and releases the decrypted key. Dispose every key that leaves the list.
    - Library boundaries (`PrivateKeyFile`, `SshKeyEncryptionAes256`, `PasswordAuthenticationMethod`) require strings. Convert from bytes only at the call site, as late as possible; never store the string in a field or log it. Known gap: `PasswordConnectionCredentials` stores the SSH login password as a `string`.
@@ -254,7 +257,7 @@ Changes here need tests and careful review.
 - **Fixtures:** `OpenSSH_GUI.Tests/Assets/Testfiles/`, embedded as `OpenSSH_GUI.Tests.Assets.Testfiles.<file>`.
 - **Real keys:** generate with SshNet.Keygen (`SshKey.Generate`); see `BasicSshKeyFileInformationTests`, `SshKeyManagerPasswordTests`.
 - **Cross-platform:** CI runs tests on Ubuntu, Windows and macOS; tests must pass on all three.
-- **Real programs:** `GitSetupUiTests` run `git` with a configuration of their own (`GIT_CONFIG_GLOBAL`). `SshAgentServiceTests` start `ssh-agent`, `ServerConnectionServiceTests`, `SshdConfigServiceTests` and `UploadKeyUiTests` start `sshd` (`SshTestServer`) as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
+- **Real programs:** `GitSetupUiTests` run `git` with a configuration of their own (`GIT_CONFIG_GLOBAL`). `SshAgentServiceTests` start `ssh-agent`, `AskPassTests` start `ssh-keygen`, which starts the built application. `ServerConnectionServiceTests`, `SshdConfigServiceTests` and `UploadKeyUiTests` start `sshd` (`SshTestServer`) as the current user with a temporary directory. The `sshd` tests run on Linux only. They are skipped where `sshd` is missing, but fail in the CI, so they cannot disappear unnoticed.
 - **Coverage gaps:** only the names of controls, the options menu, the row of a locked key, the hints and their tooltips in the key list, the texts of the key list after a reload, the space for the toolbar above it, the choice of the theme and the scrolling to the Git hosts are tested in the main and settings windows. Add tests when you change these areas.
 
 ## Branches, versioning, commits and PRs
@@ -324,7 +327,7 @@ Changes here need tests and careful review.
 **Don't**
 - Accept host keys by default, auto-add on `Mismatch`/`Revoked`, bypass `IHostKeyTrustPrompt`, or add a `ServerConnection` factory without a validator.
 - Write key files without `CreateNew`/`0600`, or loosen directory modes (`0700`).
-- Pass passphrases to external processes, log them, or keep them in long-lived strings.
+- Pass passphrases to external processes (except OpenSSH for security keys, see above), log them, or keep them in long-lived strings.
 - Skip backup and restore, the semaphore, or the operation log in new or changed mutating key operations.
 - Allow edits to `ProvidedByConfig` keys, except for their file permissions.
 - "Fix" the SFTP `700`/`600` decimal-octal constants, or interpolate data into remote shell commands.

@@ -74,7 +74,8 @@ public sealed class HealthCheckService(
         if (key.NeedsPassword && IsDsaKey(path)) yield return new HealthFinding.OutdatedKey(path);
         else if (key.IsShortRsaKey) yield return new HealthFinding.ShortRsaKey(key);
         if (key.IsAccessibleByOthers) yield return new HealthFinding.AccessibleByOthers(key);
-        if (key is { NeedsPassword: false, Password.IsValid: false }) yield return new HealthFinding.WithoutPassphrase(key);
+        // The file of a security key is useless without the device, so it needs no passphrase.
+        if (key is { NeedsPassword: false, IsSecurityKey: false, Password.IsValid: false }) yield return new HealthFinding.WithoutPassphrase(key);
     }
 
     private static bool IsDsaKey(string path)

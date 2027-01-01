@@ -2168,5 +2168,137 @@ namespace OpenSSH_GUI.Resources {
                 return ResourceManager.GetString("HealthCheckRemoveEntriesQuestion", resourceCulture);
             }
         }
+        
+        public static string AddKeyWindowSecurityKey {
+            get {
+                return ResourceManager.GetString("AddKeyWindowSecurityKey", resourceCulture);
+            }
+        }
+        
+        public static string AddKeyWindowSecurityKeyHint {
+            get {
+                return ResourceManager.GetString("AddKeyWindowSecurityKeyHint", resourceCulture);
+            }
+        }
+        
+        public static string AddKeyWindowSecurityKeyResident {
+            get {
+                return ResourceManager.GetString("AddKeyWindowSecurityKeyResident", resourceCulture);
+            }
+        }
+        
+        public static string AddKeyWindowSecurityKeyResidentHint {
+            get {
+                return ResourceManager.GetString("AddKeyWindowSecurityKeyResidentHint", resourceCulture);
+            }
+        }
+        
+        public static string AddKeyWindowSecurityKeyPin {
+            get {
+                return ResourceManager.GetString("AddKeyWindowSecurityKeyPin", resourceCulture);
+            }
+        }
+        
+        public static string AddKeyWindowSecurityKeyPinHint {
+            get {
+                return ResourceManager.GetString("AddKeyWindowSecurityKeyPinHint", resourceCulture);
+            }
+        }
+        
+        public static string AddKeyWindowSecurityKeyTouch {
+            get {
+                return ResourceManager.GetString("AddKeyWindowSecurityKeyTouch", resourceCulture);
+            }
+        }
+        
+        public static string SecurityKeyPinTitle {
+            get {
+                return ResourceManager.GetString("SecurityKeyPinTitle", resourceCulture);
+            }
+        }
+        
+        public static string SecurityKeyPinPrompt {
+            get {
+                return ResourceManager.GetString("SecurityKeyPinPrompt", resourceCulture);
+            }
+        }
+        
+        public static string SecurityKeyPinRetry {
+            get {
+                return ResourceManager.GetString("SecurityKeyPinRetry", resourceCulture);
+            }
+        }
+        
+        public static string SecurityKeyPassphraseTitle {
+            get {
+                return ResourceManager.GetString("SecurityKeyPassphraseTitle", resourceCulture);
+            }
+        }
+        
+        public static string SecurityKeyPassphrasePrompt {
+            get {
+                return ResourceManager.GetString("SecurityKeyPassphrasePrompt", resourceCulture);
+            }
+        }
+        
+        public static string SecurityKeyPassphraseRetry {
+            get {
+                return ResourceManager.GetString("SecurityKeyPassphraseRetry", resourceCulture);
+            }
+        }
+        
+        public static string KeyErrorOpenSshMissing {
+            get {
+                return ResourceManager.GetString("KeyErrorOpenSshMissing", resourceCulture);
+            }
+        }
+        
+        public static string KeyErrorSecurityKeyNotFound {
+            get {
+                return ResourceManager.GetString("KeyErrorSecurityKeyNotFound", resourceCulture);
+            }
+        }
+        
+        public static string KeyErrorSecurityKeyNotSupported {
+            get {
+                return ResourceManager.GetString("KeyErrorSecurityKeyNotSupported", resourceCulture);
+            }
+        }
+        
+        public static string KeyErrorSecurityKeyWrongPin {
+            get {
+                return ResourceManager.GetString("KeyErrorSecurityKeyWrongPin", resourceCulture);
+            }
+        }
+        
+        public static string KeyErrorNotInAgent {
+            get {
+                return ResourceManager.GetString("KeyErrorNotInAgent", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowSecurityKey {
+            get {
+                return ResourceManager.GetString("MainWindowSecurityKey", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowSecurityKeyNoExport {
+            get {
+                return ResourceManager.GetString("MainWindowSecurityKeyNoExport", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowUploadKeyLoginFailedSecurityKey {
+            get {
+                return ResourceManager.GetString("MainWindowUploadKeyLoginFailedSecurityKey", resourceCulture);
+            }
+        }
+        
+        public static string ConnectToServerTouchSecurityKey {
+            get {
+                return ResourceManager.GetString("ConnectToServerTouchSecurityKey", resourceCulture);
+            }
+        }
     }
 }

@@ -20,6 +20,11 @@ public static class KeyErrorExtensions
             KeyOperationException { Error: KeyOperationError.InvalidFileName } => StringsAndTexts.FileInfoWindowFilenameInvalid,
             KeyOperationException { Error: KeyOperationError.NotLoaded } => StringsAndTexts.KeyErrorNotLoaded,
             KeyOperationException { Error: KeyOperationError.NotAPrivateKey } e => string.Format(StringsAndTexts.MainWindowImportKeyNotAPrivateKey, e.FileName),
+            KeyOperationException { Error: KeyOperationError.OpenSshMissing } e => string.Format(StringsAndTexts.KeyErrorOpenSshMissing, e.FileName),
+            KeyOperationException { Error: KeyOperationError.SecurityKeyNotFound } => StringsAndTexts.KeyErrorSecurityKeyNotFound,
+            KeyOperationException { Error: KeyOperationError.SecurityKeyNotSupported } => StringsAndTexts.KeyErrorSecurityKeyNotSupported,
+            KeyOperationException { Error: KeyOperationError.SecurityKeyWrongPin } => StringsAndTexts.KeyErrorSecurityKeyWrongPin,
+            KeyOperationException { Error: KeyOperationError.NotInAgent } e => string.Format(StringsAndTexts.KeyErrorNotInAgent, e.FileName),
             AggregateException e => string.Join(Environment.NewLine, e.InnerExceptions.Select(inner => inner.KeyErrorText)),
             _ => exception.Message
         };
