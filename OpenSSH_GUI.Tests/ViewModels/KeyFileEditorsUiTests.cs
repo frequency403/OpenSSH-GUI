@@ -475,6 +475,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
         services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();
+        services.AddSingleton<SshConfigHosts>();
         services.AddSingleton<SshKeyManager>();
         services.AddSingleton<ISshBackupService, SshBackupService>();
         services.AddTransient<SshKeyFile>();

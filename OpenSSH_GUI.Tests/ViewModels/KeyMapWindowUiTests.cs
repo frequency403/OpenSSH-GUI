@@ -44,6 +44,7 @@ public sealed class KeyMapWindowUiTests : IDisposable
 
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<SshConfigHosts>();
         services.AddSingleton<ActivityLog>();
         services.AddSingleton(Application.Current!);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>

@@ -1,17 +1,14 @@
 using JetBrains.Annotations;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Git;
 using OpenSSH_GUI.Core.Lib.Keys;
-using OpenSSH_GUI.Core.Lib.ServerKeys;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.Services;
-using OpenSSH_GUI.SshConfig.Models;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
@@ -29,7 +26,7 @@ public sealed partial class KeyMapViewModel : ViewModelBase
 
     private readonly ActivityLog _activities;
     private readonly IMutableConfiguration<ApplicationConfiguration> _applicationConfiguration;
-    private readonly IConfiguration _configuration;
+    private readonly SshConfigHosts _hosts;
     private readonly ILogger<KeyMapViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
     private readonly IServerKeyStore _serverKeyStore;
@@ -52,13 +49,13 @@ public sealed partial class KeyMapViewModel : ViewModelBase
     private KeyMapNode? _highlightedNode;
 
     public KeyMapViewModel(
-        ILogger<KeyMapViewModel> logger, IServerKeyStore serverKeyStore, SshKeyManager sshKeyManager, IConfiguration configuration,
+        ILogger<KeyMapViewModel> logger, IServerKeyStore serverKeyStore, SshKeyManager sshKeyManager, SshConfigHosts hosts,
         IMutableConfiguration<ApplicationConfiguration> applicationConfiguration, IMessageBoxProvider messageBoxProvider, ActivityLog activities)
     {
         _logger = logger;
         _serverKeyStore = serverKeyStore;
         _sshKeyManager = sshKeyManager;
-        _configuration = configuration;
+        _hosts = hosts;
         _applicationConfiguration = applicationConfiguration;
         _messageBoxProvider = messageBoxProvider;
         _activities = activities;
@@ -110,15 +107,15 @@ public sealed partial class KeyMapViewModel : ViewModelBase
     {
         HoveredNode = SelectedKey = null;
         SelectedServer = null;
-        var aliases = GetAliases();
+        var hosts = _hosts.GetAll();
         GitHost[] gitHosts = [.._applicationConfiguration.Current.GitHosts.Where(host => host is { IsValid: true })];
         var localFingerprints = _sshKeyManager.SshKeys.Select(key => key.Fingerprint).ToHashSet();
         KeyMapServer[] servers =
         [
             ..(await _serverKeyStore.GetAllAsync(cancellationToken))
                 .Select(record => new KeyMapServer(
-                    record, aliases.GetValueOrDefault((record.Host, record.Port, record.User)),
-                    record.IsGitHost ? gitHosts.FirstOrDefault(host => IsSameServer(host, record)) : null,
+                    record, hosts.FirstOrDefault(host => SshConfigHosts.IsAccount(host, record))?.Patterns[0],
+                    record.IsGitHost ? gitHosts.FirstOrDefault(host => host.IsAccount(record)) : null,
                     [..record.Keys.Where(key => !localFingerprints.Contains(key.Fingerprint))]))
                 .OrderBy(server => server.Title, StringComparer.OrdinalIgnoreCase)
         ];
@@ -139,9 +136,6 @@ public sealed partial class KeyMapViewModel : ViewModelBase
         Keys = [..keys.Select((entry, index) => new KeyMapKey(entry.Key, [..servers.Where(entry.Servers.Contains)], entry.Servers.Length > 0 ? Brushes[index % Brushes.Length] : null))];
     }
 
-    private static bool IsSameServer(GitHost host, ServerKeyRecord record) =>
-        host.HostName.Equals(record.Host, StringComparison.OrdinalIgnoreCase) && (host.Port, host.User) == (record.Port, record.User);
-
     private static double AverageIndex<T>(IReadOnlyList<T> cards, Func<T, bool> isConnected) =>
         cards.Index().Where(card => isConnected(card.Item)).Select(card => (double)card.Index).DefaultIfEmpty(double.MaxValue).Average();
 
@@ -150,26 +144,5 @@ public sealed partial class KeyMapViewModel : ViewModelBase
         foreach (var key in Keys) key.IsDimmed = node is not null && node != key && !(node is KeyMapServer server && key.Servers.Contains(server));
         foreach (var server in Servers) server.IsDimmed = node is not null && node != server && !(node is KeyMapKey key && key.Servers.Contains(server));
         HighlightedNode = node;
-    }
-
-    /// <summary>The names that the SSH config gives the servers.</summary>
-    private Dictionary<(string Host, int Port, string User), string> GetAliases()
-    {
-        var aliases = new Dictionary<(string, int, string), string>();
-        try
-        {
-            var configuration = _configuration.GetSection("SshConfig").Get<SshConfiguration>() ?? new SshConfiguration();
-            foreach (var alias in configuration.Hosts.SelectMany(host => host.Patterns).Where(pattern => pattern.IndexOfAny(['*', '?', '!']) < 0))
-            {
-                var host = configuration.Resolve(alias);
-                aliases.TryAdd(((host.HostName ?? alias).ToLowerInvariant(), host.Port ?? 22, host.User ?? Environment.UserName), alias);
-            }
-        }
-        catch (Exception e)
-        {
-            _logger.LogDebug(e, "Config not readable");
-        }
-
-        return aliases;
     }
 }

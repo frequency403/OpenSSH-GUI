@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 using Material.Icons;
 using OpenSSH_GUI.Core.Lib.Keys;
+using OpenSSH_GUI.Core.Lib.ServerKeys;
 using OpenSSH_GUI.SshConfig.Editing;
 
 namespace OpenSSH_GUI.Core.Lib.Git;
@@ -32,6 +33,9 @@ public sealed record GitHost(string Name, string HostName, Uri KeyPage, string P
     [JsonIgnore]
     public bool IsValid => !string.IsNullOrWhiteSpace(Name) && IsValidHostName(HostName) && IsValidUser(User)
                            && Port is > 0 and <= ushort.MaxValue && KeyPage is not null && IsWebAddress(KeyPage);
+
+    /// <summary>Whether the record describes the keys at this host.</summary>
+    public bool IsAccount(ServerKeyRecord record) => HostName.Equals(record.Host, StringComparison.OrdinalIgnoreCase) && (Port, User) == (record.Port, record.User);
 
     public static bool IsValidHostName(string? hostName) =>
         Uri.CheckHostName(hostName) is not UriHostNameType.Unknown && SshConfigTextEditor.IsToken(hostName!);
