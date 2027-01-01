@@ -86,6 +86,10 @@
                     entries on one page, and corrects most of them with one button.
                 </p>
                 <p>
+                    Replace a key on all known servers: the new key is added, the login with it is tested, and the old key is
+                    removed after a confirmation.
+                </p>
+                <p>
                     Create keys on a FIDO2 security key, add them to the SSH agent and log in with them.
                 </p>
                 <p>

@@ -33,6 +33,9 @@ public closed record HealthFinding
     /// <summary>An RSA key that is shorter than the default of <c>ssh-keygen</c>.</summary>
     public sealed record ShortRsaKey(SshKeyFile Key) : HealthFinding;
 
+    /// <summary>A key that is being replaced, while servers still had it at the last connection.</summary>
+    public sealed record UnfinishedReplacement(SshKeyFile Key, IReadOnlyList<string> Servers) : HealthFinding;
+
     /// <summary>A public key without its private key, which is neither in the SSH agent nor used by the SSH config.</summary>
     public sealed record OrphanedPublicKey(string FilePath) : HealthFinding;
 

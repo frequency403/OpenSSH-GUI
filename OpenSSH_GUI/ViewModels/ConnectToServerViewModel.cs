@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using JetBrains.Annotations;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
@@ -28,11 +27,9 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
 {
     private readonly ActivityLog _activities;
     private readonly ISshAgentService _agentService;
-    private readonly IConfiguration _configuration;
+    private readonly SshConfigHosts _hosts;
     private readonly ILogger<ConnectToServerViewModel> _logger;
     private readonly ServerConnectionService _serverConnectionService;
-
-    private SshConfiguration _sshConfiguration = new();
 
     [Reactive] private bool _authWithAllKeys;
 
@@ -78,7 +75,7 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
 
     public ConnectToServerViewModel(ILogger<ConnectToServerViewModel> logger,
         ServerConnectionService serverConnectionService,
-        IConfiguration configuration,
+        SshConfigHosts hosts,
         SshKeyManager sshKeyManager,
         ISshAgentService agentService,
         ActivityLog activities)
@@ -86,7 +83,7 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         _agentService = agentService;
         _activities = activities;
         _logger = logger;
-        _configuration = configuration;
+        _hosts = hosts;
         _serverConnectionService = serverConnectionService;
         SshKeyManager = sshKeyManager;
         SelectedPublicKey = SshKeyManager.SshKeys.FirstOrDefault();
@@ -123,19 +120,11 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
 
     public override async ValueTask InitializeAsync(CancellationToken cancellationToken = default)
     {
-        try
+        SshHostSettings.Clear();
+        foreach (var hostSettings in _hosts.GetFirstNames())
         {
-            SshHostSettings.Clear();
-            _sshConfiguration = _configuration.GetSection("SshConfig").Get<SshConfiguration>() ?? new SshConfiguration();
-            foreach (var hostSettings in _sshConfiguration.Hosts.Select(GetAlias).OfType<string>().Distinct().Select(Resolve))
-            {
-                _logger.LogDebug("Found host {host}", hostSettings.HostName);
-                SshHostSettings.Add(hostSettings);
-            }
-        }
-        catch (Exception e)
-        {
-            _logger.LogDebug(e, "Config not readable");
+            _logger.LogDebug("Found host {host}", hostSettings.HostName);
+            SshHostSettings.Add(hostSettings);
         }
 
         try
@@ -150,44 +139,8 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         await base.InitializeAsync(cancellationToken);
     }
 
-    /// <summary>Returns <see langword="null" /> for entries such as <c>Host *</c> that do not name a server.</summary>
-    private static string? GetAlias(SshHostSettings settings) =>
-        settings.Patterns.FirstOrDefault(pattern => pattern.IndexOfAny(['*', '?', '!']) < 0);
-
-    private SshHostSettings Resolve(string host)
-    {
-        var settings = _sshConfiguration.Resolve(host);
-        return settings with
-        {
-            User = settings.User ?? Environment.UserName
-        };
-    }
-
     private static string GetAddress(SshHostSettings settings) =>
         settings.Port is null or 22 ? settings.HostName! : $"{settings.HostName}:{settings.Port}";
-
-    private KeyConnectionCredentials GetKeyCredentials(string address, string username, SshHostSettings settings)
-    {
-        var resolvedPaths = (settings.IdentityFiles ?? [])
-            .Select(f => f.ResolvePath())
-            .ToHashSet(StringComparer.Ordinal);
-
-        // Like ssh, try all keys when the host has no key of its own, also those that only the agent has.
-        return new KeyConnectionCredentials(
-            address, username,
-            SshKeyManager.SshKeys.Where(e => resolvedPaths.Count == 0
-                                             || e.KeyFileInfo?.KeyFileSource.AbsolutePath is { } path && resolvedPaths.Contains(path)))
-        {
-            UsesAgent = resolvedPaths.Count == 0
-        };
-    }
-
-    /// <summary>The logins at the servers that <c>ProxyJump</c> puts before the host. They always use keys.</summary>
-    private IReadOnlyList<ConnectionCredentials> GetJumpHosts(SshHostSettings settings) =>
-    [
-        .._sshConfiguration.GetJumpHosts(settings).Select(jumpHost => GetKeyCredentials(
-            $"[{jumpHost.HostName}]:{jumpHost.Port ?? 22}", jumpHost.User ?? Environment.UserName, jumpHost))
-    ];
 
     /// <summary>The login for a host of the SSH config. The fields show it, so that it can be changed after a failure.</summary>
     private ConnectionCredentials GetCredentials(SshHostSettings hostSettings)
@@ -195,8 +148,8 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         HostName = GetAddress(hostSettings);
         Username = hostSettings.User!;
         AuthWithPublicKey = AuthWithAllKeys = true;
-        var credentials = GetKeyCredentials(HostName, Username, hostSettings);
-        credentials.JumpHosts = GetJumpHosts(hostSettings);
+        var credentials = _hosts.GetKeyCredentials(HostName, Username, hostSettings);
+        credentials.JumpHosts = _hosts.GetJumpHosts(hostSettings);
         return credentials;
     }
 
@@ -215,8 +168,8 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         };
 
         // The selected host can be entered again with another login. Its address does not have to match its Host block.
-        credentials.JumpHosts = GetJumpHosts(
-            SelectedHostSettings is { } selected && GetAddress(selected) == HostName ? selected : Resolve(credentials.Hostname));
+        credentials.JumpHosts = _hosts.GetJumpHosts(
+            SelectedHostSettings is { } selected && GetAddress(selected) == HostName ? selected : _hosts.Resolve(credentials.Hostname));
         return credentials;
     }
 

@@ -147,6 +147,13 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
     }
 
     [ReactiveCommand]
+    private async Task ReplaceKeyAsync(CancellationToken cancellationToken = default)
+    {
+        await _keyActions.ReplaceAsync(KeyFile, cancellationToken);
+        await LoadSeenOnAsync(cancellationToken);
+    }
+
+    [ReactiveCommand]
     private async Task ChangePasswordOfKeyFileAsync(CancellationToken cancellationToken = default)
     {
         if (await _keyActions.ChangePassphraseAsync(KeyFile, 0, cancellationToken)) SetKeyOrDefault(KeyFile.KeyFileInfo?.KeyFileSource);

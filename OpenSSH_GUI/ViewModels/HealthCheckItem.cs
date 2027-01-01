@@ -25,6 +25,8 @@ public sealed class HealthCheckItem
                 string.Format(StringsAndTexts.HealthCheckMissingIdentityFile, missing.IdentityFile, missing.Line)),
             HealthFinding.WithoutPassphrase { Key: var key } => (MaterialIconKind.EncryptionOffOutline, key.AbsoluteFilePath!, StringsAndTexts.MainWindowKeyWithoutPassphrase),
             HealthFinding.ShortRsaKey { Key: var key } => (MaterialIconKind.AlertOutline, key.AbsoluteFilePath!, string.Format(StringsAndTexts.MainWindowShortRsaKey, key.KeyLength)),
+            HealthFinding.UnfinishedReplacement { Key: var key, Servers: var servers } => (MaterialIconKind.KeyChange, key.AbsoluteFilePath!,
+                string.Format(StringsAndTexts.HealthCheckUnfinishedReplacement, string.Join(", ", servers))),
             HealthFinding.OrphanedPublicKey { FilePath: var path } => (MaterialIconKind.FileQuestionOutline, path, StringsAndTexts.HealthCheckOrphanedPublicKey),
             HealthFinding.OutdatedEntries { FilePath: var path, Count: var count } => (MaterialIconKind.PlaylistRemove, path, string.Format(StringsAndTexts.HealthCheckOutdatedEntries, count))
         };
@@ -33,6 +35,8 @@ public sealed class HealthCheckItem
             HealthFinding.AccessibleByOthers => (MaterialIconKind.ShieldCheckOutline, StringsAndTexts.MainWindowRestrictPermissionsTitle),
             HealthFinding.MissingIdentityFile => (MaterialIconKind.FileDocumentEditOutline, StringsAndTexts.HealthCheckMissingIdentityFileFix),
             HealthFinding.WithoutPassphrase => (MaterialIconKind.LockPlusOutline, StringsAndTexts.HealthCheckSetPassphrase),
+            HealthFinding.ShortRsaKey => (MaterialIconKind.KeyChange, StringsAndTexts.ReplaceKey),
+            HealthFinding.UnfinishedReplacement => (MaterialIconKind.KeyChange, StringsAndTexts.HealthCheckContinueReplacement),
             HealthFinding.OrphanedPublicKey => (MaterialIconKind.TrashCanOutline, StringsAndTexts.HealthCheckDeletePublicKey),
             HealthFinding.OutdatedEntries => (MaterialIconKind.DeleteSweepOutline, StringsAndTexts.HealthCheckRemoveEntries),
             _ => (default, null) // Only a new key helps.
@@ -41,6 +45,7 @@ public sealed class HealthCheckItem
         {
             HealthFinding.MissingIdentityFile { ConfigFile: var file } when file != SshConfigFiles.Config.GetPathOfFile() => StringsAndTexts.HealthCheckIncludedFile,
             HealthFinding.WithoutPassphrase { Key: { FileChangesAllowed: false } key } => string.Format(StringsAndTexts.HealthCheckReadOnlyKey, key.AbsoluteFilePath),
+            HealthFinding.ShortRsaKey { Key.NeedsPassword: true } or HealthFinding.UnfinishedReplacement { Key.NeedsPassword: true } => StringsAndTexts.KeyReplacementUnlockFirst,
             _ => null
         };
         Key = finding switch
@@ -48,6 +53,7 @@ public sealed class HealthCheckItem
             HealthFinding.AccessibleByOthers { Key: var key } => key,
             HealthFinding.WithoutPassphrase { Key: var key } => key,
             HealthFinding.ShortRsaKey { Key: var key } => key,
+            HealthFinding.UnfinishedReplacement { Key: var key } => key,
             _ => null
         };
     }

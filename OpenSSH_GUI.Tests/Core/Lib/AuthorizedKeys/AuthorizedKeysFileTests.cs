@@ -71,4 +71,40 @@ public sealed class AuthorizedKeysFileTests
         file.ChangesMade.ShouldBeFalse();
         file.ApplyTo(string.Empty).ShouldBeEmpty();
     }
+
+    /// <summary>Without the options, the new key would be allowed to do more than the old one.</summary>
+    [Fact]
+    public void AddReplacement_OldKeyHasOptions_TakesThemOver()
+    {
+        var content = $"from=\"10.0.0.0/8,!10.0.0.1\",command=\"echo \\\"cert-authority\\\"\" ssh-ed25519 {Key} old\n";
+        var file = AuthorizedKeysFile.Parse(content);
+
+        file.AddReplacement(AuthorizedKey.TryParse($"ssh-ed25519 {Key}")!, AuthorizedKey.TryParse($"ssh-ed25519 {OtherKey} new")!).ShouldBeTrue();
+
+        file.ApplyTo(content).ShouldBe($"{content}from=\"10.0.0.0/8,!10.0.0.1\",command=\"echo \\\"cert-authority\\\"\" ssh-ed25519 {OtherKey} new\n");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("cert-authority,principals=\"admin\" ssh-ed25519 " + Key + " ca\n")]
+    public void AddReplacement_OldKeyCannotLogIn_AddsNothing(string content)
+    {
+        var file = AuthorizedKeysFile.Parse(content);
+
+        file.AddReplacement(AuthorizedKey.TryParse($"ssh-ed25519 {Key}")!, AuthorizedKey.TryParse($"ssh-ed25519 {OtherKey}")!).ShouldBeFalse();
+
+        file.ApplyTo(content).ShouldBe(content);
+    }
+
+    [Fact]
+    public void MarkForDeletion_KeyIsAlsoACertificateAuthority_KeepsThatEntry()
+    {
+        var authority = $"cert-authority ssh-ed25519 {Key} ca\n";
+        var content = $"{authority}ssh-ed25519 {Key} a\nno-pty ssh-ed25519 {Key} b\n";
+        var file = AuthorizedKeysFile.Parse(content);
+
+        file.MarkForDeletion(AuthorizedKey.TryParse($"ssh-ed25519 {Key}")!).Count.ShouldBe(2);
+
+        file.ApplyTo(content).ShouldBe(authority);
+    }
 }

@@ -427,6 +427,9 @@ public partial class MainWindowViewModel : ViewModelBase
     [ReactiveCommand]
     private Task RestrictPermissionsAsync(SshKeyFile key, CancellationToken cancellationToken = default) => _keyActions.RestrictPermissionsAsync(key, cancellationToken);
 
+    [ReactiveCommand]
+    private Task ReplaceKeyAsync(SshKeyFile key, CancellationToken cancellationToken = default) => _keyActions.ReplaceAsync(key, cancellationToken);
+
     private static string DescribeUpload(SshKeyFile key, KeyInstallation result) => string.Join(
         " ",
         result.Added ? StringsAndTexts.MainWindowUploadKeyAdded : StringsAndTexts.MainWindowUploadKeyAlreadyAdded,

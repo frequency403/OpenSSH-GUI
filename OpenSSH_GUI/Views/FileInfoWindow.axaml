@@ -174,12 +174,23 @@
                                 </Grid>
                             </Border>
                             <Border Classes="row">
-                                <Grid ColumnDefinitions="Auto *" ColumnSpacing="12">
+                                <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
                                     <avalonia:MaterialIcon Kind="ServerOutline" />
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                                         <TextBlock Text="{x:Static openSshGui:StringsAndTexts.FileInfoWindowSeenOn}" />
                                         <TextBlock Name="SeenOnTextBlock" Classes="label" Text="{Binding SeenOn}" TextWrapping="Wrap" />
                                     </StackPanel>
+                                    <Button Name="ReplaceKeyButton" Grid.Column="2" Classes="quiet" IsEnabled="{Binding !KeyFile.NeedsPassword}" ToolTip.ShowOnDisabled="True"
+                                            AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ReplaceKey}" Command="{Binding ReplaceKeyCommand}">
+                                        <ToolTip.Tip>
+                                            <StackPanel>
+                                                <TextBlock Text="{x:Static openSshGui:StringsAndTexts.ReplaceKey}" />
+                                                <TextBlock Text="{x:Static openSshGui:StringsAndTexts.KeyReplacementUnlockFirst}" Foreground="{DynamicResource DangerBrush}"
+                                                           IsVisible="{Binding KeyFile.NeedsPassword}" />
+                                            </StackPanel>
+                                        </ToolTip.Tip>
+                                        <avalonia:MaterialIcon Kind="KeyChange" Foreground="{DynamicResource InfoBrush}" />
+                                    </Button>
                                 </Grid>
                             </Border>
                             <Border Classes="row">

@@ -217,6 +217,19 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
 
     public IValidationContext ValidationContext { get; } = new ValidationContext();
 
+    /// <summary>Fills the fields for a key that replaces another one.</summary>
+    public void SuggestReplacement(SshKeyFile oldKey)
+    {
+        if (!string.IsNullOrWhiteSpace(oldKey.Comment)) Comment = oldKey.Comment;
+        if (IsKeyFileNameAvailable(KeyName, ChosenPath, KeyFormat)) return;
+        KeyName = FindFreeName(ChosenPath, $"{Path.WithoutKeyExtension(oldKey.FileName ?? KeyName)}_new");
+    }
+
+    /// <summary>Returns the name, with a number at the end if there is already a key with this name.</summary>
+    internal static string FindFreeName(string directory, string name) =>
+        Enumerable.Range(1, int.MaxValue).Select(number => number == 1 ? name : $"{name}{number}")
+            .First(candidate => SshKeyFormats.All(format => IsKeyFileNameAvailable(candidate, directory, format)));
+
     /// <summary>Replaces an empty name or a suggested one, but never a name that the user entered.</summary>
     private void UpdateDefaultKeyName()
     {

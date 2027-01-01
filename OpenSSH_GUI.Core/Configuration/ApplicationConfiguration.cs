@@ -64,6 +64,12 @@ public class ApplicationConfiguration
     public Dictionary<string, WindowSize> WindowSizes { get; set; } = [];
 
     /// <summary>
+    ///     The keys that are being replaced, with the key that replaces them. Both are SHA-256 fingerprints without the prefix. An
+    ///     entry disappears when no known server has the old key any more, so an interrupted replacement can be continued.
+    /// </summary>
+    public Dictionary<string, string> KeyReplacements { get; set; } = [];
+
+    /// <summary>
     ///     Reads the settings file and repairs it if necessary, so a damaged file never prevents the start. Missing settings
     ///     get their default value. A file that cannot be read is kept as <c>.invalid</c> and replaced.
     /// </summary>

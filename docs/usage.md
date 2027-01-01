@@ -275,7 +275,8 @@ This works from version 4.1.0. Open it with the green button with the stethoscop
 | Finding | Correction |
 |---|---|
 | A private key without a passphrase | Set a passphrase. The application does not change keys that the SSH config uses, so it shows the command for the terminal |
-| An RSA key with less than 3072 bits | Create a new key |
+| An RSA key with less than 3072 bits | [Replace it on all servers](#replace-a-key-on-all-servers) |
+| A key whose replacement is not finished | Continue the replacement |
 | A public key whose private key is neither next to it nor in the SSH agent, and that the SSH config does not use | Delete the file. Keep it if the private key is on a security key or a smart card |
 | Entries with DSA keys in `authorized_keys` or `known_hosts` | Remove them. The previous file is kept as `.bak` |
 
@@ -310,6 +311,22 @@ From version 4.1.0. Open it with the button with the connected dots in the main 
 - **Forget server:** the red button removes a server from the map. Nothing changes on the server, and the next connection adds it again.
 
 The information is in `server-keys.json` next to the [settings file](#settings-file) and never leaves your computer. It contains the names of servers and accounts and the fingerprints, types and comments of public keys, no private keys.
+
+### Replace a key on all servers
+
+![Replacing a key on all servers](images/replace-key.png)
+
+From version 4.1.0. Use it when a key is too short or too old, or when someone else could have it. Right-click the key in the main window and choose "Replace on all servers", or use the button in the [key details](#key-details) or in the [health check](#health-check). A key with a passphrase must be unlocked before.
+
+1. Choose the new key, or create one with the button next to the list.
+2. The green button adds the new key to `~/.ssh/authorized_keys` of each selected server and logs in with it as a test. The old key stays. The new entry gets the same options as the old one, for example `from="..."`.
+3. The red button removes the old key, after a question that lists the servers. It only works for servers on which the login with the new key was tested before. The application logs in with the new key to do this, and tests the login once more afterwards. If that fails, it restores the old key.
+
+- **Which servers are listed:** only those on which the application has seen the old key, see the [map](#map-of-keys-and-servers). If one is missing, connect to it once.
+- **A server cannot be reached or rejects the new key:** it keeps the old key, and the others continue. You can stop and close the window at any time. When you open it again, the new key is already selected, and only the servers that still have the old key are listed. The health check reminds you of them.
+- **Git hosts:** their keys can only be changed on their website. One button copies the new public key and opens the page, the other one checks which of both keys the host accepts.
+- **On this computer:** the files of the old key are not deleted. If the SSH config still names the old key, a button opens the editor at this line. When all servers are done, the new key can take over the file name of the old one, so that `ssh` and other programs find it there. This is not offered for keys that are only listed because the SSH config names them.
+- **Windows servers:** the keys of administrators are in `administrators_authorized_keys`, which the application does not change. It tells you if a server still accepts the old key from such a file.
 
 ### Add new SSH key
 
@@ -385,7 +402,7 @@ Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). 
 - **Rename** — moves both halves, prompts for overwrite if a conflict is detected
 - **Delete** — removes all associated files from disk, after a question with the name of the key
 - **Convert format** — the SplitButton converts to the default target; the dropdown allows choosing any other available format
-- **Last seen on** — from version 4.1.0, the servers that had the key at the last connection or login test, see the [map](#map-of-keys-and-servers)
+- **Last seen on** — from version 4.1.0, the servers that had the key at the last connection or login test, see the [map](#map-of-keys-and-servers). The button next to them [replaces the key on all servers](#replace-a-key-on-all-servers)
 - **Password field** — shows masked passphrase with a toggle-visibility eye button and a copy-to-clipboard button. The clipboard history of Windows and KDE does not keep a copied passphrase
 
 ### Application settings

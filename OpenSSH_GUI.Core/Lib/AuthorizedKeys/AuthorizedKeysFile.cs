@@ -30,9 +30,47 @@ public sealed class AuthorizedKeysFile
     public bool Add(AuthorizedKey key)
     {
         if (!CanAdd(key)) return false;
-        _added.Add(key);
-        AuthorizedKeys.Add(key);
+        AddEntries([key]);
         return true;
+    }
+
+    /// <summary>
+    ///     Adds a key next to the one that it replaces, with the same options. Otherwise the new key would lose restrictions such
+    ///     as <c>from="..."</c>. An entry that already exists stays as it is.
+    /// </summary>
+    /// <returns><see langword="false" /> if the file does not contain the old key. Nothing is added then.</returns>
+    public bool AddReplacement(AuthorizedKey oldKey, AuthorizedKey newKey)
+    {
+        var options = FindLoginEntries(oldKey).Select(entry => entry.Options).Distinct().ToArray();
+        if (options.Length == 0) return false;
+        if (CanAdd(newKey)) AddEntries(options.Select(newKey.WithOptions));
+        return true;
+    }
+
+    /// <summary>
+    ///     Marks all entries for deletion that allow a login with the key. An entry for a certificate authority stays, because the
+    ///     certificates of other users depend on it.
+    /// </summary>
+    /// <returns>The marked entries.</returns>
+    public IReadOnlyList<AuthorizedKey> MarkForDeletion(AuthorizedKey key)
+    {
+        var entries = FindLoginEntries(key);
+        foreach (var entry in entries) entry.MarkedForDeletion = true;
+        return entries;
+    }
+
+    /// <summary>Adds entries again that were removed from the file.</summary>
+    public void Restore(IEnumerable<AuthorizedKey> entries) => AddEntries(entries.Select(entry => entry.WithOptions(entry.Options)));
+
+    private AuthorizedKey[] FindLoginEntries(AuthorizedKey key) => [..AuthorizedKeys.Where(entry => entry.Blob == key.Blob && !entry.IsCertificateAuthority)];
+
+    private void AddEntries(IEnumerable<AuthorizedKey> entries)
+    {
+        foreach (var entry in entries)
+        {
+            _added.Add(entry);
+            AuthorizedKeys.Add(entry);
+        }
     }
 
     /// <summary>

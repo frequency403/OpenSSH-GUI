@@ -35,25 +35,7 @@ public partial class MainWindowViewModel
 
     /// <summary>Copies the public key and opens the page where the user adds it to the account.</summary>
     [ReactiveCommand]
-    private async Task OpenGitKeyPageAsync(GitHostKey target)
-    {
-        try
-        {
-            if (GetTopLevel() is not { Clipboard: { } clipboard, Launcher: { } launcher }) return;
-            await clipboard.SetValueAsync(DataFormat.Text, target.Key.PublicKey);
-            await clipboard.FlushAsync();
-            Activities.AddSuccess(string.Format(StringsAndTexts.ActivityPublicKeyCopied, target.Key.FileName));
-            if (!await launcher.LaunchUriAsync(target.Host.KeyPage))
-                await _messageBoxProvider.ShowMessageBoxAsync(
-                    target.Host.Name, string.Format(StringsAndTexts.MainWindowGitPageNotOpened, target.Host.KeyPage),
-                    MessageBoxButtons.Ok, MaterialIconKind.WarningOutline);
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "Error opening the key page of {host}", target.Host.Name);
-            await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
-        }
-    }
+    private Task OpenGitKeyPageAsync(GitHostKey target) => _keyActions.OpenGitKeyPageAsync(target, GetTopLevel());
 
     /// <summary>Opens the SSH config editor with a new block for the key. Nothing is saved until the user confirms.</summary>
     [ReactiveCommand]

@@ -20,6 +20,7 @@ public sealed class HealthCheckService(
     SshKeyManager keyManager,
     ISshAgentService agentService,
     ITextConfigFileService fileService,
+    IServerKeyStore serverKeyStore,
     IMutableConfiguration<ApplicationConfiguration> configuration) : IHealthCheckService
 {
     private static string AuthorizedKeysPath => SshConfigFiles.Authorized_Keys.GetPathOfFile();
@@ -38,12 +39,12 @@ public sealed class HealthCheckService(
             return (HealthFinding[])
             [
                 ..unreadableKeys.Select(HealthFinding (path) => IsDsaKey(path) ? new HealthFinding.OutdatedKey(path) : new HealthFinding.UnreadableKey(path)),
-                ..identityFiles.Where(file => IsMissing(file.Path)).Select(file => file.Finding),
+                ..identityFiles.Where(file => IsMissing(file.Path)).Select(file => new HealthFinding.MissingIdentityFile(file.Value, file.ConfigFile, file.Line)),
                 ..GetOrphanedPublicKeys(lookupPaths, identityFiles.Select(file => file.Path), fingerprintsInAgent),
                 ..await GetOutdatedEntriesAsync(cancellationToken)
             ];
         }, cancellationToken);
-        return [..keyManager.SshKeys.SelectMany(CheckKey), ..fileFindings];
+        return [..keyManager.SshKeys.SelectMany(CheckKey), ..await GetUnfinishedReplacementsAsync(cancellationToken), ..fileFindings];
     }
 
     /// <inheritdoc />
@@ -78,6 +79,18 @@ public sealed class HealthCheckService(
         if (key is { NeedsPassword: false, IsSecurityKey: false, Password.IsValid: false }) yield return new HealthFinding.WithoutPassphrase(key);
     }
 
+    private async Task<IReadOnlyList<HealthFinding>> GetUnfinishedReplacementsAsync(CancellationToken cancellationToken)
+    {
+        if (configuration.Current.KeyReplacements is not { Count: > 0 } replacements) return [];
+        var servers = await serverKeyStore.GetAllAsync(cancellationToken);
+        return
+        [
+            ..keyManager.SshKeys.Where(key => replacements.ContainsKey(key.Fingerprint))
+                .Select(key => new HealthFinding.UnfinishedReplacement(key, [..servers.Where(server => server.Contains(key.Fingerprint)).Select(server => server.Name)]))
+                .Where(finding => finding.Servers.Count > 0)
+        ];
+    }
+
     private static bool IsDsaKey(string path)
     {
         try
@@ -91,17 +104,14 @@ public sealed class HealthCheckService(
         }
     }
 
-    /// <summary>
-    ///     Finds the <c>IdentityFile</c> lines of the SSH config and of the files that it includes. Left out are paths that only
-    ///     <c>ssh</c> can resolve: with tokens, with variables, or relative to the directory in which it starts.
-    /// </summary>
-    private IEnumerable<(string Path, HealthFinding.MissingIdentityFile Finding)> GetIdentityFiles()
+    /// <inheritdoc />
+    public IEnumerable<IdentityFileLine> GetIdentityFiles()
     {
         var config = SshConfigFiles.Config.GetPathOfFile();
         foreach (var file in SshConfigIncludes.Find(config).SelectMany(include => include.Files).Prepend(config).Distinct(Path.FileSystemComparer))
         foreach (var (line, value) in SshConfigTextEditor.GetIdentityFiles(ReadOrEmpty(file)))
             if (!value.Contains('%') && !value.Contains("${", StringComparison.Ordinal) && (value.StartsWith('~') || Path.IsPathRooted(value)))
-                yield return (value.ResolvePath(), new HealthFinding.MissingIdentityFile(value, file, line));
+                yield return new IdentityFileLine(value.ResolvePath(), value, file, line);
     }
 
     /// <summary>A public key is enough, because <c>ssh</c> then uses the private key in the agent.</summary>
