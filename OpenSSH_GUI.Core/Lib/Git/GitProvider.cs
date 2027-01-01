@@ -27,6 +27,9 @@ public sealed record GitProvider(string Name, MaterialIconKind Icon, string? Key
         Other
     ];
 
+    /// <summary>The name. Screen readers read it for an entry of the selection.</summary>
+    public override string ToString() => Name;
+
     /// <summary>Returns the preset with this name, or <see cref="Other" />.</summary>
     public static GitProvider Find(string? name) => All.FirstOrDefault(provider => provider.Name == name) ?? Other;
 

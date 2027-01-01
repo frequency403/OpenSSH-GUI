@@ -66,6 +66,11 @@ public class App(
             {
                 ApplyConfiguration();
                 if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
+                // SIGTERM and Ctrl+C only stop the host, not the user interface.
+                hostApplicationLifetime.ApplicationStopping.Register(() => Dispatcher.UIThread.Post(() => desktop.Shutdown()));
+                // X11 window managers can refuse the focus to a dialog, because its owner is already disabled (https://github.com/AvaloniaUI/Avalonia/issues/23212).
+                // The first key would then only move the focus. The event comes before the window is shown, so this waits for Opened.
+                Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) => window.Opened += (_, _) => window.Activate());
                 desktop.MainWindow = await serviceProvider.ResolveViewAsync<MainWindow, MainWindowViewModel>();
 
                 if (Current is not null)
