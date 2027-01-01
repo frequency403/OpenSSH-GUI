@@ -15,6 +15,12 @@ public interface IServerKeyStore
     /// <summary>Saves what was read from a server, and replaces the older record of the same account.</summary>
     ValueTask SaveAsync(ServerKeyRecord record, CancellationToken token = default);
 
+    /// <summary>Saves the result of a login test at a Git host. What is known about its other keys stays.</summary>
+    /// <param name="login">The account with the tested key.</param>
+    /// <param name="accepted">Whether the Git host accepted the key. Otherwise the key is removed from the record.</param>
+    /// <param name="token">A token to cancel the operation.</param>
+    ValueTask SaveLoginTestAsync(ServerKeyRecord login, bool accepted, CancellationToken token = default);
+
     /// <summary>Forgets an account. Nothing changes on the server.</summary>
     ValueTask RemoveAsync(ServerKeyRecord record, CancellationToken token = default);
 }

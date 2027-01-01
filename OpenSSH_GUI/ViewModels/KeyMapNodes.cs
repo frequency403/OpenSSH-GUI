@@ -1,3 +1,5 @@
+using Material.Icons;
+using OpenSSH_GUI.Core.Lib.Git;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.ServerKeys;
 using OpenSSH_GUI.Extensions;
@@ -27,19 +29,24 @@ public sealed class KeyMapKey(SshKeyFile key, IReadOnlyList<KeyMapServer> server
     public string? Brush { get; } = brush;
     public bool IsUnseen => Servers.Count == 0;
 
+    /// <summary>Whether it is long ago that the server had the key.</summary>
+    public bool IsOutdatedOn(KeyMapServer server) => server.Record.GetSeenAt(key.Fingerprint)?.IsOutdated is true;
+
     /// <summary>The name for screen readers.</summary>
     public override string ToString() =>
         $"{Name}, {(IsUnseen ? StringsAndTexts.KeyMapWindowUnseen : string.Join(", ", Servers.Select(server => server.Title)))}";
 }
 
-/// <summary>An account on a server.</summary>
+/// <summary>An account on a server, or a Git host.</summary>
 /// <param name="record">What the application knows about the account.</param>
 /// <param name="alias">The name of the server in the SSH config, if it has one.</param>
+/// <param name="gitHost">The entry of the settings, if the server is a Git host that is still listed there.</param>
 /// <param name="otherKeys">The keys on the server that are not on this computer.</param>
-public sealed class KeyMapServer(ServerKeyRecord record, string? alias, IReadOnlyList<ServerKey> otherKeys) : KeyMapNode
+public sealed class KeyMapServer(ServerKeyRecord record, string? alias, GitHost? gitHost, IReadOnlyList<ServerKey> otherKeys) : KeyMapNode
 {
     public ServerKeyRecord Record { get; } = record;
-    public string Title { get; } = alias ?? record.Host;
+    public string Title { get; } = gitHost?.Name ?? alias ?? record.Host;
+    public MaterialIconKind Icon { get; } = gitHost?.Icon ?? (record.IsGitHost ? MaterialIconKind.Git : MaterialIconKind.ServerOutline);
     public string Address => Record.Name;
     public string SeenText { get; } = string.Format(StringsAndTexts.KeyMapWindowSeen, record.SeenAt.DescribeAge());
     public string SeenAt { get; } = record.SeenAt.LocalDateTime.ToString("g");

@@ -118,7 +118,7 @@
                             <DataTemplate DataType="viewModels:KeyMapServer">
                                 <Border Classes="card node" Classes.dimmed="{Binding IsDimmed}">
                                     <Grid ColumnDefinitions="Auto * Auto Auto" ColumnSpacing="12">
-                                        <avalonia:MaterialIcon Classes="node" Kind="ServerOutline" />
+                                        <avalonia:MaterialIcon Classes="node" Kind="{Binding Icon}" />
                                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
                                             <TextBlock Classes="label" Text="{Binding Address}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Address}" />

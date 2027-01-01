@@ -1040,10 +1040,10 @@ eval "$(ssh-agent)"</value>
         <value>Map of keys and servers</value>
     </data>
     <data name="KeyMapWindowDescription" xml:space="preserve">
-        <value>As of the last connection to each server. Dashed lines are older than 30 days.</value>
+        <value>As of the last connection or login test. Dashed lines are older than 30 days.</value>
     </data>
     <data name="KeyMapWindowEmpty" xml:space="preserve">
-        <value>No server yet. When you connect to a server, the application remembers on this computer which keys are in its authorized_keys.</value>
+        <value>No server yet. When you connect to a server, the application remembers on this computer which keys are in its authorized_keys. The login test in the Git menu of a key adds Git hosts.</value>
     </data>
     <data name="KeyMapWindowComputer" xml:space="preserve">
         <value>This computer</value>

@@ -150,15 +150,20 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         }
     }
 
-    /// <summary>Remembers which keys the server has. An error must not disturb the work with the server.</summary>
-    private async ValueTask RememberAuthorizedKeysAsync(ConnectionCredentials server, IReadOnlyList<AuthorizedKey> keys)
+    /// <summary>Remembers which keys the server has.</summary>
+    private ValueTask RememberAuthorizedKeysAsync(ConnectionCredentials server, IReadOnlyList<AuthorizedKey> keys) =>
+        RememberAsync(() => _serverKeyStore.SaveAsync(CreateRecord(server, keys, false)));
+
+    private static ServerKeyRecord CreateRecord(ConnectionCredentials server, IReadOnlyList<AuthorizedKey> keys, bool isGitHost) => new(
+        server.Hostname.ToLowerInvariant(), server.Port, server.Username, DateTimeOffset.Now,
+        [..keys.DistinctBy(key => key.Blob).Select(key => new ServerKey(key.Fingerprint, key.KeyType, key.Comment))], isGitHost);
+
+    /// <summary>An error must not disturb the work with the server.</summary>
+    private async ValueTask RememberAsync(Func<ValueTask> save)
     {
         try
         {
-            await _serverKeyStore.SaveAsync(
-                new ServerKeyRecord(
-                    server.Hostname.ToLowerInvariant(), server.Port, server.Username, DateTimeOffset.Now,
-                    [..keys.DistinctBy(key => key.Blob).Select(key => new ServerKey(key.Fingerprint, key.KeyType, key.Comment))]));
+            await save();
         }
         catch (Exception e)
         {
@@ -175,10 +180,26 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     /// <exception cref="HostKeyVerificationException">The host key is not trusted.</exception>
     public async ValueTask<string> GetLoginMessageAsync(ConnectionCredentials credentials, CancellationToken token = default)
     {
-        var (connection, message) = await ConnectWithPromptAsync(
-            credentials, (connection, timeout) => connection.GetLoginMessageAsync(timeout), token);
-        connection.Dispose();
-        return message;
+        try
+        {
+            var (connection, message) = await ConnectWithPromptAsync(
+                credentials, (connection, timeout) => connection.GetLoginMessageAsync(timeout), token);
+            connection.Dispose();
+            await RememberLoginTestAsync(credentials, true);
+            return message;
+        }
+        catch (SshAuthenticationException)
+        {
+            await RememberLoginTestAsync(credentials, false);
+            throw;
+        }
+    }
+
+    /// <summary>Remembers whether the Git host accepts the key. With several keys it is unknown which one it accepted.</summary>
+    private async ValueTask RememberLoginTestAsync(ConnectionCredentials server, bool accepted)
+    {
+        if (server.Keys is not [{ AuthorizedKey: var key }]) return;
+        await RememberAsync(() => _serverKeyStore.SaveLoginTestAsync(CreateRecord(server, [key], true), accepted));
     }
 
     /// <summary>

@@ -132,9 +132,10 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
             SeenOn = string.Join(
                 Environment.NewLine,
                 (await _serverKeyStore.GetAllAsync(cancellationToken))
-                .Where(server => server.Contains(KeyFile.Fingerprint))
+                .Select(server => (server.Name, SeenAt: server.GetSeenAt(KeyFile.Fingerprint)))
+                .Where(server => server.SeenAt is not null)
                 .OrderByDescending(server => server.SeenAt)
-                .Select(server => $"{server.Name} ({server.SeenAt.DescribeAge()})")
+                .Select(server => $"{server.Name} ({server.SeenAt!.Value.DescribeAge()})")
                 .DefaultIfEmpty(StringsAndTexts.KeyMapWindowUnseen));
         }
         catch (Exception e)

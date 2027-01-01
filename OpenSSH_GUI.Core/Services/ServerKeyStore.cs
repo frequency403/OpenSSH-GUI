@@ -33,20 +33,30 @@ public sealed class ServerKeyStore(ILogger<ServerKeyStore> logger, IKeyFileWrite
     }
 
     /// <inheritdoc />
-    public ValueTask SaveAsync(ServerKeyRecord record, CancellationToken token = default) => ReplaceAsync(record, [record], token);
+    public ValueTask SaveAsync(ServerKeyRecord record, CancellationToken token = default) => ReplaceAsync(record, _ => record, token);
 
     /// <inheritdoc />
-    public ValueTask RemoveAsync(ServerKeyRecord record, CancellationToken token = default) => ReplaceAsync(record, [], token);
+    public ValueTask RemoveAsync(ServerKeyRecord record, CancellationToken token = default) => ReplaceAsync(record, _ => null, token);
 
-    private async ValueTask ReplaceAsync(ServerKeyRecord account, IEnumerable<ServerKeyRecord> replacement, CancellationToken token)
+    /// <inheritdoc />
+    public ValueTask SaveLoginTestAsync(ServerKeyRecord login, bool accepted, CancellationToken token = default) => ReplaceAsync(login, existing =>
+    {
+        var others = (existing?.Keys ?? []).Where(key => !login.Contains(key.Fingerprint));
+        ServerKey[] keys = [..others, ..accepted ? login.Keys.Select(key => key with { SeenAt = login.SeenAt }) : []];
+        return keys.Length > 0 ? login with { Keys = keys, SeenAt = keys.Max(key => key.SeenAt) ?? login.SeenAt } : null;
+    }, token);
+
+    private async ValueTask ReplaceAsync(ServerKeyRecord account, Func<ServerKeyRecord?, ServerKeyRecord?> change, CancellationToken token)
     {
         await _lock.WaitAsync(token);
         try
         {
             // Read again, because another instance of the application can have changed the file.
+            var existing = await ReadAsync(token);
+            var changed = change(existing.FirstOrDefault(record => record.IsSameAccount(account)));
             ServerKeyRecord[] records =
             [
-                ..(await ReadAsync(token)).Where(record => !record.IsSameAccount(account)).Concat(replacement)
+                ..existing.Where(record => !record.IsSameAccount(account)).Concat(changed is null ? [] : [changed])
                     .OrderBy(record => record.Host, StringComparer.Ordinal).ThenBy(record => record.Port).ThenBy(record => record.User, StringComparer.Ordinal)
             ];
             Directory.CreateIfNotExists(Path.GetDirectoryName(path));

@@ -37,6 +37,29 @@ public sealed class ServerKeyStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveLoginTest_ChangesOnlyTheTestedKey()
+    {
+        var store = CreateStore();
+        var now = DateTimeOffset.Now;
+        await store.SaveLoginTestAsync(Login(Laptop, Yesterday), true, Token);
+        await store.SaveLoginTestAsync(Login(Backup, now), true, Token);
+
+        var record = (await store.GetAllAsync(Token)).ShouldHaveSingleItem();
+        record.GetSeenAt(Laptop.Fingerprint).ShouldBe(Yesterday);
+        record.GetSeenAt(Backup.Fingerprint).ShouldBe(now);
+
+        await store.SaveLoginTestAsync(Login(Backup, now), false, Token);
+        record = (await store.GetAllAsync(Token)).ShouldHaveSingleItem();
+        record.Keys.ShouldHaveSingleItem().Fingerprint.ShouldBe(Laptop.Fingerprint);
+        record.SeenAt.ShouldBe(Yesterday);
+
+        await store.SaveLoginTestAsync(Login(Laptop, now), false, Token);
+        (await store.GetAllAsync(Token)).ShouldBeEmpty();
+
+        static ServerKeyRecord Login(ServerKey key, DateTimeOffset seenAt) => new("github.com", 22, "git", seenAt, [key], true);
+    }
+
+    [Fact]
     public async Task Remove_KeepsTheOtherAccounts()
     {
         var store = CreateStore();

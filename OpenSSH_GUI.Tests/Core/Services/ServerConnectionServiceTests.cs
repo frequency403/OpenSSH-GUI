@@ -100,6 +100,8 @@ public sealed class ServerConnectionServiceTests : IDisposable
 
         (await _service.GetLoginMessageAsync(new KeyConnectionCredentials(address, Environment.UserName, await LoadKeyAsync(ClientKeyPath)), Token))
             .ShouldBe("Welcome");
+
+        await _serverKeys.Received(1).SaveLoginTestAsync(Arg.Is<ServerKeyRecord>(record => record.IsGitHost && record.Keys.Count == 1), true, Arg.Any<CancellationToken>());
     }
 
     [AvaloniaFact]
@@ -110,6 +112,8 @@ public sealed class ServerConnectionServiceTests : IDisposable
         var stranger = new KeyConnectionCredentials(address, Environment.UserName, await LoadKeyAsync(CreateKey("stranger")));
 
         await Should.ThrowAsync<SshAuthenticationException>(async () => await _service.GetLoginMessageAsync(stranger, Token));
+        await _serverKeys.Received(1).SaveLoginTestAsync(
+            Arg.Is<ServerKeyRecord>(record => record.IsGitHost && record.Contains(stranger.Keys[0].Fingerprint)), false, Arg.Any<CancellationToken>());
 
         await AddKnownHostAsync(address, CreateKey("other_host"));
         (await Should.ThrowAsync<HostKeyVerificationException>(async () => await _service.GetLoginMessageAsync(client, Token)))

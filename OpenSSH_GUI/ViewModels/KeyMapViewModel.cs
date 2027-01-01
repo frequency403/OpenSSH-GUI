@@ -1,7 +1,9 @@
 using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.Lib.Git;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.ServerKeys;
 using OpenSSH_GUI.Core.MVVM;
@@ -26,6 +28,7 @@ public sealed partial class KeyMapViewModel : ViewModelBase
     private const int OrderPasses = 4;
 
     private readonly ActivityLog _activities;
+    private readonly IMutableConfiguration<ApplicationConfiguration> _applicationConfiguration;
     private readonly IConfiguration _configuration;
     private readonly ILogger<KeyMapViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
@@ -50,12 +53,13 @@ public sealed partial class KeyMapViewModel : ViewModelBase
 
     public KeyMapViewModel(
         ILogger<KeyMapViewModel> logger, IServerKeyStore serverKeyStore, SshKeyManager sshKeyManager, IConfiguration configuration,
-        IMessageBoxProvider messageBoxProvider, ActivityLog activities)
+        IMutableConfiguration<ApplicationConfiguration> applicationConfiguration, IMessageBoxProvider messageBoxProvider, ActivityLog activities)
     {
         _logger = logger;
         _serverKeyStore = serverKeyStore;
         _sshKeyManager = sshKeyManager;
         _configuration = configuration;
+        _applicationConfiguration = applicationConfiguration;
         _messageBoxProvider = messageBoxProvider;
         _activities = activities;
 
@@ -107,12 +111,14 @@ public sealed partial class KeyMapViewModel : ViewModelBase
         HoveredNode = SelectedKey = null;
         SelectedServer = null;
         var aliases = GetAliases();
+        GitHost[] gitHosts = [.._applicationConfiguration.Current.GitHosts.Where(host => host is { IsValid: true })];
         var localFingerprints = _sshKeyManager.SshKeys.Select(key => key.Fingerprint).ToHashSet();
         KeyMapServer[] servers =
         [
             ..(await _serverKeyStore.GetAllAsync(cancellationToken))
                 .Select(record => new KeyMapServer(
                     record, aliases.GetValueOrDefault((record.Host, record.Port, record.User)),
+                    record.IsGitHost ? gitHosts.FirstOrDefault(host => IsSameServer(host, record)) : null,
                     [..record.Keys.Where(key => !localFingerprints.Contains(key.Fingerprint))]))
                 .OrderBy(server => server.Title, StringComparer.OrdinalIgnoreCase)
         ];
@@ -132,6 +138,9 @@ public sealed partial class KeyMapViewModel : ViewModelBase
         Servers = servers;
         Keys = [..keys.Select((entry, index) => new KeyMapKey(entry.Key, [..servers.Where(entry.Servers.Contains)], entry.Servers.Length > 0 ? Brushes[index % Brushes.Length] : null))];
     }
+
+    private static bool IsSameServer(GitHost host, ServerKeyRecord record) =>
+        host.HostName.Equals(record.Host, StringComparison.OrdinalIgnoreCase) && (host.Port, host.User) == (record.Port, record.User);
 
     private static double AverageIndex<T>(IReadOnlyList<T> cards, Func<T, bool> isConnected) =>
         cards.Index().Where(card => isConnected(card.Item)).Select(card => (double)card.Index).DefaultIfEmpty(double.MaxValue).Average();

@@ -1030,10 +1030,10 @@ eval "$(ssh-agent)"</value>
         <value>Karte der Schlüssel und Server</value>
     </data>
     <data name="KeyMapWindowDescription" xml:space="preserve">
-        <value>Stand der letzten Verbindung zu jedem Server. Gestrichelte Linien sind älter als 30 Tage.</value>
+        <value>Stand der letzten Verbindung oder des letzten Login-Tests. Gestrichelte Linien sind älter als 30 Tage.</value>
     </data>
     <data name="KeyMapWindowEmpty" xml:space="preserve">
-        <value>Noch kein Server. Wenn Sie sich mit einem Server verbinden, merkt sich die Anwendung auf diesem Computer, welche Schlüssel in dessen authorized_keys stehen.</value>
+        <value>Noch kein Server. Wenn Sie sich mit einem Server verbinden, merkt sich die Anwendung auf diesem Computer, welche Schlüssel in dessen authorized_keys stehen. Git-Hosts kommen durch den Login-Test im Git-Menü eines Schlüssels dazu.</value>
     </data>
     <data name="KeyMapWindowComputer" xml:space="preserve">
         <value>Dieser Computer</value>

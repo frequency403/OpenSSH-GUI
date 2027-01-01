@@ -70,7 +70,7 @@ public class KeyMapLines : Control
                 || GetAnchor(ServerList.ContainerFromItem(server), false, IndexOf(keysOfServer, key), keysOfServer.Length) is not { } end) continue;
             var highlighted = IsHighlighted(key, server);
             var brush = FindBrush(key.Brush!);
-            var pen = new Pen(brush, highlighted ? 3 : 2, server.IsOutdated ? new DashStyle([3, 3], 0) : null);
+            var pen = new Pen(brush, highlighted ? 3 : 2, key.IsOutdatedOn(server) ? new DashStyle([3, 3], 0) : null);
             using (context.PushOpacity(highlighted ? 1 : HighlightedNode is null ? 0.75 : 0.12)) DrawLine(context, start, end, pen, brush);
         }
     }

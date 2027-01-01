@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
+using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Keys;
@@ -52,6 +53,9 @@ public sealed class KeyMapWindowUiTests : IDisposable
             ["SshConfig:Hosts:0:User"] = "admin"
         }).Build());
         services.AddSingleton(_store);
+        var settings = Substitute.For<IMutableConfiguration<ApplicationConfiguration>>();
+        settings.Current.Returns(ApplicationConfiguration.Default);
+        services.AddSingleton(settings);
         services.AddSingleton(_messageBoxes);
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
@@ -91,6 +95,24 @@ public sealed class KeyMapWindowUiTests : IDisposable
         viewModel.Servers.Select(server => server.OtherKeysCount).ShouldBe(["+1", null]);
         viewModel.Keys.Select(key => key.Name).ShouldBe([home.FileName!, work.FileName!, unseen.FileName!]);
         viewModel.Keys.Select(key => key.Servers.Count).ShouldBe([2, 1, 0]);
+    }
+
+    [AvaloniaFact]
+    public async Task Map_ShowsTheAgeOfEachKeyAtAGitHost()
+    {
+        var work = await CreateKeyAsync("a_work");
+        var home = await CreateKeyAsync("b_home");
+        var now = DateTimeOffset.Now;
+        _records.Add(new ServerKeyRecord(
+            "github.com", 22, "git", now,
+            [new ServerKey(work.Fingerprint, "ED25519", "test", now), new ServerKey(home.Fingerprint, "ED25519", "test", now.AddDays(-40))], true));
+
+        var viewModel = (await ShowAsync()).ViewModel!;
+
+        var server = viewModel.Servers.ShouldHaveSingleItem();
+        server.Title.ShouldBe("GitHub");
+        server.IsOutdated.ShouldBeFalse();
+        viewModel.Keys.Select(key => key.IsOutdatedOn(server)).ShouldBe([false, true]);
     }
 
     [AvaloniaFact]
