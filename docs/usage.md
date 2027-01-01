@@ -120,6 +120,8 @@ The main window lists all discovered SSH keys in a table. Each row shows:
 
 The menu of the green button with the key copies the public key, shows it, exports it to a `.pub` file or [exports it to the connected server](#upload-a-key-to-a-server). The file is useful for keys in the PuTTY format, which have none. Up to version 4.0, there are separate buttons to copy, show and upload the public key, and no export to a file.
 
+![Menu for the public key](images/public-key-menu.png)
+
 From version 4.1.0, the line at the bottom shows what the application is doing and the last result. A click on it opens the history with the time of each entry. It contains no passphrases, passwords or keys. It is only in memory and is gone when you close the application.
 
 The search field in the toolbar shows only the keys whose type, file name, fingerprint or comment contains the text. Escape clears it.
