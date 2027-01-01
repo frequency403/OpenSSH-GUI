@@ -15,6 +15,7 @@ using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
 using OpenSSH_GUI.Core.Lib.Agent;
 using OpenSSH_GUI.Core.Lib.Keys;
+using OpenSSH_GUI.Core.Lib.ServerKeys;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
@@ -47,7 +48,9 @@ public sealed class HealthCheckWindowUiTests : IDisposable
     private readonly IDialogHost _dialogHost = Substitute.For<IDialogHost>();
     private readonly IMessageBoxProvider _messageBoxes = Substitute.For<IMessageBoxProvider>();
     private readonly string? _originalHome = Environment.GetEnvironmentVariable(HomeVariable);
+    private readonly IServerKeyStore _serverKeys = Substitute.For<IServerKeyStore>();
     private readonly ServiceProvider _services;
+    private readonly ApplicationConfiguration _settings;
 
     public HealthCheckWindowUiTests()
     {
@@ -59,12 +62,12 @@ public sealed class HealthCheckWindowUiTests : IDisposable
         _messageBoxes.ShowSecureInputAsync(Arg.Any<SecureInputParams>()).Returns(call => EnterPassphraseAsync(call.Arg<SecureInputParams>()));
         var defaults = ApplicationConfiguration.Default;
         var configuration = Substitute.For<IMutableConfiguration<ApplicationConfiguration>>();
-        configuration.Current.Returns(
-            new ApplicationConfiguration
-            {
-                LookupPaths = [SshDirectory], PreferredTheme = defaults.PreferredTheme, LogLevel = defaults.LogLevel, FontSize = defaults.FontSize,
-                LoggerConfiguration = defaults.LoggerConfiguration, GitHosts = []
-            });
+        _settings = new ApplicationConfiguration
+        {
+            LookupPaths = [SshDirectory], PreferredTheme = defaults.PreferredTheme, LogLevel = defaults.LogLevel, FontSize = defaults.FontSize,
+            LoggerConfiguration = defaults.LoggerConfiguration, GitHosts = []
+        };
+        configuration.Current.Returns(_settings);
 
         var services = new ServiceCollection();
         services.AddLogging();
@@ -76,6 +79,7 @@ public sealed class HealthCheckWindowUiTests : IDisposable
         services.AddSingleton(_dialogHost);
         services.AddSingleton(_messageBoxes);
         services.AddSingleton(configuration);
+        services.AddSingleton(_serverKeys);
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
         services.AddSingleton(Substitute.For<IFileOwnershipService>());
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
@@ -157,6 +161,25 @@ public sealed class HealthCheckWindowUiTests : IDisposable
         await WaitAsync(() => window.GetControl<Control>("HealthyPanel").IsEffectivelyVisible);
         File.GetUnixFileMode(key.AbsolutePath).ShouldBe(UnixFileMode.UserRead | UnixFileMode.UserWrite);
 #pragma warning restore CA1416
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task UnfinishedReplacement_IsReportedUntilNoKnownServerHasTheOldKey()
+    {
+        var source = CreateKey("id_old", SshKeyType.ED25519, 256, "secret");
+        var window = await ShowAsync(source);
+        var fingerprint = _services.GetRequiredService<SshKeyManager>().SshKeys.ShouldHaveSingleItem().Fingerprint;
+        _settings.KeyReplacements[fingerprint] = "new";
+        _serverKeys.GetAllAsync(Arg.Any<CancellationToken>()).Returns([new ServerKeyRecord("web", 22, "me", DateTimeOffset.Now, [new ServerKey(fingerprint, "ED25519", "test")])]);
+        Press(window, window.GetControl<Button>("RefreshButton"));
+        await WaitAsync(() => GetFindings(window, false).SequenceEqual(["id_old UnfinishedReplacement"]));
+        // The application logs in with the old key, and this one is locked.
+        FindFixButton(window, "id_old").IsEffectivelyEnabled.ShouldBeFalse();
+
+        _serverKeys.GetAllAsync(Arg.Any<CancellationToken>()).Returns([]);
+        Press(window, window.GetControl<Button>("RefreshButton"));
+        await WaitAsync(() => window.GetControl<Control>("HealthyPanel").IsEffectivelyVisible);
         window.Close();
     }
 

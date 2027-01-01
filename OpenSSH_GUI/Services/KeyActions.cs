@@ -1,7 +1,15 @@
 using System.Security.Authentication;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Platform.Storage;
 using Material.Icons;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.Interfaces.Hosts;
+using OpenSSH_GUI.Core.Lib.Git;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.Services;
@@ -11,6 +19,8 @@ using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
 using OpenSSH_GUI.Extensions;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.ViewModels;
+using OpenSSH_GUI.Views;
 
 namespace OpenSSH_GUI.Services;
 
@@ -20,6 +30,7 @@ public sealed class KeyActions(
     SshKeyManager keyManager,
     IFileOwnershipService ownershipService,
     IMessageBoxProvider messageBoxProvider,
+    IServiceProvider serviceProvider,
     ActivityLog activities)
 {
     /// <summary>
@@ -95,4 +106,34 @@ public sealed class KeyActions(
             return false;
         }
     }
+
+    /// <summary>Copies the public key and opens the page where the user adds it to the account.</summary>
+    /// <param name="target">The Git host and the key.</param>
+    /// <param name="topLevel">The window that the user clicked in.</param>
+    public async Task OpenGitKeyPageAsync(GitHostKey target, TopLevel? topLevel)
+    {
+        try
+        {
+            if (topLevel is not { Clipboard: { } clipboard, Launcher: { } launcher }) return;
+            await clipboard.SetValueAsync(DataFormat.Text, target.Key.PublicKey);
+            await clipboard.FlushAsync();
+            activities.AddSuccess(string.Format(StringsAndTexts.ActivityPublicKeyCopied, target.Key.FileName));
+            if (!await launcher.LaunchUriAsync(target.Host.KeyPage))
+                await messageBoxProvider.ShowMessageBoxAsync(
+                    target.Host.Name, string.Format(StringsAndTexts.MainWindowGitPageNotOpened, target.Host.KeyPage),
+                    MessageBoxButtons.Ok, MaterialIconKind.WarningOutline);
+        }
+        catch (Exception e)
+        {
+            logger.LogError(e, "Error opening the key page of {host}", target.Host.Name);
+            await messageBoxProvider.ShowErrorMessageBoxAsync(e);
+        }
+    }
+
+    /// <summary>Opens the window that replaces the key on all servers.</summary>
+    /// <param name="key">The key to replace. It has to be unlocked, because the application logs in with it.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    public async Task ReplaceAsync(SshKeyFile key, CancellationToken cancellationToken = default) =>
+        await serviceProvider.GetRequiredService<IDialogHost>()
+            .ShowDialog(await serviceProvider.ResolveViewAsync<KeyRotationWindow, KeyRotationViewModel, SshKeyFile>(key, token: cancellationToken));
 }

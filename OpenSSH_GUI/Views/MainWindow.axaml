@@ -449,6 +449,12 @@
                                 <materialIcons:MaterialIcon Kind="FileCogOutline" />
                             </MenuItem.Icon>
                         </MenuItem>
+                        <MenuItem Name="ReplaceMenuItem" Header="{x:Static openSshGui:StringsAndTexts.ReplaceKey}" IsEnabled="{Binding !SelectedKey.NeedsPassword}"
+                                  Command="{Binding ReplaceKeyCommand}" CommandParameter="{Binding SelectedKey}">
+                            <MenuItem.Icon>
+                                <materialIcons:MaterialIcon Kind="KeyChange" />
+                            </MenuItem.Icon>
+                        </MenuItem>
                         <MenuItem Name="DeleteMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsDeleteKeyToolTipText}" InputGesture="{x:Static openSshGui:Shortcuts.Delete}"
                                   Command="{Binding DeleteKeyCommand}" CommandParameter="{Binding SelectedKey}">
                             <MenuItem.Icon>

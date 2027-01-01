@@ -17,6 +17,8 @@ The application reads and changes your SSH keys, SSH config, `known_hosts` and `
 
 For the map of keys and servers, the application remembers which public keys a server had when you connected to it, and which keys a Git host accepted in a login test: the name of the server, your user name there, the time, and the fingerprints, types and comments of the keys. This file stays on your computer, and you can remove each server from the map.
 
+While you replace a key on your servers, the settings contain the fingerprints of the old and the new key.
+
 The application does not write passphrases to a file.
 
 ## Connections

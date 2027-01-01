@@ -1289,4 +1289,140 @@ ssh-keygen -p -f "{0}"</value>
     <data name="ConnectToServerAgentRefused" xml:space="preserve">
         <value>The SSH agent did not sign the login. Connect the smart card or the security key, and add the key to the agent again.</value>
     </data>
+    <data name="ReplaceKey" xml:space="preserve">
+        <value>Replace on all servers</value>
+    </data>
+    <data name="KeyReplacementUnlockFirst" xml:space="preserve">
+        <value>Unlock the key in the main window first.</value>
+    </data>
+    <data name="HealthCheckUnfinishedReplacement" xml:space="preserve">
+        <value>The replacement of this key is not finished. It was last seen on: {0}</value>
+    </data>
+    <data name="HealthCheckContinueReplacement" xml:space="preserve">
+        <value>Continue the replacement</value>
+    </data>
+    <data name="KeyRotationWindowTitle" xml:space="preserve">
+        <value>Replace key on all servers</value>
+    </data>
+    <data name="KeyRotationWindowDescription" xml:space="preserve">
+        <value>First, every server gets the new key and the login with it is tested. Then you decide when the old key is removed. It stays on every server where the login with the new key does not work.</value>
+    </data>
+    <data name="KeyRotationWindowOldKey" xml:space="preserve">
+        <value>Old key</value>
+    </data>
+    <data name="KeyRotationWindowNewKey" xml:space="preserve">
+        <value>Choose the new key</value>
+    </data>
+    <data name="KeyRotationWindowCreateKey" xml:space="preserve">
+        <value>Create a new key</value>
+    </data>
+    <data name="KeyRotationWindowServersHint" xml:space="preserve">
+        <value>Only servers on which this application has seen the old key. If one is missing, connect to it once, and it appears here.</value>
+    </data>
+    <data name="KeyRotationWindowNoServers" xml:space="preserve">
+        <value>The old key was not seen on any known server.</value>
+    </data>
+    <data name="KeyRotationWindowSeen" xml:space="preserve">
+        <value>Old key seen {0}</value>
+    </data>
+    <data name="KeyRotationWindowNotTested" xml:space="preserve">
+        <value>Has both keys. The login with the new one is not tested yet.</value>
+    </data>
+    <data name="KeyRotationWindowVerified" xml:space="preserve">
+        <value>The login with the new key works. The old key is still there.</value>
+    </data>
+    <data name="KeyRotationWindowReplaced" xml:space="preserve">
+        <value>Replaced. The old key is removed.</value>
+    </data>
+    <data name="KeyRotationWindowOldKeyMissing" xml:space="preserve">
+        <value>The old key is no longer in authorized_keys. Nothing was changed.</value>
+    </data>
+    <data name="KeyRotationWindowAddFailed" xml:space="preserve">
+        <value>The old key stays. {0}</value>
+    </data>
+    <data name="KeyRotationWindowRemoveFailed" xml:space="preserve">
+        <value>The old key could not be removed. {0}</value>
+    </data>
+    <data name="KeyRotationWindowRestored" xml:space="preserve">
+        <value>After the removal, the login with the new key failed. The old key is there again.</value>
+    </data>
+    <data name="KeyRotationWindowStillAccepted" xml:space="preserve">
+        <value>The server still accepts the old key, although it is not in ~/.ssh/authorized_keys. It knows the key from another file, for administrators of Windows servers administrators_authorized_keys. Remove it there.</value>
+    </data>
+    <data name="KeyRotationWindowCancelled" xml:space="preserve">
+        <value>Cancelled. The old key stays.</value>
+    </data>
+    <data name="KeyRotationWindowGitHosts" xml:space="preserve">
+        <value>Git hosts</value>
+    </data>
+    <data name="KeyRotationWindowGitHostsHint" xml:space="preserve">
+        <value>You change these keys yourself on the website. Add the new key, check the login, delete the old key, check again.</value>
+    </data>
+    <data name="KeyRotationWindowGitOpenPage" xml:space="preserve">
+        <value>Copy the new public key and open the page</value>
+    </data>
+    <data name="KeyRotationWindowGitCheck" xml:space="preserve">
+        <value>Check which of both keys is accepted</value>
+    </data>
+    <data name="KeyRotationWindowGitAdd" xml:space="preserve">
+        <value>{0} is not accepted yet. Add it on the website.</value>
+    </data>
+    <data name="KeyRotationWindowGitRemove" xml:space="preserve">
+        <value>The login with the new key works. Now delete {0} on the website and check again.</value>
+    </data>
+    <data name="KeyRotationWindowGitReplaced" xml:space="preserve">
+        <value>Replaced. The old key is no longer accepted.</value>
+    </data>
+    <data name="KeyRotationWindowComputerHint" xml:space="preserve">
+        <value>The files of the old key stay. Delete them in the main window when nothing needs them any more.</value>
+    </data>
+    <data name="KeyRotationWindowConfigLine" xml:space="preserve">
+        <value>{0}, line {1}: IdentityFile {2}</value>
+    </data>
+    <data name="KeyRotationWindowConfigHint" xml:space="preserve">
+        <value>The SSH config still uses the old key. Enter the new one here before you remove the old key from the servers.</value>
+    </data>
+    <data name="KeyRotationWindowTakeOverName" xml:space="preserve">
+        <value>Take over the file name of the old key</value>
+    </data>
+    <data name="KeyRotationWindowTakeOverNameHint" xml:space="preserve">
+        <value>ssh and other programs that use this name then find the new key.</value>
+    </data>
+    <data name="KeyRotationWindowTakeOverNameQuestion" xml:space="preserve">
+        <value>Rename {0} to {1}? The old key is then called {2} and is not deleted.</value>
+    </data>
+    <data name="KeyRotationWindowSummary" xml:space="preserve">
+        <value>Replaced on {0} of {1}</value>
+    </data>
+    <data name="KeyRotationWindowCancel" xml:space="preserve">
+        <value>Stop</value>
+    </data>
+    <data name="KeyRotationWindowDistribute" xml:space="preserve">
+        <value>Add the new key to the selected servers and test the login</value>
+    </data>
+    <data name="KeyRotationWindowRemove" xml:space="preserve">
+        <value>Remove old key</value>
+    </data>
+    <data name="KeyRotationWindowRemoveToolTip" xml:space="preserve">
+        <value>Remove the old key from the selected servers on which the login with the new key works</value>
+    </data>
+    <data name="KeyRotationWindowRemoveQuestion" xml:space="preserve">
+        <value>Remove {0} from these servers? This key can then no longer be used to log in there, not even from other computers.
+
+{1}</value>
+    </data>
+    <data name="KeyRotationWindowRemoveOthers" xml:space="preserve">
+        <value>These keep the old key:
+
+{0}</value>
+    </data>
+    <data name="KeyRotationWindowRemoveConfig" xml:space="preserve">
+        <value>The SSH config still uses the old key. ssh in a terminal may then no longer reach these servers.</value>
+    </data>
+    <data name="ActivityRotationAdding" xml:space="preserve">
+        <value>Adding {0} to {1} and testing the login</value>
+    </data>
+    <data name="ActivityRotationRemoving" xml:space="preserve">
+        <value>Removing {0} from {1}</value>
+    </data>
 </root>

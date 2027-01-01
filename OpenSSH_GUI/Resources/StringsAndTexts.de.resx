@@ -1279,4 +1279,140 @@ ssh-keygen -p -f "{0}"</value>
     <data name="ConnectToServerAgentRefused" xml:space="preserve">
         <value>Der SSH-Agent hat die Anmeldung nicht signiert. Verbinde die Smartcard oder den Sicherheitsschlüssel und füge den Key erneut zum Agent hinzu.</value>
     </data>
+    <data name="ReplaceKey" xml:space="preserve">
+        <value>Auf allen Servern ersetzen</value>
+    </data>
+    <data name="KeyReplacementUnlockFirst" xml:space="preserve">
+        <value>Entsperren Sie den Schlüssel zuerst im Hauptfenster.</value>
+    </data>
+    <data name="HealthCheckUnfinishedReplacement" xml:space="preserve">
+        <value>Dieser Schlüssel ist noch nicht überall ersetzt. Zuletzt gesehen auf: {0}</value>
+    </data>
+    <data name="HealthCheckContinueReplacement" xml:space="preserve">
+        <value>Ersetzen fortsetzen</value>
+    </data>
+    <data name="KeyRotationWindowTitle" xml:space="preserve">
+        <value>Schlüssel auf allen Servern ersetzen</value>
+    </data>
+    <data name="KeyRotationWindowDescription" xml:space="preserve">
+        <value>Zuerst bekommt jeder Server den neuen Schlüssel, und die Anmeldung damit wird getestet. Danach entscheiden Sie, wann der alte entfernt wird. Er bleibt auf jedem Server, auf dem die Anmeldung mit dem neuen nicht klappt.</value>
+    </data>
+    <data name="KeyRotationWindowOldKey" xml:space="preserve">
+        <value>Alter Schlüssel</value>
+    </data>
+    <data name="KeyRotationWindowNewKey" xml:space="preserve">
+        <value>Neuen Schlüssel auswählen</value>
+    </data>
+    <data name="KeyRotationWindowCreateKey" xml:space="preserve">
+        <value>Neuen Schlüssel erzeugen</value>
+    </data>
+    <data name="KeyRotationWindowServersHint" xml:space="preserve">
+        <value>Nur Server, auf denen diese Anwendung den alten Schlüssel gesehen hat. Fehlt einer, verbinden Sie sich einmal mit ihm, dann steht er hier.</value>
+    </data>
+    <data name="KeyRotationWindowNoServers" xml:space="preserve">
+        <value>Der alte Schlüssel wurde auf keinem bekannten Server gesehen.</value>
+    </data>
+    <data name="KeyRotationWindowSeen" xml:space="preserve">
+        <value>Alter Schlüssel gesehen: {0}</value>
+    </data>
+    <data name="KeyRotationWindowNotTested" xml:space="preserve">
+        <value>Hat beide Schlüssel. Die Anmeldung mit dem neuen ist noch nicht getestet.</value>
+    </data>
+    <data name="KeyRotationWindowVerified" xml:space="preserve">
+        <value>Die Anmeldung mit dem neuen Schlüssel klappt. Der alte ist noch da.</value>
+    </data>
+    <data name="KeyRotationWindowReplaced" xml:space="preserve">
+        <value>Ersetzt. Der alte Schlüssel ist entfernt.</value>
+    </data>
+    <data name="KeyRotationWindowOldKeyMissing" xml:space="preserve">
+        <value>Der alte Schlüssel steht nicht mehr in authorized_keys. Es wurde nichts geändert.</value>
+    </data>
+    <data name="KeyRotationWindowAddFailed" xml:space="preserve">
+        <value>Der alte Schlüssel bleibt. {0}</value>
+    </data>
+    <data name="KeyRotationWindowRemoveFailed" xml:space="preserve">
+        <value>Der alte Schlüssel konnte nicht entfernt werden. {0}</value>
+    </data>
+    <data name="KeyRotationWindowRestored" xml:space="preserve">
+        <value>Nach dem Entfernen klappte die Anmeldung mit dem neuen Schlüssel nicht. Der alte ist wieder eingetragen.</value>
+    </data>
+    <data name="KeyRotationWindowStillAccepted" xml:space="preserve">
+        <value>Der Server akzeptiert den alten Schlüssel weiterhin, obwohl er nicht in ~/.ssh/authorized_keys steht. Er kennt ihn aus einer anderen Datei, bei Administratoren von Windows-Servern administrators_authorized_keys. Entfernen Sie ihn dort.</value>
+    </data>
+    <data name="KeyRotationWindowCancelled" xml:space="preserve">
+        <value>Abgebrochen. Der alte Schlüssel bleibt.</value>
+    </data>
+    <data name="KeyRotationWindowGitHosts" xml:space="preserve">
+        <value>Git-Hosts</value>
+    </data>
+    <data name="KeyRotationWindowGitHostsHint" xml:space="preserve">
+        <value>Hier tauschen Sie die Schlüssel selbst auf der Webseite. Neuen Schlüssel hinzufügen, Anmeldung prüfen, alten löschen, noch einmal prüfen.</value>
+    </data>
+    <data name="KeyRotationWindowGitOpenPage" xml:space="preserve">
+        <value>Neuen öffentlichen Schlüssel kopieren und Seite öffnen</value>
+    </data>
+    <data name="KeyRotationWindowGitCheck" xml:space="preserve">
+        <value>Prüfen, welcher der beiden Schlüssel akzeptiert wird</value>
+    </data>
+    <data name="KeyRotationWindowGitAdd" xml:space="preserve">
+        <value>{0} wird noch nicht akzeptiert. Fügen Sie ihn auf der Webseite hinzu.</value>
+    </data>
+    <data name="KeyRotationWindowGitRemove" xml:space="preserve">
+        <value>Die Anmeldung mit dem neuen Schlüssel klappt. Löschen Sie jetzt {0} auf der Webseite und prüfen Sie noch einmal.</value>
+    </data>
+    <data name="KeyRotationWindowGitReplaced" xml:space="preserve">
+        <value>Ersetzt. Der alte Schlüssel wird nicht mehr akzeptiert.</value>
+    </data>
+    <data name="KeyRotationWindowComputerHint" xml:space="preserve">
+        <value>Die Dateien des alten Schlüssels bleiben. Löschen Sie sie im Hauptfenster, wenn nichts mehr sie braucht.</value>
+    </data>
+    <data name="KeyRotationWindowConfigLine" xml:space="preserve">
+        <value>{0}, Zeile {1}: IdentityFile {2}</value>
+    </data>
+    <data name="KeyRotationWindowConfigHint" xml:space="preserve">
+        <value>Die SSH-Konfiguration verwendet noch den alten Schlüssel. Tragen Sie hier den neuen ein, bevor Sie den alten von den Servern entfernen.</value>
+    </data>
+    <data name="KeyRotationWindowTakeOverName" xml:space="preserve">
+        <value>Dateinamen des alten Schlüssels übernehmen</value>
+    </data>
+    <data name="KeyRotationWindowTakeOverNameHint" xml:space="preserve">
+        <value>ssh und andere Programme, die diesen Namen verwenden, finden dann den neuen Schlüssel.</value>
+    </data>
+    <data name="KeyRotationWindowTakeOverNameQuestion" xml:space="preserve">
+        <value>{0} in {1} umbenennen? Der alte Schlüssel heißt dann {2} und wird nicht gelöscht.</value>
+    </data>
+    <data name="KeyRotationWindowSummary" xml:space="preserve">
+        <value>Auf {0} von {1} ersetzt</value>
+    </data>
+    <data name="KeyRotationWindowCancel" xml:space="preserve">
+        <value>Abbrechen</value>
+    </data>
+    <data name="KeyRotationWindowDistribute" xml:space="preserve">
+        <value>Neuen Schlüssel auf die ausgewählten Server bringen und Anmeldung testen</value>
+    </data>
+    <data name="KeyRotationWindowRemove" xml:space="preserve">
+        <value>Alten Schlüssel entfernen</value>
+    </data>
+    <data name="KeyRotationWindowRemoveToolTip" xml:space="preserve">
+        <value>Alten Schlüssel von den ausgewählten Servern entfernen, auf denen die Anmeldung mit dem neuen klappt</value>
+    </data>
+    <data name="KeyRotationWindowRemoveQuestion" xml:space="preserve">
+        <value>{0} von diesen Servern entfernen? Die Anmeldung mit diesem Schlüssel ist dort dann nicht mehr möglich, auch nicht von anderen Computern.
+
+{1}</value>
+    </data>
+    <data name="KeyRotationWindowRemoveOthers" xml:space="preserve">
+        <value>Diese behalten den alten Schlüssel:
+
+{0}</value>
+    </data>
+    <data name="KeyRotationWindowRemoveConfig" xml:space="preserve">
+        <value>Die SSH-Konfiguration verwendet noch den alten Schlüssel. ssh im Terminal erreicht diese Server dann möglicherweise nicht mehr.</value>
+    </data>
+    <data name="ActivityRotationAdding" xml:space="preserve">
+        <value>{0} wird zu {1} hinzugefügt und die Anmeldung getestet</value>
+    </data>
+    <data name="ActivityRotationRemoving" xml:space="preserve">
+        <value>{0} wird von {1} entfernt</value>
+    </data>
 </root>

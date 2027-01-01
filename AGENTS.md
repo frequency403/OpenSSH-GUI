@@ -16,6 +16,7 @@ OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH
 - save keys and SSH files in an encrypted backup and restore them (`ISshBackupService`, `MainWindowViewModel.Backup.cs`);
 - edit `sshd_config` on this computer and on the connected server (`ISshdConfigService`);
 - show which key is on which server (`IServerKeyStore`, `KeyMapWindow`);
+- replace a key on all servers that have it (`KeyRotationWindow`, `ServerConnectionService.Rotation.cs`);
 - verify server host keys against `known_hosts` (TOFU);
 - parse `ssh_config`/`sshd_config` and expose them through `Microsoft.Extensions.Configuration`.
 
@@ -129,6 +130,8 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 - Read app config via `IMutableConfiguration<ApplicationConfiguration>.Current` or `IOptionsMonitor<ApplicationConfiguration>` (`MutableConfiguration<T>` wraps the monitor). Write only through `IMutableConfiguration<T>` (`ExecuteConfigurationUpdateAsync(c => c.X = value)`), which writes a temp file (`Path.GetTempFileName()`) and moves it over the target under a semaphore. React to the `ConfigurationChanged` event.
 - `GitHosts` holds the entries of the Git menu, and an empty list stays empty. `GitProvider.All` is the only place that knows the providers: a new one is one entry there, without other code. Everything else is "Other provider". The settings file can be edited by hand, so only use hosts with `GitHost.IsValid` (the key page is opened, so only `http` and `https`).
 - `WindowSizes` holds the sizes that the user gave the resizable windows, for the default font size. `WindowBase` reads and writes them, a new window needs no code for it.
+- `KeyReplacements` maps the fingerprint of a key that is being replaced to the one of its successor. The window saves it before the first server is changed and removes it when no record has the old key any more. Everything else about the progress comes from the servers, so nothing has to be repaired after an interruption.
+- `SshConfigHosts` is the one place that turns the SSH config into servers, keys and jump hosts for a login. Do not read the `SshConfig` section in a view model.
 - `IServerKeyStore` remembers the keys of each account on a server in `server-keys.json` next to the settings. `ServerConnection` reports them through `AuthorizedKeysSeen` each time it reads or saves `authorized_keys`, so new code does not have to save them. `GetLoginMessageAsync` saves the result of a login test at a Git host (`IsGitHost`), which has no `authorized_keys` and a separate time for each key. A record is only as current as its `SeenAt`: read the file of the server again before you change something there, and call a key without a record "not seen on any known server", never "unused". The file contains host names, user names and public key data, so nothing of it belongs into logs or `ErrorReport`.
 - SSH config is **not** registered as options: inject `IConfiguration` and call `GetSection("SshConfig").Get<SshConfiguration>()` (as in `DirectoryCrawler`, `ConnectToServerViewModel`).
 
@@ -230,6 +233,7 @@ Changes here need tests and careful review.
    - Never truncate a remote file before its new content is transferred: an empty `authorized_keys` locks the user out. `RemoteSshDirectory.WriteAsync` writes a temporary file and renames it. It writes into the existing file (shortened only at the end) on Windows servers and where the server does not allow the replacement.
    - Read and write text files through `TextContent`, locally and on the server. It keeps bytes that are not UTF-8.
    - `InstallPublicKeyAsync` writes only to the connected server, after a confirmation in the main window. It tests the login with a connection of its own and the same host key check, and never replaces the current connection.
+   - Replacing a key must never lock the user out. Keep these rules: `RemoveReplacedKeyAsync` logs in with **only** the new key, and this connection removes the old one; while it is open, a second login with the new key is tested, and a failure restores the old entry; the window offers the removal only for servers whose login was tested since it was opened, and only after a question that names them; a server that fails keeps the old key. The new entry gets the options of the old one (`from=`, `command=`), otherwise it would be allowed to do more. `cert-authority` entries stay. The private key files are never deleted.
    - `WouldLockOut` makes the window ask before the last key of the current connection is removed.
    - Keep `OperationTimeout` and `KeepAliveInterval`: without a limit, a dead connection blocks a window forever. `ErrorOccurred` sets `IsConnected` to `false`, on the context that connected.
    - `GetLoginMessageAsync` is for servers without shell and SFTP (Git hosts). It uses the same host key check and prompt. The answer comes from the server, so control characters are removed and the length is limited.

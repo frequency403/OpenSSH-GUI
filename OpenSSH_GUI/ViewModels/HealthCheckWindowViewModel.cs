@@ -75,6 +75,12 @@ public sealed partial class HealthCheckWindowViewModel(
             case HealthFinding.WithoutPassphrase { Key: var key }:
                 await keyActions.ChangePassphraseAsync(key, 1, cancellationToken);
                 break;
+            case HealthFinding.ShortRsaKey { Key: var key }:
+                await keyActions.ReplaceAsync(key, cancellationToken);
+                break;
+            case HealthFinding.UnfinishedReplacement { Key: var key }:
+                await keyActions.ReplaceAsync(key, cancellationToken);
+                break;
             case HealthFinding.MissingIdentityFile { Line: var line }:
                 var editor = await serviceProvider.ResolveViewAsync<EditSshConfigWindow, EditSshConfigViewModel>(token: cancellationToken);
                 editor.SelectLine(line);

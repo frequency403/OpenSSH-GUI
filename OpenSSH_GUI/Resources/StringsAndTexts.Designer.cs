@@ -2540,5 +2540,269 @@ namespace OpenSSH_GUI.Resources {
                 return ResourceManager.GetString("ConnectToServerAgentRefused", resourceCulture);
             }
         }
+        
+        public static string ReplaceKey {
+            get {
+                return ResourceManager.GetString("ReplaceKey", resourceCulture);
+            }
+        }
+        
+        public static string KeyReplacementUnlockFirst {
+            get {
+                return ResourceManager.GetString("KeyReplacementUnlockFirst", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckUnfinishedReplacement {
+            get {
+                return ResourceManager.GetString("HealthCheckUnfinishedReplacement", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckContinueReplacement {
+            get {
+                return ResourceManager.GetString("HealthCheckContinueReplacement", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowTitle {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowTitle", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowDescription {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowDescription", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowOldKey {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowOldKey", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowNewKey {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowNewKey", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowCreateKey {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowCreateKey", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowServersHint {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowServersHint", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowNoServers {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowNoServers", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowSeen {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowSeen", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowNotTested {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowNotTested", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowVerified {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowVerified", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowReplaced {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowReplaced", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowOldKeyMissing {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowOldKeyMissing", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowAddFailed {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowAddFailed", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowRemoveFailed {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowRemoveFailed", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowRestored {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowRestored", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowStillAccepted {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowStillAccepted", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowCancelled {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowCancelled", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowGitHosts {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowGitHosts", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowGitHostsHint {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowGitHostsHint", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowGitOpenPage {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowGitOpenPage", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowGitCheck {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowGitCheck", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowGitAdd {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowGitAdd", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowGitRemove {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowGitRemove", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowGitReplaced {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowGitReplaced", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowComputerHint {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowComputerHint", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowConfigLine {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowConfigLine", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowConfigHint {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowConfigHint", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowTakeOverName {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowTakeOverName", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowTakeOverNameHint {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowTakeOverNameHint", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowTakeOverNameQuestion {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowTakeOverNameQuestion", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowSummary {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowSummary", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowCancel {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowCancel", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowDistribute {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowDistribute", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowRemove {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowRemove", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowRemoveToolTip {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowRemoveToolTip", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowRemoveQuestion {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowRemoveQuestion", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowRemoveOthers {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowRemoveOthers", resourceCulture);
+            }
+        }
+        
+        public static string KeyRotationWindowRemoveConfig {
+            get {
+                return ResourceManager.GetString("KeyRotationWindowRemoveConfig", resourceCulture);
+            }
+        }
+        
+        public static string ActivityRotationAdding {
+            get {
+                return ResourceManager.GetString("ActivityRotationAdding", resourceCulture);
+            }
+        }
+        
+        public static string ActivityRotationRemoving {
+            get {
+                return ResourceManager.GetString("ActivityRotationRemoving", resourceCulture);
+            }
+        }
     }
 }

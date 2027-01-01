@@ -82,6 +82,7 @@ public static class DependencyInjectionExtensions
                 services.RegisterViewWithViewModel<RestoreBackupWindow, RestoreBackupWindowViewModel>();
                 services.RegisterViewWithViewModel<SshAgentWindow, SshAgentWindowViewModel>();
                 services.RegisterViewWithViewModel<KeyMapWindow, KeyMapViewModel>();
+                services.RegisterViewWithViewModel<KeyRotationWindow, KeyRotationViewModel>();
                 services.RegisterViewWithViewModel<SmartcardWindow, SmartcardWindowViewModel>();
                 services.RegisterViewWithViewModel<HealthCheckWindow, HealthCheckWindowViewModel>();
 

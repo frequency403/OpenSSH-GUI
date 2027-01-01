@@ -1,13 +1,15 @@
+using System.Text.RegularExpressions;
 using OpenSSH_GUI.Core.Lib.Keys;
 
 namespace OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 
 /// <summary>A key in the <c>authorized_keys</c> file.</summary>
-public sealed class AuthorizedKey
+public sealed partial class AuthorizedKey
 {
-    private AuthorizedKey(string line, string algorithm, string blob, string comment)
+    private AuthorizedKey(string line, string options, string algorithm, string blob, string comment)
     {
         Line = line;
+        Options = options;
         Algorithm = algorithm;
         Blob = blob;
         Comment = comment;
@@ -17,6 +19,12 @@ public sealed class AuthorizedKey
 
     /// <summary>The complete entry, including options such as <c>command="..."</c>.</summary>
     public string Line { get; }
+
+    /// <summary>The options in front of the key, for example <c>from="10.0.0.0/8",no-pty</c>. Empty without options.</summary>
+    public string Options { get; }
+
+    /// <summary>Whether the entry accepts certificates that the key has signed, and not the key itself.</summary>
+    public bool IsCertificateAuthority => QuotedText.Replace(Options, string.Empty).Split(',').Contains("cert-authority", StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The algorithm name, for example <c>ssh-ed25519</c>.</summary>
     public string Algorithm { get; }
@@ -45,15 +53,28 @@ public sealed class AuthorizedKey
         var rest = line;
         var algorithm = ReadField(ref rest);
         // The options are optional and come first. They can contain spaces in quotes.
-        if (!PublicKeyText.IsAlgorithm(algorithm)) algorithm = ReadField(ref rest);
+        var options = string.Empty;
+        if (!PublicKeyText.IsAlgorithm(algorithm)) (options, algorithm) = (algorithm, ReadField(ref rest));
         var blob = ReadField(ref rest);
         return PublicKeyText.IsAlgorithm(algorithm) && blob.Length > 0
-            ? new AuthorizedKey(line, algorithm, blob, rest)
+            ? new AuthorizedKey(line, options, algorithm, blob, rest)
             : null;
+    }
+
+    /// <summary>Returns an entry for the same key with other options.</summary>
+    internal AuthorizedKey WithOptions(string options)
+    {
+        var key = Options.Length == 0 ? Line : Line[Options.Length..].TrimStart();
+        return new AuthorizedKey(options.Length == 0 ? key : $"{options} {key}", options, Algorithm, Blob, Comment);
     }
 
     /// <inheritdoc />
     public override string ToString() => Line;
+
+    [GeneratedRegex("""
+                    "(\\"|[^"])*"
+                    """)]
+    private static partial Regex QuotedText { get; }
 
     private static string ReadField(ref string text)
     {

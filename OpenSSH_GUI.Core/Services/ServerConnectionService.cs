@@ -281,7 +281,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         }
         catch (Exception e) when (!token.IsCancellationRequested)
         {
-            _logger.LogWarning(e, "The login with the new key failed");
+            _logger.LogWarning(e, "The server does not accept the login with the key");
             return false;
         }
     }

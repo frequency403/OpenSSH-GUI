@@ -1,0 +1,210 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:viewModels="clr-namespace:OpenSSH_GUI.ViewModels"
+        xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"
+        mc:Ignorable="d"
+        x:Class="OpenSSH_GUI.Views.KeyRotationWindow"
+        x:DataType="viewModels:KeyRotationViewModel"
+        Width="760"
+        Height="680"
+        MinWidth="520"
+        MinHeight="400"
+        Title="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowTitle}">
+    <Window.Resources>
+        <DataTemplate x:Key="ServerState" DataType="viewModels:KeyRotationServer">
+            <Panel VerticalAlignment="Center">
+                <avalonia:MaterialIcon Kind="CircleOutline" Foreground="{DynamicResource ForegroundSecondaryBrush}"
+                                       IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static viewModels:KeyRotationState.Pending}}" />
+                <avalonia:MaterialIcon Kind="Refresh" Animation="Spin" Foreground="{DynamicResource ConnectingBrush}"
+                                       IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static viewModels:KeyRotationState.Running}}" />
+                <avalonia:MaterialIcon Kind="KeyPlus" Foreground="{DynamicResource InfoBrush}"
+                                       IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static viewModels:KeyRotationState.Verified}}" />
+                <avalonia:MaterialIcon Kind="CheckCircleOutline" Foreground="{DynamicResource SuccessBrush}"
+                                       IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static viewModels:KeyRotationState.Replaced}}" />
+                <avalonia:MaterialIcon Kind="AlertCircleOutline" Foreground="{DynamicResource DangerBrush}"
+                                       IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static viewModels:KeyRotationState.Failed}}" />
+            </Panel>
+        </DataTemplate>
+        <DataTemplate x:Key="ServerText" DataType="viewModels:KeyRotationServer">
+            <Grid ColumnDefinitions="Auto *" ColumnSpacing="12">
+                <avalonia:MaterialIcon Kind="{Binding Icon}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Address}">
+                        <Run Text="{Binding Title, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Address, Mode=OneWay}" Foreground="{DynamicResource ForegroundSecondaryBrush}" />
+                    </TextBlock>
+                    <TextBlock Classes="hint" Margin="0" Text="{Binding Text}" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+    </Window.Resources>
+    <Grid RowDefinitions="* Auto" RowSpacing="12" Margin="20 12 20 16">
+        <ScrollViewer Margin="0 0 -12 0">
+            <StackPanel Spacing="16" Margin="0 0 12 0">
+                <StackPanel Spacing="4">
+                    <StackPanel Margin="4 0">
+                        <TextBlock Classes="title" Text="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowTitle}" />
+                        <TextBlock Classes="hint" Text="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowDescription}" />
+                    </StackPanel>
+                    <Border Classes="card">
+                        <StackPanel>
+                            <Border Classes="row">
+                                <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
+                                    <avalonia:MaterialIcon Kind="KeyRemove" Foreground="{DynamicResource WarningBrush}" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Name="OldKeyText" Text="{Binding OldKey.FileName}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="hint" Margin="0" Text="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowOldKey}" />
+                                    </StackPanel>
+                                    <Border Grid.Column="2" Classes="badge">
+                                        <TextBlock Text="{Binding OldKey.KeyType}" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                            <Border Classes="row">
+                                <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
+                                    <avalonia:MaterialIcon Kind="KeyArrowRight" Foreground="{DynamicResource SuccessBrush}" />
+                                    <ComboBox Name="NewKeyComboBox" Grid.Column="1" HorizontalAlignment="Stretch" IsEnabled="{Binding !IsBusy}"
+                                              AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowNewKey}"
+                                              PlaceholderText="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowNewKey}"
+                                              ItemsSource="{Binding AvailableKeys}" SelectedItem="{Binding NewKey}"
+                                              ItemContainerTheme="{StaticResource SshKeyItemContainerTheme}" ItemTemplate="{StaticResource SshKeyComboBoxStyle}" />
+                                    <Button Name="CreateKeyButton" Grid.Column="2" Classes="quiet" IsEnabled="{Binding !IsBusy}"
+                                            ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowCreateKey}"
+                                            AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowCreateKey}" Command="{Binding CreateKeyCommand}">
+                                        <avalonia:MaterialIcon Kind="KeyAdd" Foreground="{DynamicResource VerifiedBrush}" />
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <StackPanel Margin="4 0">
+                        <TextBlock Classes="title" Text="{x:Static openSshGui:StringsAndTexts.KeyMapWindowServers}" />
+                        <TextBlock Name="KnownServersHint" Classes="hint" Text="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowServersHint}" />
+                    </StackPanel>
+                    <Border Classes="card">
+                        <Panel>
+                            <ItemsControl Name="ServerList" ItemsSource="{Binding Servers}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="viewModels:KeyRotationServer">
+                                        <Border Classes="row">
+                                            <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
+                                                <CheckBox MinWidth="0" VerticalAlignment="Center" AutomationProperties.Name="{Binding Title}" IsChecked="{Binding IsSelected}"
+                                                          IsEnabled="{Binding !$parent[Window].((viewModels:KeyRotationViewModel)DataContext).IsBusy}" />
+                                                <ContentControl Grid.Column="1" HorizontalContentAlignment="Stretch" Content="{Binding}" ContentTemplate="{StaticResource ServerText}" />
+                                                <ContentControl Grid.Column="2" Content="{Binding}" ContentTemplate="{StaticResource ServerState}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Name="NoServersText" Classes="empty" Margin="12" IsVisible="{Binding !Servers.Count}"
+                                       Text="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowNoServers}" TextWrapping="Wrap" />
+                        </Panel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Spacing="4" IsVisible="{Binding !!GitHosts.Count}">
+                    <StackPanel Margin="4 0">
+                        <TextBlock Classes="title" Text="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowGitHosts}" />
+                        <TextBlock Classes="hint" Text="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowGitHostsHint}" />
+                    </StackPanel>
+                    <Border Classes="card">
+                        <ItemsControl Name="GitHostList" ItemsSource="{Binding GitHosts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="viewModels:KeyRotationServer">
+                                    <Border Classes="row">
+                                        <Grid ColumnDefinitions="* Auto Auto Auto" ColumnSpacing="4">
+                                            <ContentControl HorizontalContentAlignment="Stretch" Content="{Binding}" ContentTemplate="{StaticResource ServerText}" />
+                                            <Button Name="OpenPageButton" Grid.Column="1" Classes="quiet" IsVisible="{Binding GitHost, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                    IsEnabled="{Binding $parent[Window].((viewModels:KeyRotationViewModel)DataContext).NewKey, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                    ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowGitOpenPage}"
+                                                    AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowGitOpenPage}"
+                                                    Command="{Binding $parent[Window].((viewModels:KeyRotationViewModel)DataContext).OpenKeyPageCommand}" CommandParameter="{Binding .}">
+                                                <avalonia:MaterialIcon Kind="OpenInNew" Foreground="{DynamicResource InfoBrush}" />
+                                            </Button>
+                                            <Button Name="CheckButton" Grid.Column="2" Classes="quiet" IsEnabled="{Binding $parent[Window].((viewModels:KeyRotationViewModel)DataContext).CanCheck}"
+                                                    ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowGitCheck}"
+                                                    AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowGitCheck}"
+                                                    Command="{Binding $parent[Window].((viewModels:KeyRotationViewModel)DataContext).CheckGitHostCommand}" CommandParameter="{Binding .}">
+                                                <avalonia:MaterialIcon Kind="LanCheck" Foreground="{DynamicResource SuccessBrush}" />
+                                            </Button>
+                                            <ContentControl Grid.Column="3" Margin="8 0 0 0" Content="{Binding}" ContentTemplate="{StaticResource ServerState}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <StackPanel Margin="4 0">
+                        <TextBlock Classes="title" Text="{x:Static openSshGui:StringsAndTexts.KeyMapWindowComputer}" />
+                        <TextBlock Classes="hint" Text="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowComputerHint}" />
+                    </StackPanel>
+                    <Border Classes="card" IsVisible="{Binding !!ConfigLines.Count}">
+                        <ItemsControl Name="ConfigLineList" ItemsSource="{Binding ConfigLines}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="viewModels:KeyRotationConfigLine">
+                                    <Border Classes="row">
+                                        <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
+                                            <avalonia:MaterialIcon Kind="AlertOutline" Foreground="{DynamicResource WarningBrush}" />
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                                <TextBlock Classes="hint" Margin="0" Text="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowConfigHint}" />
+                                            </StackPanel>
+                                            <Button Name="EditConfigButton" Grid.Column="2" Classes="quiet" IsEnabled="{Binding CanEdit}" ToolTip.ShowOnDisabled="True"
+                                                    ToolTip.Tip="{Binding ToolTip}" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.HealthCheckMissingIdentityFileFix}"
+                                                    Command="{Binding $parent[Window].((viewModels:KeyRotationViewModel)DataContext).EditConfigCommand}" CommandParameter="{Binding .}">
+                                                <avalonia:MaterialIcon Kind="FileDocumentEditOutline" Foreground="{DynamicResource SuccessBrush}" />
+                                            </Button>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                    <Border Name="TakeOverNameRow" Classes="card" IsVisible="{Binding CanTakeOverName}">
+                        <StackPanel>
+                            <Border Classes="row">
+                                <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
+                                    <avalonia:MaterialIcon Kind="FileKeyOutline" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowTakeOverName}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="hint" Margin="0" Text="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowTakeOverNameHint}" />
+                                    </StackPanel>
+                                    <Button Name="TakeOverNameButton" Grid.Column="2" Classes="quiet" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowTakeOverName}"
+                                            AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowTakeOverName}" Command="{Binding TakeOverNameCommand}">
+                                        <avalonia:MaterialIcon Kind="RenameOutline" Foreground="{DynamicResource InfoBrush}" />
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Row="1" ColumnDefinitions="* Auto Auto Auto" ColumnSpacing="10" MinHeight="36">
+            <TextBlock Name="SummaryText" Classes="label" VerticalAlignment="Center" Margin="4 0" Text="{Binding Summary}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            <Button Name="CancelButton" Grid.Column="1" Classes="quiet" IsVisible="{Binding IsBusy}" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowCancel}"
+                    AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowCancel}" Command="{Binding CancelCommand}">
+                <avalonia:MaterialIcon Kind="StopCircleOutline" Foreground="{DynamicResource DangerBrush}" />
+            </Button>
+            <Button Name="DistributeButton" Grid.Column="2" Classes="filled" Background="{DynamicResource VerifiedBrush}" MinWidth="95" HorizontalContentAlignment="Center" VerticalAlignment="Stretch"
+                    IsEnabled="{Binding CanDistribute}" ToolTip.ShowOnDisabled="True" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowDistribute}"
+                    AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowDistribute}" Command="{Binding DistributeCommand}">
+                <avalonia:MaterialIcon Kind="CloudUploadOutline" />
+            </Button>
+            <Button Name="RemoveButton" Grid.Column="3" Classes="filled" Background="{DynamicResource RevokedBrush}" MinWidth="95" HorizontalContentAlignment="Center" VerticalAlignment="Stretch"
+                    IsEnabled="{Binding CanRemove}" ToolTip.ShowOnDisabled="True" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowRemoveToolTip}"
+                    AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.KeyRotationWindowRemoveToolTip}" Command="{Binding RemoveOldKeyCommand}">
+                <avalonia:MaterialIcon Kind="KeyRemove" />
+            </Button>
+        </Grid>
+    </Grid>
+</Window>

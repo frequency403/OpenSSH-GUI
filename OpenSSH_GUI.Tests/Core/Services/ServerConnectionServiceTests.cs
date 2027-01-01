@@ -43,6 +43,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
     private string RemoteSshDirectory => Path.Combine(_directory.FullName, "home", ".ssh");
+    private string RemoteAuthorizedKeysPath => Path.Combine(RemoteSshDirectory, "authorized_keys");
 
     public void Dispose()
     {
@@ -80,6 +81,81 @@ public sealed class ServerConnectionServiceTests : IDisposable
         var publicKey = (await File.ReadAllTextAsync(Path.Combine(_directory.FullName, "new.pub"), Token)).Trim();
         (await File.ReadAllTextAsync(path, Token)).ShouldBe($"# keep\n{publicKey}\n");
         _service.IsConnected.ShouldBeTrue();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReplaceKey_TheNewKeyWorks_RemovesOnlyTheOldOne(bool throughJumpHost)
+    {
+        var (login, oldKey, newKey) = await PrepareReplacementAsync(throughJumpHost: throughJumpHost);
+        var other = (await LoadKeyAsync(CreateKey("colleague"))).AuthorizedKey.Line;
+        await File.WriteAllTextAsync(RemoteAuthorizedKeysPath, $"# keep\nno-agent-forwarding {oldKey.AuthorizedKey.Line}\n{other}\n", Token);
+
+        (await _service.AddReplacementKeyAsync(login, oldKey, newKey, Token)).ShouldBe(new KeyReplacement(true, PlatformID.Unix, true));
+        // A second attempt after an interruption does not add the key again.
+        (await _service.AddReplacementKeyAsync(login, oldKey, newKey, Token)).ShouldBe(new KeyReplacement(true, PlatformID.Unix, true));
+        (await File.ReadAllLinesAsync(RemoteAuthorizedKeysPath, Token))
+            .ShouldBe(["# keep", $"no-agent-forwarding {oldKey.AuthorizedKey.Line}", other, $"no-agent-forwarding {newKey.AuthorizedKey.Line}"]);
+
+        (await _service.RemoveReplacedKeyAsync(login, oldKey, newKey, Token)).ShouldBe(KeyRemoval.Removed);
+
+        (await File.ReadAllLinesAsync(RemoteAuthorizedKeysPath, Token)).ShouldBe(["# keep", other, $"no-agent-forwarding {newKey.AuthorizedKey.Line}"]);
+        _service.IsConnected.ShouldBeFalse();
+        await _serverKeys.Received().SaveAsync(Arg.Is<ServerKeyRecord>(record => record.Contains(newKey.Fingerprint) && !record.Contains(oldKey.Fingerprint)), Arg.Any<CancellationToken>());
+    }
+
+    [AvaloniaFact]
+    public async Task RemoveReplacedKey_ServerDoesNotAcceptTheNewKey_ChangesNothing()
+    {
+        var (login, oldKey, newKey) = await PrepareReplacementAsync();
+        var content = $"{oldKey.AuthorizedKey.Line}\n";
+        await File.WriteAllTextAsync(RemoteAuthorizedKeysPath, content, Token);
+
+        await Should.ThrowAsync<SshAuthenticationException>(async () => await _service.RemoveReplacedKeyAsync(login, oldKey, newKey, Token));
+
+        (await File.ReadAllTextAsync(RemoteAuthorizedKeysPath, Token)).ShouldBe(content);
+    }
+
+    [AvaloniaFact]
+    public async Task RemoveReplacedKey_LoginFailsAfterTheChange_RestoresTheOldKey()
+    {
+        var otherFile = Path.Combine(_directory.FullName, "other_keys");
+        var (login, oldKey, newKey) = await PrepareReplacementAsync(otherFile);
+        await File.WriteAllTextAsync(otherFile, $"{newKey.AuthorizedKey.Line}\n", Token);
+        var content = $"# keep\n{oldKey.AuthorizedKey.Line}\n";
+        await File.WriteAllTextAsync(RemoteAuthorizedKeysPath, content, Token);
+        // The server stops accepting the new key after the connection that removes the old one was made.
+        _serverKeys.When(store => store.SaveAsync(Arg.Any<ServerKeyRecord>(), Arg.Any<CancellationToken>())).Do(_ => File.WriteAllText(otherFile, string.Empty));
+
+        (await _service.RemoveReplacedKeyAsync(login, oldKey, newKey, Token)).ShouldBe(KeyRemoval.Restored);
+
+        (await File.ReadAllTextAsync(RemoteAuthorizedKeysPath, Token)).ShouldBe(content);
+    }
+
+    /// <summary>Windows servers have such a second file for administrators.</summary>
+    [AvaloniaFact]
+    public async Task ReplaceKey_ServerKnowsTheOldKeyFromAnotherFile_TellsIt()
+    {
+        var otherFile = Path.Combine(_directory.FullName, "other_keys");
+        var (login, oldKey, newKey) = await PrepareReplacementAsync(otherFile);
+        await File.WriteAllTextAsync(otherFile, $"{oldKey.AuthorizedKey.Line}\n", Token);
+
+        (await _service.AddReplacementKeyAsync(login, oldKey, newKey, Token)).ShouldBe(new KeyReplacement(false, PlatformID.Unix, true));
+        File.Exists(RemoteAuthorizedKeysPath).ShouldBeFalse();
+
+        await File.WriteAllTextAsync(RemoteAuthorizedKeysPath, $"{oldKey.AuthorizedKey.Line}\n{newKey.AuthorizedKey.Line}\n", Token);
+        (await _service.RemoveReplacedKeyAsync(login, oldKey, newKey, Token)).ShouldBe(KeyRemoval.StillAccepted);
+    }
+
+    [AvaloniaFact]
+    public async Task ReplaceKey_BothFilesAreTheSameKey_IsRejected()
+    {
+        var (login, oldKey, _) = await PrepareReplacementAsync();
+        var copy = Path.Combine(_directory.FullName, "copy");
+        File.Copy(oldKey.AbsoluteFilePath!, copy);
+
+        await Should.ThrowAsync<ArgumentException>(async () => await _service.RemoveReplacedKeyAsync(login, oldKey, await LoadKeyAsync(copy), Token));
     }
 
     /// <summary>GitHub writes its answer to the error output, offers no shell and ends the session with an error code.</summary>
@@ -566,6 +642,20 @@ public sealed class ServerConnectionServiceTests : IDisposable
         {
             JumpHosts = [new KeyConnectionCredentials(_jumpServer.Address, Environment.UserName, key)]
         };
+    }
+
+    /// <summary>Starts a server that reads <see cref="RemoteAuthorizedKeysPath" />. The login has both keys, like the one of the window.</summary>
+    private async Task<(KeyConnectionCredentials Login, SshKeyFile OldKey, SshKeyFile NewKey)> PrepareReplacementAsync(string? otherKeysFile = null, bool throughJumpHost = false)
+    {
+        SshTestServer.SkipIfMissing();
+        Directory.CreateDirectory(RemoteSshDirectory);
+        var (oldKey, newKey) = (await LoadKeyAsync(CreateKey("old")), await LoadKeyAsync(CreateKey("new")));
+        _server = await SshTestServer.StartAsync(_directory, CreateKey("host"), $"{RemoteAuthorizedKeysPath} {otherKeysFile}");
+        var login = new KeyConnectionCredentials(_server.Address, Environment.UserName, oldKey, newKey);
+        if (!throughJumpHost) return (login, oldKey, newKey);
+        _jumpServer = await SshTestServer.StartAsync(_directory.CreateSubdirectory("jump"), CreateKey("jump_host"), $"{newKey.AbsoluteFilePath}.pub");
+        login.JumpHosts = [new KeyConnectionCredentials(_jumpServer.Address, Environment.UserName, oldKey, newKey)];
+        return (login, oldKey, newKey);
     }
 
     private async Task AddRemoteKeyAsync(AuthorizedKey key)
