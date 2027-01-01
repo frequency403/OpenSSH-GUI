@@ -2402,5 +2402,143 @@ namespace OpenSSH_GUI.Resources {
                 return ResourceManager.GetString("ConnectToServerTouchSecurityKey", resourceCulture);
             }
         }
+        
+        public static string MainWindowOpenSmartcards {
+            get {
+                return ResourceManager.GetString("MainWindowOpenSmartcards", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardWindowTitle {
+            get {
+                return ResourceManager.GetString("SmartcardWindowTitle", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardWindowDescription {
+            get {
+                return ResourceManager.GetString("SmartcardWindowDescription", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardWindowRefresh {
+            get {
+                return ResourceManager.GetString("SmartcardWindowRefresh", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardWindowDriver {
+            get {
+                return ResourceManager.GetString("SmartcardWindowDriver", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardWindowDriverHint {
+            get {
+                return ResourceManager.GetString("SmartcardWindowDriverHint", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardWindowChooseDriver {
+            get {
+                return ResourceManager.GetString("SmartcardWindowChooseDriver", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardWindowNoDriver {
+            get {
+                return ResourceManager.GetString("SmartcardWindowNoDriver", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardWindowReading {
+            get {
+                return ResourceManager.GetString("SmartcardWindowReading", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardWindowEmpty {
+            get {
+                return ResourceManager.GetString("SmartcardWindowEmpty", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardWindowCopy {
+            get {
+                return ResourceManager.GetString("SmartcardWindowCopy", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardWindowInAgent {
+            get {
+                return ResourceManager.GetString("SmartcardWindowInAgent", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardWindowAdd {
+            get {
+                return ResourceManager.GetString("SmartcardWindowAdd", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardWindowRemove {
+            get {
+                return ResourceManager.GetString("SmartcardWindowRemove", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardPinTitle {
+            get {
+                return ResourceManager.GetString("SmartcardPinTitle", resourceCulture);
+            }
+        }
+        
+        public static string SmartcardPinPrompt {
+            get {
+                return ResourceManager.GetString("SmartcardPinPrompt", resourceCulture);
+            }
+        }
+        
+        public static string KeyErrorSmartcardDriverFailed {
+            get {
+                return ResourceManager.GetString("KeyErrorSmartcardDriverFailed", resourceCulture);
+            }
+        }
+        
+        public static string KeyErrorSmartcardRefused {
+            get {
+                return ResourceManager.GetString("KeyErrorSmartcardRefused", resourceCulture);
+            }
+        }
+        
+        public static string ActivitySmartcardAdded {
+            get {
+                return ResourceManager.GetString("ActivitySmartcardAdded", resourceCulture);
+            }
+        }
+        
+        public static string ActivitySmartcardRemoved {
+            get {
+                return ResourceManager.GetString("ActivitySmartcardRemoved", resourceCulture);
+            }
+        }
+        
+        public static string ConnectWindowUseAgent {
+            get {
+                return ResourceManager.GetString("ConnectWindowUseAgent", resourceCulture);
+            }
+        }
+        
+        public static string ConnectWindowUseAgentHint {
+            get {
+                return ResourceManager.GetString("ConnectWindowUseAgentHint", resourceCulture);
+            }
+        }
+        
+        public static string ConnectToServerAgentRefused {
+            get {
+                return ResourceManager.GetString("ConnectToServerAgentRefused", resourceCulture);
+            }
+        }
     }
 }

@@ -4,6 +4,8 @@ using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Extensions;
+using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.Lib.Agent;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.MVVM;
@@ -17,6 +19,7 @@ using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
 using ReactiveUI.Primitives.Signals;
 using ReactiveUI.SourceGenerators;
+using SshNet.Agent;
 
 namespace OpenSSH_GUI.ViewModels;
 
@@ -24,6 +27,7 @@ namespace OpenSSH_GUI.ViewModels;
 public sealed partial class ConnectToServerViewModel : ViewModelBase
 {
     private readonly ActivityLog _activities;
+    private readonly ISshAgentService _agentService;
     private readonly IConfiguration _configuration;
     private readonly ILogger<ConnectToServerViewModel> _logger;
     private readonly ServerConnectionService _serverConnectionService;
@@ -32,7 +36,14 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
 
     [Reactive] private bool _authWithAllKeys;
 
+    /// <summary>Whether the login uses only the keys of the SSH agent.</summary>
+    [Reactive] private bool _authWithAgent;
+
     [Reactive] private bool _authWithPublicKey;
+
+    /// <summary>The keys of the SSH agent when the window was opened.</summary>
+    [Reactive(SetModifier = AccessModifier.Private)]
+    private IReadOnlyList<SshAgentIdentity> _agentKeys = [];
 
     /// <summary>Why the last attempt failed.</summary>
     [Reactive(SetModifier = AccessModifier.Private)]
@@ -69,8 +80,10 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         ServerConnectionService serverConnectionService,
         IConfiguration configuration,
         SshKeyManager sshKeyManager,
+        ISshAgentService agentService,
         ActivityLog activities)
     {
+        _agentService = agentService;
         _activities = activities;
         _logger = logger;
         _configuration = configuration;
@@ -90,10 +103,14 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
 
         this
             .WhenAnyValue(
-                viewModel => viewModel.AuthWithPublicKey, model => model.AuthWithAllKeys, model => model.IsConnecting,
-                (withPublicKey, withAllKeys, isConnecting) => withPublicKey && !withAllKeys && !isConnecting)
+                viewModel => viewModel.AuthWithPublicKey, model => model.AuthWithAllKeys, model => model.AuthWithAgent, model => model.IsConnecting,
+                (withPublicKey, withAllKeys, withAgent, isConnecting) => withPublicKey && !withAllKeys && !withAgent && !isConnecting)
             .Subscribe(enabled => { KeyComboBoxEnabled = enabled; })
             .DisposeWith(Disposables);
+
+        // Each of the two switches replaces the choice of a single key, so only one of them is on.
+        this.WhenAnyValue(viewModel => viewModel.AuthWithAllKeys).Where(isOn => isOn).Subscribe(_ => AuthWithAgent = false).DisposeWith(Disposables);
+        this.WhenAnyValue(viewModel => viewModel.AuthWithAgent).Where(isOn => isOn).Subscribe(_ => AuthWithAllKeys = false).DisposeWith(Disposables);
 
         Signal.FromEventPattern<NotifyCollectionChangedEventHandler, NotifyCollectionChangedEventArgs>(
                 h => ((INotifyCollectionChanged)SshHostSettings).CollectionChanged += h,
@@ -104,7 +121,7 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
             .DisposeWith(Disposables);
     }
 
-    public override ValueTask InitializeAsync(CancellationToken cancellationToken = default)
+    public override async ValueTask InitializeAsync(CancellationToken cancellationToken = default)
     {
         try
         {
@@ -121,7 +138,16 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
             _logger.LogDebug(e, "Config not readable");
         }
 
-        return base.InitializeAsync(cancellationToken);
+        try
+        {
+            AgentKeys = await _agentService.GetIdentitiesAsync(cancellationToken);
+        }
+        catch (SshAgentUnavailableException e)
+        {
+            _logger.LogDebug(e, "No SSH agent available");
+        }
+
+        await base.InitializeAsync(cancellationToken);
     }
 
     /// <summary>Returns <see langword="null" /> for entries such as <c>Host *</c> that do not name a server.</summary>
@@ -140,23 +166,27 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
     private static string GetAddress(SshHostSettings settings) =>
         settings.Port is null or 22 ? settings.HostName! : $"{settings.HostName}:{settings.Port}";
 
-    private IEnumerable<SshKeyFile> GetKeys(SshHostSettings settings)
+    private KeyConnectionCredentials GetKeyCredentials(string address, string username, SshHostSettings settings)
     {
         var resolvedPaths = (settings.IdentityFiles ?? [])
             .Select(f => f.ResolvePath())
             .ToHashSet(StringComparer.Ordinal);
 
-        // Like ssh, try all keys when the host has no key of its own.
-        return SshKeyManager.SshKeys
-            .Where(e => resolvedPaths.Count == 0
-                        || e.KeyFileInfo?.KeyFileSource.AbsolutePath is { } path && resolvedPaths.Contains(path));
+        // Like ssh, try all keys when the host has no key of its own, also those that only the agent has.
+        return new KeyConnectionCredentials(
+            address, username,
+            SshKeyManager.SshKeys.Where(e => resolvedPaths.Count == 0
+                                             || e.KeyFileInfo?.KeyFileSource.AbsolutePath is { } path && resolvedPaths.Contains(path)))
+        {
+            UsesAgent = resolvedPaths.Count == 0
+        };
     }
 
     /// <summary>The logins at the servers that <c>ProxyJump</c> puts before the host. They always use keys.</summary>
     private IReadOnlyList<ConnectionCredentials> GetJumpHosts(SshHostSettings settings) =>
     [
-        .._sshConfiguration.GetJumpHosts(settings).Select(jumpHost => new KeyConnectionCredentials(
-            $"[{jumpHost.HostName}]:{jumpHost.Port ?? 22}", jumpHost.User ?? Environment.UserName, GetKeys(jumpHost)))
+        .._sshConfiguration.GetJumpHosts(settings).Select(jumpHost => GetKeyCredentials(
+            $"[{jumpHost.HostName}]:{jumpHost.Port ?? 22}", jumpHost.User ?? Environment.UserName, jumpHost))
     ];
 
     /// <summary>The login for a host of the SSH config. The fields show it, so that it can be changed after a failure.</summary>
@@ -165,21 +195,21 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         HostName = GetAddress(hostSettings);
         Username = hostSettings.User!;
         AuthWithPublicKey = AuthWithAllKeys = true;
-        return new KeyConnectionCredentials(HostName, Username, GetKeys(hostSettings))
-        {
-            JumpHosts = GetJumpHosts(hostSettings)
-        };
+        var credentials = GetKeyCredentials(HostName, Username, hostSettings);
+        credentials.JumpHosts = GetJumpHosts(hostSettings);
+        return credentials;
     }
 
     /// <summary>The login of the fields.</summary>
     private ConnectionCredentials GetCredentials()
     {
         if (string.IsNullOrWhiteSpace(HostName) || string.IsNullOrWhiteSpace(Username) ||
-            (AuthWithPublicKey ? SelectedPublicKey is null && !AuthWithAllKeys : string.IsNullOrEmpty(Password)))
+            (AuthWithPublicKey ? SelectedPublicKey is null && !AuthWithAllKeys && !AuthWithAgent : string.IsNullOrEmpty(Password)))
             throw new ArgumentException(StringsAndTexts.ConnectToServerValidationError);
         ConnectionCredentials credentials = AuthWithPublicKey switch
         {
-            true when AuthWithAllKeys => new KeyConnectionCredentials(HostName, Username, SshKeyManager.SshKeys),
+            true when AuthWithAllKeys => new KeyConnectionCredentials(HostName, Username, SshKeyManager.SshKeys) { UsesAgent = true },
+            true when AuthWithAgent => new KeyConnectionCredentials(HostName, Username) { UsesAgent = true },
             true => new KeyConnectionCredentials(HostName, Username, SelectedPublicKey!),
             false => new PasswordConnectionCredentials(HostName, Username, Password)
         };
@@ -206,7 +236,7 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
                 ? string.Format(StringsAndTexts.ConnectToServerConnecting, server)
                 : string.Format(
                     StringsAndTexts.ConnectToServerConnectingWithJumpHosts, server, string.Join(", ", credentials.JumpHosts.Select(jumpHost => jumpHost.Hostname)));
-            if (credentials.Keys.Concat(credentials.JumpHosts.SelectMany(jumpHost => jumpHost.Keys)).Any(key => key.IsSecurityKey))
+            if (credentials.JumpHosts.Append(credentials).Any(login => login.Keys.Any(key => key.IsSecurityKey) || (login.UsesAgent && AgentKeys.Any(key => key.IsSecurityKey))))
                 Progress = string.Join(Environment.NewLine, Progress, StringsAndTexts.ConnectToServerTouchSecurityKey);
             activity = _activities.Start(string.Format(StringsAndTexts.ActivityConnecting, server));
             IsConnecting = true;
@@ -223,8 +253,9 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         catch (Exception e)
         {
             if (cancellation.IsCancellationRequested) return;
-            ErrorMessage = e.KeyErrorText;
-            activity?.Fail(e.KeyErrorText);
+            // The agent does not tell the reason, for example that the card was removed.
+            ErrorMessage = e is SshAgentFailureException ? StringsAndTexts.ConnectToServerAgentRefused : e.KeyErrorText;
+            activity?.Fail(ErrorMessage);
         }
         finally
         {

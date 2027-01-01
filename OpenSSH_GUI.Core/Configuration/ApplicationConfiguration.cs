@@ -57,6 +57,9 @@ public class ApplicationConfiguration
     [Required]
     public required GitHost[] GitHosts { get; set; }
 
+    /// <summary>The PKCS#11 library that the user chose for smart cards. Empty for the one that the application finds.</summary>
+    public string SmartcardDriver { get; set; } = string.Empty;
+
     /// <summary>The sizes of the windows that the user resized, by the name of their class.</summary>
     public Dictionary<string, WindowSize> WindowSizes { get; set; } = [];
 

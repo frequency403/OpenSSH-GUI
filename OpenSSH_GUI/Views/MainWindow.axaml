@@ -165,6 +165,16 @@
                     <materialIcons:MaterialIcon Foreground="{DynamicResource PrimaryBrush}" Kind="GraphOutline" />
                 </Button>
 
+                <!-- Open Smart Card Window -->
+
+                <Button Name="SmartcardButton" Classes="quiet" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowOpenSmartcards}"
+                        IsVisible="{Binding SmartcardsAvailable}" Command="{Binding OpenSmartcardWindowCommand}">
+                    <ToolTip.Tip>
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowOpenSmartcards}" />
+                    </ToolTip.Tip>
+                    <materialIcons:MaterialIcon Foreground="{DynamicResource InfoBrush}" Kind="SmartCardOutline" />
+                </Button>
+
                 <!-- Open Health Check Window -->
 
                 <Button Name="HealthCheckButton" Classes="quiet" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowOpenHealthCheck}"

@@ -75,6 +75,24 @@
                                           IsChecked="{Binding AuthWithAllKeys}" IsEnabled="{Binding !IsConnecting}" />
                         </Grid>
                     </Border>
+                    <Border Name="AgentRow" Classes="row">
+                        <Border.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="AuthWithPublicKey" />
+                                <Binding Path="!!AgentKeys.Count" />
+                            </MultiBinding>
+                        </Border.IsVisible>
+                        <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
+                            <avalonia:MaterialIcon Kind="SmartCardOutline" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{x:Static openSshGui:StringsAndTexts.ConnectWindowUseAgent}" TextWrapping="Wrap" />
+                                <TextBlock Classes="hint" Text="{x:Static openSshGui:StringsAndTexts.ConnectWindowUseAgentHint}" />
+                            </StackPanel>
+                            <ToggleSwitch Name="AgentSwitch" Grid.Column="2" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.ConnectWindowUseAgent}"
+                                          IsChecked="{Binding AuthWithAgent}" IsEnabled="{Binding !IsConnecting}" />
+                        </Grid>
+                    </Border>
                     <Border Classes="row" Padding="12">
                         <Panel>
                             <StackPanel Spacing="4" IsVisible="{Binding !AuthWithPublicKey}">

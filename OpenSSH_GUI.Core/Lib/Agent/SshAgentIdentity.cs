@@ -26,6 +26,9 @@ public sealed record SshAgentIdentity
     /// <summary>The key type, with a note for security keys and certificates.</summary>
     public string DisplayType => PublicKeyText.GetDisplayName(Algorithm);
 
+    /// <summary>Whether the private key is on a security key (FIDO2), which has to be touched.</summary>
+    public bool IsSecurityKey => Algorithm.StartsWith(PublicKeyText.SecurityKeyPrefix, StringComparison.Ordinal);
+
     /// <summary>The key as the agent library knows it, needed to log in with the key and to remove it again.</summary>
     internal SshAgentPrivateKey? Source { get; init; }
 

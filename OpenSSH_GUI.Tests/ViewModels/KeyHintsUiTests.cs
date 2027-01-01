@@ -45,6 +45,7 @@ public sealed class KeyHintsUiTests : IDisposable
     private readonly IFileOwnershipService _ownership = Substitute.For<IFileOwnershipService>();
     private readonly IGitConfigService _git = Substitute.For<IGitConfigService>();
     private readonly ISshdConfigService _sshdConfig = Substitute.For<ISshdConfigService>();
+    private readonly ISmartcardService _smartcards = Substitute.For<ISmartcardService>();
     private readonly List<string> _messages = [];
     private readonly ServiceProvider _services;
     private MessageBoxResult _answer = MessageBoxResult.Yes;
@@ -71,6 +72,7 @@ public sealed class KeyHintsUiTests : IDisposable
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
         services.AddSingleton(_git);
         services.AddSingleton(_sshdConfig);
+        services.AddSingleton(_smartcards);
         services.AddSingleton(_crawler);
         services.AddSingleton(_ownership);
         services.AddSingleton(Substitute.For<IServerKeyStore>());
@@ -568,6 +570,7 @@ public sealed class KeyHintsUiTests : IDisposable
     [InlineData(24)]
     public async Task Toolbar_MinimumWidth_AreCompletelyVisible(double fontSize)
     {
+        _smartcards.IsAvailable.Returns(true);
         CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519));
         var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
         window.FontSize = fontSize;

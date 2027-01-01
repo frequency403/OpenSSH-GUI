@@ -50,6 +50,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly IDialogHost _dialogHost;
     private readonly IGitConfigService _gitConfigService;
     private readonly ISshdConfigService _sshdConfigService;
+    private readonly ISmartcardService _smartcardService;
     private readonly ILogger<MainWindowViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
     private readonly KeyActions _keyActions;
@@ -92,6 +93,7 @@ public partial class MainWindowViewModel : ViewModelBase
         ISshBackupService backupService,
         KeyActions keyActions,
         ISshdConfigService sshdConfigService,
+        ISmartcardService smartcardService,
         ActivityLog activities)
     {
         SshKeyManager = sshKeyManager;
@@ -106,6 +108,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _backupService = backupService;
         _keyActions = keyActions;
         _sshdConfigService = sshdConfigService;
+        _smartcardService = smartcardService;
         Version = configuration[Program.VersionEnvVar] ?? "VERSION ERROR";
 
         Keys = new DataGridCollectionView(SshKeyManager.SshKeys) { Filter = key => MatchesSearch((SshKeyFile)key) };
@@ -275,6 +278,12 @@ public partial class MainWindowViewModel : ViewModelBase
 
     [ReactiveCommand]
     private Task OpenSshAgentWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<SshAgentWindow, SshAgentWindowViewModel>(cancellationToken);
+
+    /// <summary>Whether the keys of smart cards can be read on this system.</summary>
+    public bool SmartcardsAvailable => _smartcardService.IsAvailable;
+
+    [ReactiveCommand]
+    private Task OpenSmartcardWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<SmartcardWindow, SmartcardWindowViewModel>(cancellationToken);
 
     [ReactiveCommand]
     private Task OpenKeyMapWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<KeyMapWindow, KeyMapViewModel>(cancellationToken);

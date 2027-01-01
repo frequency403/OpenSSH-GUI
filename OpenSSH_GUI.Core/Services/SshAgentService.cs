@@ -14,6 +14,9 @@ public sealed class SshAgentService : ISshAgentService
     private const string WindowsPipeName = "openssh-ssh-agent";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);
 
+    /// <summary>The limit for reading a smart card with all its keys and certificates.</summary>
+    private static readonly TimeSpan SmartcardTimeout = TimeSpan.FromSeconds(30);
+
     /// <summary>The limit for a signature. The user may have to find and touch a security key first.</summary>
     internal static readonly TimeSpan SignatureTimeout = TimeSpan.FromSeconds(60);
 
@@ -60,6 +63,28 @@ public sealed class SshAgentService : ISshAgentService
     }
 
     /// <inheritdoc />
+    public async Task AddSmartcardAsync(string driver, string pin, CancellationToken cancellationToken = default)
+    {
+        await RunAsync(async (agent, token) =>
+        {
+            await agent.AddSmartcardIdentityAsync(driver, pin, token);
+            return true;
+        }, cancellationToken, SmartcardTimeout);
+        _logger.LogInformation("Added the keys of the smart card driver {driver} to the SSH agent", driver);
+    }
+
+    /// <inheritdoc />
+    public async Task RemoveSmartcardAsync(string driver, CancellationToken cancellationToken = default)
+    {
+        await RunAsync(async (agent, token) =>
+        {
+            await agent.RemoveSmartcardIdentityAsync(driver, string.Empty, token);
+            return true;
+        }, cancellationToken, SmartcardTimeout);
+        _logger.LogInformation("Removed the keys of the smart card driver {driver} from the SSH agent", driver);
+    }
+
+    /// <inheritdoc />
     public async Task RemoveAllAsync(CancellationToken cancellationToken = default)
     {
         await RunAsync(async (agent, token) =>
@@ -77,11 +102,11 @@ public sealed class SshAgentService : ISshAgentService
         return OperatingSystem.IsWindows() ? WindowsPipeName : null;
     }
 
-    private async Task<T> RunAsync<T>(Func<SshAgent, CancellationToken, Task<T>> action, CancellationToken cancellationToken)
+    private async Task<T> RunAsync<T>(Func<SshAgent, CancellationToken, Task<T>> action, CancellationToken cancellationToken, TimeSpan? limit = null)
     {
         if (_socketPath is null) throw new SshAgentUnavailableException($"{SocketVariable} is not set.");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(Timeout);
+        timeout.CancelAfter(limit ?? Timeout);
         try
         {
             // The identities keep this object for their signatures, so it gets their limit.

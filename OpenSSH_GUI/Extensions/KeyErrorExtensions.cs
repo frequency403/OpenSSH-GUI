@@ -25,6 +25,8 @@ public static class KeyErrorExtensions
             KeyOperationException { Error: KeyOperationError.SecurityKeyNotSupported } => StringsAndTexts.KeyErrorSecurityKeyNotSupported,
             KeyOperationException { Error: KeyOperationError.SecurityKeyWrongPin } => StringsAndTexts.KeyErrorSecurityKeyWrongPin,
             KeyOperationException { Error: KeyOperationError.NotInAgent } e => string.Format(StringsAndTexts.KeyErrorNotInAgent, e.FileName),
+            KeyOperationException { Error: KeyOperationError.SmartcardDriverFailed } e => string.Format(StringsAndTexts.KeyErrorSmartcardDriverFailed, e.FileName),
+            KeyOperationException { Error: KeyOperationError.SmartcardRefused } => StringsAndTexts.KeyErrorSmartcardRefused,
             AggregateException e => string.Join(Environment.NewLine, e.InnerExceptions.Select(inner => inner.KeyErrorText)),
             _ => exception.Message
         };

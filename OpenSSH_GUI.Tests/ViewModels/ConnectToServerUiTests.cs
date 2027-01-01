@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using Avalonia;
@@ -25,8 +26,10 @@ using OpenSSH_GUI.Tests.Core.Services;
 using OpenSSH_GUI.Tests.Headless;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
+using Renci.SshNet;
 using Shouldly;
 using SshNet.Keygen;
+using SshNet.Keygen.Extensions;
 using Xunit;
 
 namespace OpenSSH_GUI.Tests.ViewModels;
@@ -142,6 +145,47 @@ public sealed class ConnectToServerUiTests : IDisposable
         service.IsConnected.ShouldBeFalse();
     }
 
+    /// <summary>The key of a smart card is not in the key list, so the login needs no key file.</summary>
+    [AvaloniaFact]
+    public async Task KeyOnlyInTheAgent_ConnectsWithTheSwitchForTheAgent()
+    {
+        SshTestServer.SkipIfMissing();
+        CreateKey("host");
+        CreateKey("card");
+        _server = await SshTestServer.StartAsync(_directory, GetPath("host"), GetPath("card.pub"));
+        var socket = GetPath("a");
+        using var process = Process.Start(new ProcessStartInfo("ssh-agent", ["-D", "-a", socket]) { RedirectStandardOutput = true })!;
+        try
+        {
+            await WaitAsync(() => File.Exists(socket));
+            var agent = new SshAgentService(NullLogger<SshAgentService>.Instance, socket);
+            using var key = new PrivateKeyFile(GetPath("card"));
+            await agent.AddAsync(key, Token);
+            _services = CreateServices(agent);
+            var window = await ShowAsync();
+            var viewModel = window.ViewModel!;
+            viewModel.HostName = _server.Address;
+            viewModel.Username = Environment.UserName;
+            viewModel.AuthWithPublicKey = true;
+            viewModel.AuthWithAllKeys = true;
+            Dispatcher.UIThread.RunJobs();
+
+            var agentSwitch = window.GetControl<ToggleSwitch>("AgentSwitch");
+            agentSwitch.IsEffectivelyVisible.ShouldBeTrue();
+            agentSwitch.IsChecked = true;
+            Dispatcher.UIThread.RunJobs();
+            viewModel.AuthWithAllKeys.ShouldBeFalse();
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+
+            await WaitAsync(() => !window.IsVisible);
+            _services.GetRequiredService<ServerConnectionService>().IsConnected.ShouldBeTrue();
+        }
+        finally
+        {
+            process.Kill();
+        }
+    }
+
     /// <summary>Actions such as the upload of a key go to the server of the connection, so it has to be the one that the window showed.</summary>
     [AvaloniaFact]
     public async Task SecondHostSelectedWhileConnecting_ShownServerIsTheConnectedOne()
@@ -196,7 +240,7 @@ public sealed class ConnectToServerUiTests : IDisposable
         return window;
     }
 
-    private ServiceProvider CreateServices()
+    private ServiceProvider CreateServices(ISshAgentService? agent = null)
     {
         var prompt = Substitute.For<IHostKeyTrustPrompt>();
         prompt.ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>(), Arg.Any<IReadOnlyList<string>>()).Returns(true);
@@ -219,7 +263,7 @@ public sealed class ConnectToServerUiTests : IDisposable
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
         services.AddSingleton(Substitute.For<IServerKeyStore>());
         services.AddSingleton<ServerConnectionService>();
-        services.AddSingleton(Substitute.For<ISshAgentService>());
+        services.AddSingleton(agent ?? Substitute.For<ISshAgentService>());
         services.AddSingleton<SshKeyManager>();
         services.RegisterViewWithViewModel<ConnectToServerWindow, ConnectToServerViewModel>();
         return services.BuildServiceProvider();
@@ -230,7 +274,7 @@ public sealed class ConnectToServerUiTests : IDisposable
     private void CreateKey(string name)
     {
         var path = GetPath(name);
-        SshKey.Generate(path, FileMode.CreateNew, new SshKeyGenerateInfo(SshKeyType.ED25519));
+        File.WriteAllText($"{path}.pub", SshKey.Generate(path, FileMode.CreateNew, new SshKeyGenerateInfo(SshKeyType.ED25519)).ToOpenSshPublicFormat());
 #pragma warning disable CA1416
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
 #pragma warning restore CA1416

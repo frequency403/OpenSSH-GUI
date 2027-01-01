@@ -353,6 +353,28 @@ The private key cannot be exported or converted, and its passphrase cannot be ch
 | macOS | OpenSSH from Homebrew (`brew install openssh`), because the one of macOS does not support security keys. The SSH agent must come from Homebrew too |
 | Flatpak | Not available, because the sandbox has no access to the devices |
 
+### Smart cards and tokens
+
+![Keys of a smart card](images/smart-cards.png)
+
+From version 4.1.0. Open it with the blue card in the main window. The window shows the keys on smart cards and tokens with a PKCS#11 driver, for example PIV cards and a YubiKey with PIV. The private keys never leave the card.
+
+1. Install the driver: [OpenSC](https://github.com/OpenSC/OpenSC/wiki) for most cards, or the library of the manufacturer. The application finds OpenSC and the library of Yubico by itself. Choose any other library with the folder button; the application remembers it.
+2. Connect the card. Its keys appear without the PIN. The copy button of a key copies its public key, which belongs into `authorized_keys` on the server.
+3. Click the green button and enter the PIN. The [SSH agent](#ssh-agent) can then use all keys of the card. The application uses the PIN once and does not store it. After a wrong PIN it does not try again by itself, because a card locks itself after a few wrong attempts.
+4. [Connect to a server](#connect-to-server) with "Use the keys of the SSH agent". Other programs that use the agent, such as `ssh` and `git`, can use the keys too.
+
+After the card was removed, add its keys again with the green button. The red button removes them from the agent; the card is not changed.
+
+| System | What it needs |
+|---|---|
+| Linux | The OpenSSH client and the service `pcscd` for the card reader. The agent only loads drivers below `/usr/lib*` and `/usr/local/lib*` |
+| Windows | The OpenSSH client 8.9 or later. The agent only loads drivers below `C:\Program Files` |
+| macOS | The agent only loads drivers below `/usr/lib*` and `/usr/local/lib*`, so choose the copy of the driver in `/usr/local/lib` |
+| Flatpak | Not available, because the sandbox cannot start OpenSSH |
+
+Use the PIV key for authentication (slot 9a). The SSH agent cannot use the key for signatures (slot 9c), because that key needs the PIN for every signature. Creating keys on a card is not possible in the application; use the program of the manufacturer.
+
 ### Key details
 
 ![Key details](images/key-details.png)
@@ -406,8 +428,9 @@ Choose the provider and enter the web address. The other fields are filled in, a
 
 The connection window supports:
 
-- **Preconfigured connections** — the hosts from `~/.ssh/config`. The application connects as soon as you choose one. Like `ssh`, a host without `IdentityFile` uses all unlocked keys, and a host without `User` uses your user name. From version 3.10.0, values from other matching `Host` blocks such as `Host *` count too, and the first value wins
+- **Preconfigured connections** — the hosts from `~/.ssh/config`. The application connects as soon as you choose one. Like `ssh`, a host without `IdentityFile` uses all unlocked keys and, from version 4.1.0, those of the SSH agent, and a host without `User` uses your user name. From version 3.10.0, values from other matching `Host` blocks such as `Host *` count too, and the first value wins
 - Manual entry of hostname (with a port as `host:2222`), username, and either a password or a public key from the recognised key list
+- **Keys of the SSH agent** — from version 4.1.0, also for keys that are on a [smart card](#smart-cards-and-tokens). The switch appears if the agent holds keys. "Use all keys" includes them
 
 The window closes once the connection is established. While the application connects, the window shows the server, and Cancel ends the attempt. After a failure, the window stays open and shows the reason, so that you can correct the login.
 

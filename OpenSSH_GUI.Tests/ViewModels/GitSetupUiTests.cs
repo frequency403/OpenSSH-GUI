@@ -88,6 +88,7 @@ public sealed class GitSetupUiTests : IDisposable
         services.AddSingleton<ITextConfigFileService, TextConfigFileService>();
         services.AddSingleton<IGitConfigService, GitConfigService>();
         services.AddSingleton(Substitute.For<ISshdConfigService>());
+        services.AddSingleton(Substitute.For<ISmartcardService>());
         services.AddSingleton<SshKeyManager>();
         services.AddSingleton<ISshBackupService, SshBackupService>();
         services.AddTransient<SshKeyFile>();
