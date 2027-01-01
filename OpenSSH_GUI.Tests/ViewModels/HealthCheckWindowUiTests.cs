@@ -90,6 +90,7 @@ public sealed class HealthCheckWindowUiTests : IDisposable
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+    /// <summary>The tests write this path instead of <c>~</c>, because on Windows <c>~</c> does not follow the environment variable.</summary>
     private string SshDirectory => Path.Combine(_home.FullName, ".ssh");
 
     public void Dispose()
@@ -160,14 +161,14 @@ public sealed class HealthCheckWindowUiTests : IDisposable
     public async Task MissingIdentityFile_IsReportedWithItsFileAndOpensTheEditorAtTheLine()
     {
         Write("id_agent.pub", PublicKey);
-        Write("included", "IdentityFile ~/.ssh/id_other\n");
-        Write("config", """
+        Write("included", $"IdentityFile {SshDirectory}/id_other\n");
+        Write("config", $"""
                         Include included
                         Host a
-                          IdentityFile ~/.ssh/id_agent
-                          IdentityFile ~/.ssh/%h
+                          IdentityFile {SshDirectory}/id_agent
+                          IdentityFile {SshDirectory}/%h
                           IdentityFile none
-                          identityfile = "~/.ssh/id gone"
+                          identityfile = "{SshDirectory}/id gone"
                         """);
         var window = await ShowAsync();
         GetFindings(window, true).ShouldBe(["config MissingIdentityFile", "included MissingIdentityFile"]);
@@ -187,7 +188,7 @@ public sealed class HealthCheckWindowUiTests : IDisposable
         Press(window, FindFixButton(window, "config"));
 
         await WaitAsync(() => selected is not null);
-        selected.ShouldBe("  identityfile = \"~/.ssh/id gone\"");
+        selected.ShouldBe($"  identityfile = \"{SshDirectory}/id gone\"");
         window.Close();
     }
 
@@ -196,7 +197,7 @@ public sealed class HealthCheckWindowUiTests : IDisposable
     {
         var path = Write("id_orphan.pub", PublicKey + " me@home\n");
         Write("id_config.pub", PublicKey);
-        Write("config", "IdentityFile ~/.ssh/id_config.pub\n");
+        Write("config", $"IdentityFile {SshDirectory}/id_config.pub\n");
         Write("id_putty.pub", PublicKey);
         Write("id_putty.ppk", string.Empty);
         Write("id_orphan-cert.pub", "ssh-ed25519-cert-v01@openssh.com AAAA");
