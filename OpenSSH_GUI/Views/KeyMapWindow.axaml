@@ -1,0 +1,155 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:viewModels="clr-namespace:OpenSSH_GUI.ViewModels"
+        xmlns:controls="clr-namespace:OpenSSH_GUI.Resources.Controls"
+        xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"
+        mc:Ignorable="d"
+        x:Class="OpenSSH_GUI.Views.KeyMapWindow"
+        x:DataType="viewModels:KeyMapViewModel"
+        Width="1000"
+        Height="680"
+        MinWidth="800"
+        MinHeight="360"
+        Title="{x:Static openSshGui:StringsAndTexts.KeyMapWindowTitle}">
+    <Window.Styles>
+        <Style Selector="ListBox.cards">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <!-- No virtualization: the lines need the position of every card. -->
+            <Setter Property="ItemsPanel">
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="14" />
+                </ItemsPanelTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="ListBox.cards > ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ListBox.cards > ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ListBox.cards > ListBoxItem:pointerover Border.node, ListBox.cards > ListBoxItem:selected Border.node">
+            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="Border.node">
+            <!-- Without the margin, rounding can cut off the right border. -->
+            <Setter Property="Margin" Value="1" />
+            <Setter Property="Padding" Value="14 10" />
+            <Setter Property="MinHeight" Value="58" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.15" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.node.dimmed">
+            <Setter Property="Opacity" Value="0.3" />
+        </Style>
+        <Style Selector="Border.node.unseen">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="avalonia|MaterialIcon.node">
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundSecondaryBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- The names come from KeyMapViewModel. The lines have the same color. -->
+        <Style Selector="avalonia|MaterialIcon.node[Tag=PrimaryBrush]">
+            <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}" />
+        </Style>
+        <Style Selector="avalonia|MaterialIcon.node[Tag=AccentBrush]">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="avalonia|MaterialIcon.node[Tag=InfoBrush]">
+            <Setter Property="Foreground" Value="{DynamicResource InfoBrush}" />
+        </Style>
+        <Style Selector="avalonia|MaterialIcon.node[Tag=AdminBrush]">
+            <Setter Property="Foreground" Value="{DynamicResource AdminBrush}" />
+        </Style>
+        <Style Selector="avalonia|MaterialIcon.node[Tag=TagBrush]">
+            <Setter Property="Foreground" Value="{DynamicResource TagBrush}" />
+        </Style>
+        <Style Selector="avalonia|MaterialIcon.node[Tag=ExpiredBrush]">
+            <Setter Property="Foreground" Value="{DynamicResource ExpiredBrush}" />
+        </Style>
+    </Window.Styles>
+    <Grid RowDefinitions="Auto *" RowSpacing="8" Margin="20 12 20 20">
+        <StackPanel Margin="4 0">
+            <TextBlock Classes="title" Text="{x:Static openSshGui:StringsAndTexts.KeyMapWindowTitle}" />
+            <TextBlock Classes="hint" Text="{x:Static openSshGui:StringsAndTexts.KeyMapWindowDescription}" />
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" IsVisible="{Binding !!Servers.Count}">
+            <Panel Margin="4 8 16 8">
+                <Grid ColumnDefinitions="Auto 48 6* 4* 6*">
+                    <Border Name="Computer" Classes="card" CornerRadius="26" Width="52" Height="52" VerticalAlignment="Center"
+                            ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.KeyMapWindowComputer}">
+                        <avalonia:MaterialIcon Kind="Laptop" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ListBox Name="KeyList" Grid.Column="2" Classes="cards" ItemsSource="{Binding Keys}" SelectedItem="{Binding SelectedKey}"
+                             AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.KeyMapWindowKeys}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="viewModels:KeyMapKey">
+                                <Border Classes="card node" Classes.dimmed="{Binding IsDimmed}" Classes.unseen="{Binding IsUnseen}">
+                                    <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
+                                        <avalonia:MaterialIcon Classes="node" Kind="KeyVariant" Tag="{Binding Brush}" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                                            <TextBlock Classes="label" Text="{Binding Comment}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Comment}" IsVisible="{Binding !IsUnseen}" />
+                                            <TextBlock Classes="label" Text="{x:Static openSshGui:StringsAndTexts.KeyMapWindowUnseen}" TextWrapping="Wrap"
+                                                       IsVisible="{Binding IsUnseen}" />
+                                        </StackPanel>
+                                        <Border Grid.Column="2" Classes="badge">
+                                            <TextBlock Text="{Binding KeyType}" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <ListBox Name="ServerList" Grid.Column="4" Classes="cards" ItemsSource="{Binding Servers}" SelectedItem="{Binding SelectedServer}"
+                             AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.KeyMapWindowServers}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="viewModels:KeyMapServer">
+                                <Border Classes="card node" Classes.dimmed="{Binding IsDimmed}">
+                                    <Grid ColumnDefinitions="Auto * Auto Auto" ColumnSpacing="12">
+                                        <avalonia:MaterialIcon Classes="node" Kind="ServerOutline" />
+                                        <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                                            <TextBlock Classes="label" Text="{Binding Address}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Address}" />
+                                            <Border Background="Transparent" HorizontalAlignment="Left" ToolTip.Tip="{Binding SeenAt}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Classes="hint" Margin="0" Text="{Binding SeenText}" />
+                                                    <avalonia:MaterialIcon Kind="ClockAlertOutline" Foreground="{DynamicResource WarningBrush}"
+                                                                           IsVisible="{Binding IsOutdated}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                        <Border Grid.Column="2" Classes="badge other-keys" ToolTip.Tip="{Binding OtherKeys}"
+                                                IsVisible="{Binding OtherKeysCount, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                            <TextBlock Text="{Binding OtherKeysCount}" />
+                                        </Border>
+                                        <Button Grid.Column="3" Classes="quiet forget" Margin="0 0 -6 0" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.KeyMapWindowForgetServer}"
+                                                AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.KeyMapWindowForgetServer}"
+                                                Command="{Binding $parent[Window].((viewModels:KeyMapViewModel)DataContext).ForgetServerCommand}" CommandParameter="{Binding .}">
+                                            <avalonia:MaterialIcon Kind="TrashCanOutline" Foreground="{DynamicResource DangerBrush}" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+                <controls:KeyMapLines Computer="{Binding #Computer}" KeyList="{Binding #KeyList}" ServerList="{Binding #ServerList}"
+                                      HighlightedNode="{Binding HighlightedNode}" />
+            </Panel>
+        </ScrollViewer>
+        <TextBlock Name="EmptyTextBlock" Grid.Row="1" Classes="empty" MaxWidth="480" TextWrapping="Wrap" TextAlignment="Center" IsVisible="{Binding !Servers.Count}"
+                   Text="{x:Static openSshGui:StringsAndTexts.KeyMapWindowEmpty}" />
+    </Grid>
+</Window>

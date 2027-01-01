@@ -72,6 +72,7 @@ public sealed class KeyHintsUiTests : IDisposable
         services.AddSingleton(_sshdConfig);
         services.AddSingleton(_crawler);
         services.AddSingleton(_ownership);
+        services.AddSingleton(Substitute.For<IServerKeyStore>());
         services.AddSingleton<ServerConnectionService>();
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();

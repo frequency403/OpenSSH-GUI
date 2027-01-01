@@ -40,7 +40,7 @@ public sealed class EditSshdConfigWindowUiTests : IDisposable
         _directory.CreateSubdirectory("sshd_config.d");
         File.WriteAllText(DropInPath, "PermitRootLogin no\n");
         var connections = new ServerConnectionService(
-            NullLogger<ServerConnectionService>.Instance, Substitute.For<IKnownHostKeyStore>(), Substitute.For<IHostKeyTrustPrompt>());
+            NullLogger<ServerConnectionService>.Instance, Substitute.For<IKnownHostKeyStore>(), Substitute.For<IHostKeyTrustPrompt>(), Substitute.For<IServerKeyStore>());
         _service = new FakeService(new SshdConfigService(
             NullLogger<SshdConfigService>.Instance, connections, Substitute.For<ISudoPasswordPrompt>(), ConfigPath, ConfigPath));
         var services = new ServiceCollection();

@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
 using OpenSSH_GUI.Core.Lib.Git;
+using OpenSSH_GUI.Core.Lib.ServerKeys;
 using Serilog.Events;
 
 namespace OpenSSH_GUI.Core.Configuration;
@@ -106,7 +107,7 @@ public class ApplicationConfiguration
     }
 }
 
-[JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true), JsonSerializable(typeof(ApplicationConfiguration)), JsonSerializable(typeof(LoggerConfiguration))]
+[JsonSourceGenerationOptions(WriteIndented = true, UseStringEnumConverter = true), JsonSerializable(typeof(ApplicationConfiguration)), JsonSerializable(typeof(LoggerConfiguration)), JsonSerializable(typeof(ServerKeyRecord[]))]
 public partial class SourceGenerationContext : JsonSerializerContext
 {
 }

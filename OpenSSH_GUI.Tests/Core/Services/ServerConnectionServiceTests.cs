@@ -8,6 +8,7 @@ using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.HostKeys;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
+using OpenSSH_GUI.Core.Lib.ServerKeys;
 using OpenSSH_GUI.Core.Services;
 using Renci.SshNet.Common;
 using Shouldly;
@@ -24,6 +25,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("osg-");
     private readonly SshKeyFactory _keyFactory = new(NullLogger<SshKeyFactory>.Instance, NullLoggerFactory.Instance);
     private readonly IHostKeyTrustPrompt _prompt = Substitute.For<IHostKeyTrustPrompt>();
+    private readonly IServerKeyStore _serverKeys = Substitute.For<IServerKeyStore>();
     private readonly ServerConnectionService _service;
     private SshTestServer? _jumpServer;
     private SshTestServer? _server;
@@ -34,7 +36,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
         _service = new ServerConnectionService(
             NullLogger<ServerConnectionService>.Instance,
             new KnownHostKeyStore(NullLogger<KnownHostKeyStore>.Instance, Path.Combine(_directory.FullName, "client_known_hosts")),
-            _prompt);
+            _prompt, _serverKeys);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -129,6 +131,35 @@ public sealed class ServerConnectionServiceTests : IDisposable
         await _service.ServerConnection!.WriteAuthorizedKeysChangesToServerAsync(file, Token);
 
         (await File.ReadAllTextAsync(path, Token)).ShouldBe($"# keep\n{newKey.Line}\n");
+    }
+
+    [AvaloniaFact]
+    public async Task AuthorizedKeys_AreRememberedAfterConnectingAndAfterEveryChange()
+    {
+        var saved = new List<ServerKeyRecord>();
+        await _serverKeys.SaveAsync(Arg.Do<ServerKeyRecord>(saved.Add), Arg.Any<CancellationToken>());
+        var path = Path.Combine(RemoteSshDirectory, "authorized_keys");
+        Directory.CreateDirectory(RemoteSshDirectory);
+        await File.WriteAllTextAsync(path, "no-pty ssh-ed25519 AAAA old key\n", Token);
+        await ConnectAsync();
+
+        saved.ShouldHaveSingleItem().Keys.ShouldHaveSingleItem().Comment.ShouldBe("old key");
+        var key = await LoadKeyAsync(CreateKey("new"));
+        await AddRemoteKeyAsync(key.AuthorizedKey);
+
+        saved[^1].Name.ShouldBe(saved[0].Name);
+        saved[^1].Contains(key.Fingerprint).ShouldBeTrue();
+        saved[^1].Keys.Count.ShouldBe(2);
+    }
+
+    [AvaloniaFact]
+    public async Task AuthorizedKeys_CannotBeRemembered_ConnectsAnyway()
+    {
+        _serverKeys.SaveAsync(Arg.Any<ServerKeyRecord>(), Arg.Any<CancellationToken>()).Returns(ValueTask.FromException(new IOException("The disk is full.")));
+
+        await ConnectAsync();
+
+        _service.IsConnected.ShouldBeTrue();
     }
 
     [AvaloniaFact]

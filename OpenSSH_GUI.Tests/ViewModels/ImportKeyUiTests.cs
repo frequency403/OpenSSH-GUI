@@ -76,6 +76,7 @@ public sealed class ImportKeyUiTests : IDisposable
         services.AddSingleton(Substitute.For<IFileOwnershipService>());
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());
         services.AddSingleton(Substitute.For<IKeyFileBackupService>());
+        services.AddSingleton(Substitute.For<IServerKeyStore>());
         services.AddSingleton<ServerConnectionService>();
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();

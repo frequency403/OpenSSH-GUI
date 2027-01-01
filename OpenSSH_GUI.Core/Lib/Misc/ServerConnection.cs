@@ -98,6 +98,9 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
 
     internal ConnectionCredentials ConnectionCredentials { get; }
 
+    /// <summary>Receives the keys of the <c>authorized_keys</c> file each time it was read or saved. It must not throw.</summary>
+    internal Func<IReadOnlyList<AuthorizedKey>, ValueTask>? AuthorizedKeysSeen { get; set; }
+
     /// <summary>macOS counts as Unix, too.</summary>
     internal bool IsUnix => ServerOs is PlatformID.Unix;
 
@@ -215,7 +218,7 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         try
         {
             var file = AuthorizedKeysFile.Parse((await Files.ReadAsync(SshConfigFiles.Authorized_Keys, token)).Text);
-            AuthorizedKeyBlobs = GetBlobs(file);
+            await SetAuthorizedKeysAsync(file);
             return file;
         }
         finally
@@ -244,7 +247,7 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
             var current = await Files.ReadAsync(SshConfigFiles.Authorized_Keys, token);
             var changed = current with { Text = authorizedKeysFile.ApplyTo(current.Text) };
             await Files.WriteAsync(SshConfigFiles.Authorized_Keys, changed, IsUnix, token);
-            AuthorizedKeyBlobs = GetBlobs(AuthorizedKeysFile.Parse(changed.Text));
+            await SetAuthorizedKeysAsync(AuthorizedKeysFile.Parse(changed.Text));
         }
         finally
         {
@@ -252,5 +255,9 @@ public sealed partial class ServerConnection : ReactiveObject, IDisposable
         }
     }
 
-    private static FrozenSet<string> GetBlobs(AuthorizedKeysFile file) => file.AuthorizedKeys.Select(key => key.Blob).ToFrozenSet();
+    private ValueTask SetAuthorizedKeysAsync(AuthorizedKeysFile file)
+    {
+        AuthorizedKeyBlobs = file.AuthorizedKeys.Select(key => key.Blob).ToFrozenSet();
+        return AuthorizedKeysSeen?.Invoke(file.AuthorizedKeys) ?? ValueTask.CompletedTask;
+    }
 }

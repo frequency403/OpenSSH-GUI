@@ -5,6 +5,7 @@ using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Extensions;
+using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.MVVM;
@@ -31,6 +32,7 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
     private readonly SshKeyManager _keyManager;
     private readonly ILogger<FileInfoWindowViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
+    private readonly IServerKeyStore _serverKeyStore;
     private readonly IServiceProvider _serviceProvider;
 
     [ObservableAsProperty]
@@ -48,15 +50,20 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
     [ObservableAsProperty]
     public partial string Password { get; }
 
+    /// <summary>The servers that had the key, and how long ago that was.</summary>
+    [Reactive(SetModifier = AccessModifier.Private)]
+    private string _seenOn = string.Empty;
+
     [ObservableAsProperty]
     public partial string WindowTitle { get; }
 
     public FileInfoWindowViewModel(ILogger<FileInfoWindowViewModel> logger, IMessageBoxProvider messageBoxProvider,
-        IServiceProvider serviceProvider, SshKeyManager keyManager, ActivityLog activities)
+        IServiceProvider serviceProvider, SshKeyManager keyManager, ActivityLog activities, IServerKeyStore serverKeyStore)
     {
         _activities = activities;
         _logger = logger;
         _messageBoxProvider = messageBoxProvider;
+        _serverKeyStore = serverKeyStore;
         _serviceProvider = serviceProvider;
         _keyManager = keyManager;
         _keyFile = _serviceProvider.GetRequiredService<SshKeyFile>();
@@ -110,11 +117,30 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
                   ?? _serviceProvider.GetRequiredService<SshKeyFile>();
     }
 
-    public override ValueTask InitializeAsync(SshKeyFileSource? parameters,
+    public override async ValueTask InitializeAsync(SshKeyFileSource? parameters,
         CancellationToken cancellationToken = default)
     {
         SetKeyOrDefault(parameters);
-        return base.InitializeAsync(parameters, cancellationToken);
+        await LoadSeenOnAsync(cancellationToken);
+        await base.InitializeAsync(parameters, cancellationToken);
+    }
+
+    private async Task LoadSeenOnAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            SeenOn = string.Join(
+                Environment.NewLine,
+                (await _serverKeyStore.GetAllAsync(cancellationToken))
+                .Where(server => server.Contains(KeyFile.Fingerprint))
+                .OrderByDescending(server => server.SeenAt)
+                .Select(server => $"{server.Name} ({server.SeenAt.DescribeAge()})")
+                .DefaultIfEmpty(StringsAndTexts.KeyMapWindowUnseen));
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "The list of the keys on servers could not be read");
+        }
     }
 
     [ReactiveCommand]

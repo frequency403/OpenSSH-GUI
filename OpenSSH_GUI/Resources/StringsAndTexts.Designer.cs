@@ -873,6 +873,108 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
+        public static string MainWindowOpenKeyMap {
+            get {
+                return ResourceManager.GetString("MainWindowOpenKeyMap", resourceCulture);
+            }
+        }
+        
+        public static string KeyMapWindowTitle {
+            get {
+                return ResourceManager.GetString("KeyMapWindowTitle", resourceCulture);
+            }
+        }
+        
+        public static string KeyMapWindowDescription {
+            get {
+                return ResourceManager.GetString("KeyMapWindowDescription", resourceCulture);
+            }
+        }
+        
+        public static string KeyMapWindowEmpty {
+            get {
+                return ResourceManager.GetString("KeyMapWindowEmpty", resourceCulture);
+            }
+        }
+        
+        public static string KeyMapWindowComputer {
+            get {
+                return ResourceManager.GetString("KeyMapWindowComputer", resourceCulture);
+            }
+        }
+        
+        public static string KeyMapWindowKeys {
+            get {
+                return ResourceManager.GetString("KeyMapWindowKeys", resourceCulture);
+            }
+        }
+        
+        public static string KeyMapWindowServers {
+            get {
+                return ResourceManager.GetString("KeyMapWindowServers", resourceCulture);
+            }
+        }
+        
+        public static string KeyMapWindowUnseen {
+            get {
+                return ResourceManager.GetString("KeyMapWindowUnseen", resourceCulture);
+            }
+        }
+        
+        public static string KeyMapWindowSeen {
+            get {
+                return ResourceManager.GetString("KeyMapWindowSeen", resourceCulture);
+            }
+        }
+        
+        public static string KeyMapWindowOtherKeys {
+            get {
+                return ResourceManager.GetString("KeyMapWindowOtherKeys", resourceCulture);
+            }
+        }
+        
+        public static string KeyMapWindowForgetServer {
+            get {
+                return ResourceManager.GetString("KeyMapWindowForgetServer", resourceCulture);
+            }
+        }
+        
+        public static string KeyMapWindowForgetServerQuestion {
+            get {
+                return ResourceManager.GetString("KeyMapWindowForgetServerQuestion", resourceCulture);
+            }
+        }
+        
+        public static string ActivityServerForgotten {
+            get {
+                return ResourceManager.GetString("ActivityServerForgotten", resourceCulture);
+            }
+        }
+        
+        public static string SeenToday {
+            get {
+                return ResourceManager.GetString("SeenToday", resourceCulture);
+            }
+        }
+        
+        public static string SeenYesterday {
+            get {
+                return ResourceManager.GetString("SeenYesterday", resourceCulture);
+            }
+        }
+        
+        public static string SeenDaysAgo {
+            get {
+                return ResourceManager.GetString("SeenDaysAgo", resourceCulture);
+            }
+        }
+        
+        public static string FileInfoWindowSeenOn {
+            get {
+                return ResourceManager.GetString("FileInfoWindowSeenOn", resourceCulture);
+            }
+        }
+        
         public static string FileInfoWindowPassword {
             get {
                 return ResourceManager.GetString("FileInfoWindowPassword", resourceCulture);

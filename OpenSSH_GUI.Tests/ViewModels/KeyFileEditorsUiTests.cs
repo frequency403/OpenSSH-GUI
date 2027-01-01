@@ -467,6 +467,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         services.AddSingleton(Substitute.For<IFileOwnershipService>());
         services.AddSingleton(Substitute.For<IKnownHostKeyStore>());
         services.AddSingleton(Substitute.For<IHostKeyTrustPrompt>());
+        services.AddSingleton(Substitute.For<IServerKeyStore>());
         services.AddSingleton<ServerConnectionService>();
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();

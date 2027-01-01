@@ -2,9 +2,11 @@ using System.Diagnostics;
 using System.Net.Sockets;
 using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.HostKeys;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
+using OpenSSH_GUI.Core.Lib.ServerKeys;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
@@ -33,6 +35,8 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
 
     private readonly ILogger<ServerConnectionService> _logger;
 
+    private readonly IServerKeyStore _serverKeyStore;
+
     private long? _lastRefresh;
 
     /// <summary>
@@ -51,11 +55,12 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     private ServerConnection? _serverConnection;
 
     public ServerConnectionService(ILogger<ServerConnectionService> logger, IKnownHostKeyStore knownHostKeyStore,
-        IHostKeyTrustPrompt hostKeyTrustPrompt)
+        IHostKeyTrustPrompt hostKeyTrustPrompt, IServerKeyStore serverKeyStore)
     {
         _logger = logger;
         _knownHostKeyStore = knownHostKeyStore;
         _hostKeyTrustPrompt = hostKeyTrustPrompt;
+        _serverKeyStore = serverKeyStore;
 
         _isConnectedHelper = this.WhenAnyValue(vm => vm.ServerConnection)
             .SwitchMap(connection => connection is null ? Signal.Return(false) : connection.WhenAnyValue(server => server.IsConnected))
@@ -94,7 +99,12 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
             CloseCurrentConnection();
             var (connection, usable) = await ConnectWithPromptAsync(
                 connectionCredentials, (connection, timeout) => connection.ConnectToServerAsync(timeout), token);
-            if (usable) await ReadAuthorizedKeysAsync(connection, token);
+            if (usable)
+            {
+                connection.AuthorizedKeysSeen = keys => RememberAuthorizedKeysAsync(connectionCredentials, keys);
+                await ReadAuthorizedKeysAsync(connection, token);
+            }
+
             if (usable && !token.IsCancellationRequested)
             {
                 ServerConnection = connection;
@@ -137,6 +147,22 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         catch (Exception e)
         {
             _logger.LogWarning(e, "The authorized keys of the server could not be read");
+        }
+    }
+
+    /// <summary>Remembers which keys the server has. An error must not disturb the work with the server.</summary>
+    private async ValueTask RememberAuthorizedKeysAsync(ConnectionCredentials server, IReadOnlyList<AuthorizedKey> keys)
+    {
+        try
+        {
+            await _serverKeyStore.SaveAsync(
+                new ServerKeyRecord(
+                    server.Hostname.ToLowerInvariant(), server.Port, server.Username, DateTimeOffset.Now,
+                    [..keys.DistinctBy(key => key.Blob).Select(key => new ServerKey(key.Fingerprint, key.KeyType, key.Comment))]));
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "The keys of the server could not be remembered");
         }
     }
 

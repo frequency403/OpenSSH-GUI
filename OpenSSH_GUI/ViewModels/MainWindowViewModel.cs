@@ -278,6 +278,9 @@ public partial class MainWindowViewModel : ViewModelBase
     private Task OpenSshAgentWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<SshAgentWindow, SshAgentWindowViewModel>(cancellationToken);
 
     [ReactiveCommand]
+    private Task OpenKeyMapWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<KeyMapWindow, KeyMapViewModel>(cancellationToken);
+
+    [ReactiveCommand]
     private Task OpenConnectToServerWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<ConnectToServerWindow, ConnectToServerViewModel>(cancellationToken);
 
     [ReactiveCommand]

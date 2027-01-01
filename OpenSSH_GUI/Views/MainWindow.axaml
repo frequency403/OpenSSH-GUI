@@ -154,6 +154,16 @@
                     </ToolTip.Tip>
                     <materialIcons:MaterialIcon Foreground="{DynamicResource NavigationActiveBrush}" Kind="KeyChainVariant" />
                 </Button>
+
+                <!-- Open Key Map Window -->
+
+                <Button Name="KeyMapButton" Classes="quiet" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowOpenKeyMap}"
+                        Command="{Binding OpenKeyMapWindowCommand}">
+                    <ToolTip.Tip>
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowOpenKeyMap}" />
+                    </ToolTip.Tip>
+                    <materialIcons:MaterialIcon Foreground="{DynamicResource PrimaryBrush}" Kind="GraphOutline" />
+                </Button>
             </StackPanel>
             <TextBox Name="SearchTextBox" Grid.Column="1" Classes="search" MaxWidth="320" Margin="12 0" VerticalAlignment="Center" HorizontalAlignment="Stretch"
                      Text="{Binding SearchText}" PlaceholderText="{x:Static openSshGui:StringsAndTexts.Search}"
