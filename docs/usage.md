@@ -255,6 +255,32 @@ From version 4.0.0. Open it from the settings icon in the main window. It edits 
 
 Limits: the configuration of a Windows server can only be edited on that computer. The Flatpak version only edits the configuration of the connected server. On macOS the system opens the port of `sshd`, so a different `Port` has no effect there.
 
+### Health check
+
+![Health check with problems and recommendations](images/health-check.png)
+
+This works from version 4.1.0. Open it with the green button with the stethoscope in the main window. It checks the keys of the key list and the files in `~/.ssh` on this computer, and changes nothing by itself. Every correction has a button, and the application asks before it changes or deletes a file.
+
+**Problems** are keys and entries that SSH ignores:
+
+| Finding | Correction |
+|---|---|
+| Other accounts can access a private key | [Restrict the file permissions](#restrict-file-permissions) |
+| A DSA key. OpenSSH [removed DSA in version 10.0](https://www.openssh.org/txt/release-10.0) | Create a new key |
+| A private key that the application cannot read | None. Restore the file from a backup |
+| An `IdentityFile` in the SSH config that does not exist | Opens the editor at this line. Included files have to be changed with a text editor |
+
+**Recommendations** are keys and entries that are insecure or no longer needed:
+
+| Finding | Correction |
+|---|---|
+| A private key without a passphrase | Set a passphrase. The application does not change keys that the SSH config uses, so it shows the command for the terminal |
+| An RSA key with less than 3072 bits | Create a new key |
+| A public key whose private key is neither next to it nor in the SSH agent, and that the SSH config does not use | Delete the file. Keep it if the private key is on a security key or a smart card |
+| Entries with DSA keys in `authorized_keys` or `known_hosts` | Remove them. The previous file is kept as `.bak` |
+
+`IdentityFile` paths with tokens (`%h`), variables (`${NAME}`) or without a directory are not checked, because only `ssh` knows their meaning. In the Flatpak, this also applies to paths outside of `~/.ssh`.
+
 ### SSH agent
 
 ![SSH agent window](images/ssh-agent.png)
