@@ -9,6 +9,7 @@ using OpenSSH_GUI.Core;
 using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Extensions;
+using OpenSSH_GUI.Core.Lib.OpenSsh;
 using OpenSSH_GUI.Extensions;
 using OpenSSH_GUI.SshConfig.Extensions;
 using ReactiveUI.Avalonia;
@@ -55,8 +56,11 @@ internal sealed class Program
 
 #pragma warning disable CA1416
     [STAThread]
-    public static void Main(string[] args)
+    public static int Main(string[] args)
     {
+        // OpenSSH starts the application to ask for a passphrase or a PIN. This process has no window.
+        if (AskPass.RunIfRequested(args) is { } exitCode) return exitCode;
+
         using var mainCancellationTokenSource = new CancellationTokenSource();
 
         var bootstrapConfig = ApplicationConfiguration.LoadOrRepair(ApplicationConfiguration.DefaultApplicationConfigurationFileFullPath);
@@ -92,6 +96,7 @@ internal sealed class Program
         host.Start();
         appBuilder.StartWithClassicDesktopLifetime(args);
         host.StopAsync(mainCancellationTokenSource.Token).GetAwaiter().GetResult();
+        return 0;
     }
 #pragma warning restore CA1416
 

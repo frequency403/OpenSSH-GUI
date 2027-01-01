@@ -36,6 +36,7 @@ Package repository hosting is graciously provided by [Cloudsmith](https://clouds
 - **Backup:** save all keys, certificates and SSH files in one encrypted file and restore them on any computer (from version 3.10.0)
 - **SSH config:** edit `~/.ssh/config` with syntax colors, search, a form for new hosts, a syntax check and a backup
 - **SSH server config:** edit `sshd_config` on this computer or on a connected Linux server, as a form or as text. A failed login test restores the previous version (from version 4.0.0)
+- **Security keys:** create keys on a FIDO2 device such as a YubiKey and log in with them (from version 4.1.0)
 - **SSH agent:** see which keys the agent holds, add and remove them
 - **Known hosts and authorized keys:** edit both files locally or on a connected server
 

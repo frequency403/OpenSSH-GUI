@@ -34,4 +34,10 @@
   <ItemGroup>
     <Folder Include="Assets\" />
   </ItemGroup>
+  <!-- The tests start the application as the program that answers OpenSSH. Its own host is not published, because it belongs to a single file. -->
+  <Target Name="PublishApplicationHost" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(OutDir)OpenSSH_GUI$(_NativeExecutableExtension)" RelativePath="OpenSSH_GUI$(_NativeExecutableExtension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
 </Project>

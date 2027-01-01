@@ -44,6 +44,13 @@ public sealed partial class SshKeyFile : ReactiveObject, IDisposable
     private bool _isAccessibleByOthers;
 
     /// <summary>
+    ///     Evaluates to <see langword="true" /> when the private key is on a security key (FIDO2). The file only names it, so there
+    ///     is never a <see cref="PrivateKeyFile" />. Logins with the key go through the SSH agent.
+    /// </summary>
+    [Reactive(SetModifier = AccessModifier.Private)]
+    private bool _isSecurityKey;
+
+    /// <summary>
     ///     The basic key file information extracted by <c>ssh-keygen</c> or the file itself in case of a PuTTy key.
     /// </summary>
     [Reactive] private BasicSshKeyFileInformation _basicSshKeyFileInformation;
@@ -57,6 +64,10 @@ public sealed partial class SshKeyFile : ReactiveObject, IDisposable
 
     [ObservableAsProperty]
     public partial bool FileChangesAllowed { get; }
+
+    /// <summary>Whether the file can be written again with another passphrase or in another format.</summary>
+    [ObservableAsProperty]
+    public partial bool CanRewrite { get; }
 
     /// <summary>
     ///     Gets the file name (without directory) of the SSH key file, projected from <see cref="KeyFileInfo" />.
@@ -87,8 +98,8 @@ public sealed partial class SshKeyFile : ReactiveObject, IDisposable
     public partial SshKeyHashAlgorithmName HashAlgorithmName { get; }
 
     /// <summary>
-    ///     Evaluates to <see langword="true" /> when both a valid <see cref="PrivateKeyFile" />
-    ///     is loaded and the associated <see cref="KeyFileInfo" /> exists on disk.
+    ///     Evaluates to <see langword="true" /> when the key can be used for a login: the file exists, and it is either
+    ///     unlocked or belongs to a security key.
     /// </summary>
     [ObservableAsProperty]
     public partial bool IsInitialized { get; }
@@ -171,7 +182,8 @@ public sealed partial class SshKeyFile : ReactiveObject, IDisposable
             .WhenAnyValue(x => x.PrivateKeyFile, x => x.KeyFileInfo, (key, information) => (Key: key, Information: information))
             .ObserveOnUiThread();
 
-        _needsPasswordHelper = privateKeyFileAndBasicFileInfoObservable.Select(tuple => tuple.Key == null)
+        _needsPasswordHelper = this.WhenAnyValue(x => x.PrivateKeyFile, x => x.IsSecurityKey, (key, isSecurityKey) => key is null && !isSecurityKey)
+            .ObserveOnUiThread()
             .ToProperty(this, x => x.NeedsPassword).DisposeWith(_disposables);
 
         _fingerprintHelper = privateKeyFileAndBasicFileInfoObservable.Select(tuple => GetFingerprint(tuple))
@@ -210,8 +222,10 @@ public sealed partial class SshKeyFile : ReactiveObject, IDisposable
         _absoluteFilePathHelper = privateKeyFileAndFileInfoObservable.Select(tuple => tuple.Information?.FullFileName)
             .ToProperty(this, obj => obj.AbsoluteFilePath).DisposeWith(_disposables);
 
-        _isInitializedHelper = privateKeyFileAndFileInfoObservable
-            .Select(tuple => tuple.Key is not null && tuple.Information is { Exists: true })
+        _isInitializedHelper = this.WhenAnyValue(
+                x => x.PrivateKeyFile, x => x.IsSecurityKey, x => x.KeyFileInfo,
+                (key, isSecurityKey, information) => (key is not null || isSecurityKey) && information is { Exists: true })
+            .ObserveOnUiThread()
             .ToProperty(this, x => x.IsInitialized).DisposeWith(_disposables);
 
         _isPuttyKeyHelper = privateKeyFileAndFileInfoObservable
@@ -238,6 +252,9 @@ public sealed partial class SshKeyFile : ReactiveObject, IDisposable
             .ObserveOnUiThread()
             .ToProperty(this, x => x.FileChangesAllowed).DisposeWith(_disposables);
 
+        _canRewriteHelper = this.WhenAnyValue(x => x.FileChangesAllowed, x => x.IsSecurityKey, (allowed, isSecurityKey) => allowed && !isSecurityKey)
+            .ToProperty(this, x => x.CanRewrite).DisposeWith(_disposables);
+
         this.WhenAnyValue(vm => vm.KeyFileInfo)
             .ObserveOnUiThread()
             .Subscribe(keyFileInfo =>
@@ -261,7 +278,9 @@ public sealed partial class SshKeyFile : ReactiveObject, IDisposable
     /// <summary>
     ///     The public key as one line in the format of a <c>.pub</c> file. Empty while the key is locked.
     /// </summary>
-    public string PublicKey => PrivateKeyFile?.ToOpenSshPublicFormat() ?? string.Empty;
+    public string PublicKey => IsSecurityKey
+        ? BasicSshKeyFileInformation.PublicKey
+        : PrivateKeyFile?.ToOpenSshPublicFormat() ?? string.Empty;
 
     /// <summary>
     ///     The entry of this key for an <c>authorized_keys</c> file.
@@ -340,20 +359,23 @@ public sealed partial class SshKeyFile : ReactiveObject, IDisposable
             ObjectDisposedException.ThrowIf(_disposables.IsDisposed, this);
             var keyFileInfo = new SshKeyFileInformation(source);
             var bytes = passphrase ?? Password.WrittenMemory;
-            var privateKeyFile = await Task.Run(() => Open(keyFileInfo.FullFileName, bytes.Span));
+            var (isSecurityKey, privateKeyFile) = await Task.Run(() => BasicSshKeyFileInformation.IsSecurityKey(keyFileInfo.FullFileName)
+                ? (true, null)
+                : (false, Open(keyFileInfo.FullFileName, bytes.Span)));
             if (_disposables.IsDisposed)
             {
                 privateKeyFile?.Dispose();
                 throw new ObjectDisposedException(nameof(SshKeyFile));
             }
 
+            IsSecurityKey = isSecurityKey;
             KeyFileInfo = keyFileInfo;
             UpdatePermissions();
             if (passphrase is { } newPassphrase) Password.Set(newPassphrase.Span);
             var oldPrivateKeyFile = PrivateKeyFile;
             PrivateKeyFile = privateKeyFile;
             oldPrivateKeyFile?.Dispose();
-            if (privateKeyFile is null)
+            if (privateKeyFile is null && !isSecurityKey)
                 _logger.LogInformation("Missing Password for keyfile {filePath}", source.AbsolutePath);
         }
         catch (Exception e)

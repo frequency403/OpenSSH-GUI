@@ -1,10 +1,12 @@
-﻿using Avalonia;
+using Avalonia;
 using Avalonia.Controls;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenSSH_GUI.Core.Configuration;
 using OpenSSH_GUI.Core.Extensions;
+using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
@@ -33,10 +35,16 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
     private const SshKeyType DefaultKeyType = SshKeyType.ED25519;
 
     private const int DefaultRsaKeySize = 4096;
+
+    /// <summary>The end of the names that <c>ssh-keygen</c> suggests for security keys.</summary>
+    private const string SecurityKeySuffix = "_sk";
+
+    private static readonly SshKeyType[] SecurityKeyTypes = [SshKeyType.ECDSA, SshKeyType.ED25519];
     private readonly ActivityLog _activities;
     private readonly IOptionsMonitor<ApplicationConfiguration> _applicationConfigurationMonitor;
     private readonly ILogger<AddKeyWindowViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
+    private readonly ISecurityKeyService _securityKeyService;
     private readonly SshKeyManager _sshKeyManager;
 
     [Reactive] private ApplicationConfiguration _applicationConfiguration = ApplicationConfiguration.Default;
@@ -66,13 +74,36 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
 
     [Reactive] private SshKeyType _selectedKeyType = DefaultKeyType;
 
+    /// <summary>Whether the private key is created on a security key (FIDO2).</summary>
+    [Reactive] private bool _useSecurityKey;
+
+    /// <summary>Whether the device stores the key so that other computers can load it.</summary>
+    [Reactive] private bool _isResident;
+
+    /// <summary>Whether every login with the security key needs its PIN.</summary>
+    [Reactive] private bool _requiresPin;
+
+    [Reactive(SetModifier = AccessModifier.Private)]
+    private IReadOnlyList<SshKeyType> _availableKeyTypes = SshKeyTypes;
+
+    /// <summary>Whether the application waits for the user to touch the security key.</summary>
+    [Reactive(SetModifier = AccessModifier.Private)]
+    private bool _isWaitingForSecurityKey;
+
+    [ObservableAsProperty]
+    public partial bool CanSubmit { get; }
+
+    private CancellationTokenSource? _creating;
+
     public AddKeyWindowViewModel(ILogger<AddKeyWindowViewModel> logger,
         SshKeyManager sshKeyManager,
         IOptionsMonitor<ApplicationConfiguration> applicationConfigurationMonitor,
         Application application,
         IMessageBoxProvider messageBoxProvider,
+        ISecurityKeyService securityKeyService,
         ActivityLog activities)
     {
+        _securityKeyService = securityKeyService;
         _activities = activities;
         _logger = logger;
         _sshKeyManager = sshKeyManager;
@@ -114,12 +145,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
         selectedKeyTypeChanged
             .Subscribe(e =>
             {
-                if (DefaultKeyNames.Values.Any(keyName =>
-                        string.IsNullOrWhiteSpace(KeyName) ||
-                        string.Equals(keyName, KeyName, StringComparison.OrdinalIgnoreCase)))
-                    if (DefaultKeyNames.TryGetValue(e, out var defaultKeyName))
-                        KeyName = defaultKeyName;
-
+                UpdateDefaultKeyName();
                 SelectedKeySize = e switch
                 {
                     SshKeyType.ECDSA => SshKeyGenerateInfo.DefaultEcdsaSshKeyLength,
@@ -130,8 +156,25 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
             })
             .DisposeWith(Disposables);
 
-        _canChangeKeySizeHelper = this.WhenAnyValue(vm => vm.AvailableKeySizes)
-            .Select(e => e.Length > 1)
+        this.WhenAnyValue(vm => vm.UseSecurityKey)
+            .ObserveOnUiThread()
+            .Subscribe(useSecurityKey =>
+            {
+                // The selection changes first, because the drop-down clears it when its item disappears.
+                if (useSecurityKey && !SecurityKeyTypes.Contains(SelectedKeyType)) SelectedKeyType = DefaultKeyType;
+                AvailableKeyTypes = useSecurityKey ? SecurityKeyTypes : SshKeyTypes;
+                if (useSecurityKey)
+                {
+                    KeyFormat = SshKeyFormat.OpenSSH;
+                    // The only size that devices support.
+                    SelectedKeySize = SshKeyGenerateInfo.DefaultEcdsaSshKeyLength;
+                }
+
+                UpdateDefaultKeyName();
+            })
+            .DisposeWith(Disposables);
+
+        _canChangeKeySizeHelper = this.WhenAnyValue(vm => vm.AvailableKeySizes, vm => vm.UseSecurityKey, (sizes, useSecurityKey) => sizes.Length > 1 && !useSecurityKey)
             .ToProperty(
                 this, vm => vm.CanChangeKeySize,
                 initialValue: DefaultKeyType.SupportedKeySizes.Count() > 1)
@@ -141,8 +184,7 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
             .ObserveOnUiThread()
             .Subscribe(name =>
             {
-                if (string.IsNullOrWhiteSpace(name) && DefaultKeyNames.TryGetValue(SelectedKeyType, out var value))
-                    KeyName = value;
+                if (string.IsNullOrWhiteSpace(name)) UpdateDefaultKeyName();
             }).DisposeWith(Disposables);
 
         this.ValidationRule(
@@ -156,7 +198,14 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
                 this.WhenAnyValue(vm => vm.Password, vm => vm.RepeatedPassword, (password, repeated) => (password ?? string.Empty) == (repeated ?? string.Empty)),
                 StringsAndTexts.AddKeyWindowPasswordMismatch)
             .DisposeWith(Disposables);
+
+        _canSubmitHelper = this.WhenAnyValue(vm => vm.ValidationContext.IsValid, vm => vm.IsWaitingForSecurityKey, (isValid, isWaiting) => isValid && !isWaiting)
+            .ToProperty(this, vm => vm.CanSubmit)
+            .DisposeWith(Disposables);
     }
+
+    /// <summary>Whether the application can use security keys on this system.</summary>
+    public bool SecurityKeysAvailable => _securityKeyService.IsAvailable;
 
     public static IDictionary<SshKeyType, string> DefaultKeyNames { get; } = Enum.GetValues<SshKeyType>()
         .Select(type =>
@@ -167,6 +216,15 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
     public static SshKeyFormat[] SshKeyFormats { get; } = Enum.GetValues<SshKeyFormat>();
 
     public IValidationContext ValidationContext { get; } = new ValidationContext();
+
+    /// <summary>Replaces an empty name or a suggested one, but never a name that the user entered.</summary>
+    private void UpdateDefaultKeyName()
+    {
+        if (string.IsNullOrWhiteSpace(KeyName) || DefaultKeyNames.Values.Any(name => IsSuggestion(name) || IsSuggestion(name + SecurityKeySuffix)))
+            KeyName = DefaultKeyNames[SelectedKeyType] + (UseSecurityKey ? SecurityKeySuffix : string.Empty);
+
+        bool IsSuggestion(string name) => string.Equals(name, KeyName, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static bool IsKeyFileNameAvailable(string? keyName, string? directory, SshKeyFormat format) =>
         !string.IsNullOrWhiteSpace(keyName)
@@ -181,6 +239,12 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
     {
         ArgumentNullException.ThrowIfNull(_sshKeyManager);
         if (!inputParameter) return true;
+        if (UseSecurityKey)
+        {
+            // The command is not busy while the application waits for the device, because the same command cancels.
+            _ = CreateSecurityKeyAsync();
+            return false;
+        }
 
         var fullNewFilePath = Path.Combine(ChosenPath, KeyName);
         using var activity = _activities.Start(string.Format(StringsAndTexts.ActivityKeyCreating, KeyName));
@@ -213,5 +277,45 @@ public sealed partial class AddKeyWindowViewModel : ViewModelBase, IValidatableV
             await _messageBoxProvider.ShowKeyErrorAsync(StringsAndTexts.Error, e);
             return false;
         }
+    }
+
+    /// <summary>Creates the key on the device and closes the window. After a failure, the window stays open.</summary>
+    private async Task CreateSecurityKeyAsync()
+    {
+        if (IsWaitingForSecurityKey) return;
+        using var cancellation = new CancellationTokenSource();
+        _creating = cancellation;
+        IsWaitingForSecurityKey = true;
+        using var activity = _activities.Start(string.Format(StringsAndTexts.ActivityKeyCreating, KeyName));
+        try
+        {
+            var path = SshKeyFormat.OpenSSH.ChangeExtension(Path.Combine(ChosenPath, KeyName), false);
+            var options = new SecurityKeyOptions(SelectedKeyType, Comment ?? string.Empty, Password ?? string.Empty, IsResident, RequiresPin);
+            (await _sshKeyManager.AddSecurityKeyAsync(path, () => _securityKeyService.CreateAsync(path, options, cancellation.Token))).ThrowIfFailure();
+            activity.Succeed(string.Format(StringsAndTexts.ActivityKeyCreated, KeyName));
+            RequestClose();
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogInformation("The user cancelled the creation of a security key");
+        }
+        catch (Exception e)
+        {
+            _logger.LogError(e, "Error creating a security key");
+            activity.Fail(e.KeyErrorText);
+            await _messageBoxProvider.ShowKeyErrorAsync(StringsAndTexts.Error, e);
+        }
+        finally
+        {
+            _creating = null;
+            IsWaitingForSecurityKey = false;
+        }
+    }
+
+    /// <summary>Closing the window ends the attempt to create a key on a device.</summary>
+    public override Task<bool> CanCloseAsync()
+    {
+        _creating?.Cancel();
+        return Task.FromResult(true);
     }
 }

@@ -51,7 +51,7 @@
                     <TextBlock Classes="title" Text="{Binding AssociatedFilesHeader}" TextWrapping="Wrap" VerticalAlignment="Center" />
                     <Button Grid.Column="1" Classes="quiet" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.FileInfoWindowChangePasswordTooltip}"
                             AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.FileInfoWindowChangePasswordTooltip}"
-                            IsEnabled="{Binding KeyFile.FileChangesAllowed, FallbackValue=False}" Command="{Binding ChangePasswordOfKeyFileCommand}">
+                            IsEnabled="{Binding KeyFile.CanRewrite, FallbackValue=False}" Command="{Binding ChangePasswordOfKeyFileCommand}">
                         <avalonia:MaterialIcon Kind="KeyAlertOutline" Foreground="{DynamicResource NavigationActiveBrush}" />
                     </Button>
                     <Button Name="ChangeFilenameButton" Grid.Column="2" Classes="quiet" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowViewModelChangeFilename}" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowViewModelChangeFilename}" IsEnabled="{Binding KeyFile.FileChangesAllowed, FallbackValue=False}"
@@ -95,7 +95,7 @@
                                          VerticalAlignment="Center"
                                          MinHeight="0"
                                          Name="ChangeKeyFormatButton"
-                                         IsEnabled="{Binding KeyFile.FileChangesAllowed}"
+                                         IsEnabled="{Binding KeyFile.CanRewrite}"
                                          Command="{Binding ChangeFormatOfKeyFileCommand}"
                                          CommandParameter="{Binding DefaultKeyFormat}">
                                 <SplitButton.Resources>

@@ -4,6 +4,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:viewModels="clr-namespace:OpenSSH_GUI.ViewModels"
         xmlns:assets="clr-namespace:OpenSSH_GUI.Resources"
+        xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
         xmlns:controls="clr-namespace:OpenSSH_GUI.Resources.Controls"
         mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="460"
         Width="580"
@@ -40,7 +41,7 @@
                         <StackPanel Spacing="4">
                             <TextBlock Classes="label" Text="{x:Static assets:StringsAndTexts.AddKeyWindowKeyKeyTypeComboBoxLabel}" TextTrimming="CharacterEllipsis" />
                             <ComboBox Name="KeyTypesComboBox" AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowKeyKeyTypeComboBoxLabel}" HorizontalAlignment="Stretch"
-                                      ItemsSource="{x:Static viewModels:AddKeyWindowViewModel.SshKeyTypes}" SelectedItem="{CompiledBinding SelectedKeyType}" />
+                                      ItemsSource="{CompiledBinding AvailableKeyTypes}" SelectedItem="{CompiledBinding SelectedKeyType}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="4">
                             <TextBlock Classes="label" Text="{x:Static assets:StringsAndTexts.AddKeyWindowKeyBitSizeComboBoxLabel}" TextTrimming="CharacterEllipsis" />
@@ -49,7 +50,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="2" Spacing="4">
                             <TextBlock Classes="label" Text="{x:Static assets:StringsAndTexts.KeyFormatDescription}" TextTrimming="CharacterEllipsis" />
-                            <ComboBox AutomationProperties.Name="{x:Static assets:StringsAndTexts.KeyFormatDescription}" HorizontalAlignment="Stretch"
+                            <ComboBox AutomationProperties.Name="{x:Static assets:StringsAndTexts.KeyFormatDescription}" HorizontalAlignment="Stretch" IsEnabled="{CompiledBinding !UseSecurityKey}"
                                       ItemsSource="{CompiledBinding SshKeyFormats}" SelectedItem="{CompiledBinding KeyFormat}" />
                         </StackPanel>
                     </Grid>
@@ -71,9 +72,56 @@
                     </StackPanel>
                 </Grid>
             </Border>
+            <Border Classes="card" IsVisible="{CompiledBinding SecurityKeysAvailable}">
+                <StackPanel IsEnabled="{CompiledBinding !IsWaitingForSecurityKey}">
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
+                            <avalonia:MaterialIcon Kind="UsbFlashDriveOutline" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{x:Static assets:StringsAndTexts.AddKeyWindowSecurityKey}" TextWrapping="Wrap" />
+                                <TextBlock Classes="hint" Text="{x:Static assets:StringsAndTexts.AddKeyWindowSecurityKeyHint}" />
+                            </StackPanel>
+                            <ToggleSwitch Name="SecurityKeySwitch" Grid.Column="2" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowSecurityKey}"
+                                          IsChecked="{CompiledBinding UseSecurityKey}" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row" IsVisible="{CompiledBinding UseSecurityKey}">
+                        <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
+                            <avalonia:MaterialIcon Kind="DatabaseLockOutline" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{x:Static assets:StringsAndTexts.AddKeyWindowSecurityKeyResident}" TextWrapping="Wrap" />
+                                <TextBlock Classes="hint" Text="{x:Static assets:StringsAndTexts.AddKeyWindowSecurityKeyResidentHint}" />
+                            </StackPanel>
+                            <ToggleSwitch Name="ResidentSwitch" Grid.Column="2" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowSecurityKeyResident}"
+                                          IsChecked="{CompiledBinding IsResident}" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row" IsVisible="{CompiledBinding UseSecurityKey}">
+                        <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="12">
+                            <avalonia:MaterialIcon Kind="Dialpad" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{x:Static assets:StringsAndTexts.AddKeyWindowSecurityKeyPin}" TextWrapping="Wrap" />
+                                <TextBlock Classes="hint" Text="{x:Static assets:StringsAndTexts.AddKeyWindowSecurityKeyPinHint}" />
+                            </StackPanel>
+                            <ToggleSwitch Name="RequiresPinSwitch" Grid.Column="2" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center"
+                                          AutomationProperties.Name="{x:Static assets:StringsAndTexts.AddKeyWindowSecurityKeyPin}"
+                                          IsChecked="{CompiledBinding RequiresPin}" />
+                        </Grid>
+                    </Border>
+                    <Border Name="TouchRow" Classes="row" IsVisible="{CompiledBinding IsWaitingForSecurityKey}">
+                        <Grid ColumnDefinitions="Auto *" ColumnSpacing="12">
+                            <avalonia:MaterialIcon Kind="Refresh" Animation="Spin" />
+                            <TextBlock Grid.Column="1" Text="{x:Static assets:StringsAndTexts.AddKeyWindowSecurityKeyTouch}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       AutomationProperties.LiveSetting="Assertive" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
             <controls:SubmitButtons UseDefaultKeys="True"
                                     BooleanSubmit="{CompiledBinding BooleanSubmitCommand}"
-                                    SubmitButtonEnabled="{CompiledBinding ValidationContext.IsValid}"
+                                    SubmitButtonEnabled="{CompiledBinding CanSubmit}"
                                     SubmitButtonTooltip="{x:Static assets:StringsAndTexts.AddKeyWindowAddKeyButtonToolTipText}"
                                     SubmitButtonIconKind="KeyAdd"
                                     AbortButtonTooltip="{x:Static assets:StringsAndTexts.AddKeyWindowAbortButtonToolTipText}" />

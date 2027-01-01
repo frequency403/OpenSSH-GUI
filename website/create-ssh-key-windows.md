@@ -20,7 +20,7 @@ An SSH key consists of two files. The private key stays on your computer. The pu
 5. Change the comment if you like. It helps you to recognize the key later.
 6. Click the green button.
 
-![Window for a new key with file name, type, passphrase and comment]({{ '/assets/add-key.png' | relative_url }}){: width="580" height="376"}
+![Window for a new key with file name, type, passphrase and comment]({{ '/assets/add-key.png' | relative_url }}){: width="580" height="463"}
 
 The new key appears in the list. The green button with the key in its row opens a menu with "Copy" for the public key. Up to version 4.0, use the red button with the key, which opens a window with the public key. If the button is disabled, unlock the key first with the blue button with the lock ("Provide Password" before version 3.9.0). The orange button with the shield exports the private key, so do not use that one here.
 

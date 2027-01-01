@@ -37,7 +37,7 @@ public sealed class SshdConfigServiceTests : IDisposable
         prompt.ConfirmUnknownHostKeyAsync(Arg.Any<HostKeyInfo>(), Arg.Any<IReadOnlyList<string>>()).Returns(true);
         _connections = new ServerConnectionService(
             NullLogger<ServerConnectionService>.Instance,
-            new KnownHostKeyStore(NullLogger<KnownHostKeyStore>.Instance, Path.Combine(_directory.FullName, "client_known_hosts")), prompt);
+            new KnownHostKeyStore(NullLogger<KnownHostKeyStore>.Instance, Path.Combine(_directory.FullName, "client_known_hosts")), prompt, Substitute.For<ISshAgentService>());
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

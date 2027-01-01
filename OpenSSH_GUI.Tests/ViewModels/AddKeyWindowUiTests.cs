@@ -21,6 +21,7 @@ using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.Services;
+using OpenSSH_GUI.Tests.Core;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
 using Renci.SshNet;
@@ -40,6 +41,7 @@ public sealed class AddKeyWindowUiTests : IDisposable
     private static readonly string HomeVariable = OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME";
     private readonly DirectoryInfo _home = Directory.CreateTempSubdirectory("openssh-gui-ui-");
     private readonly string? _originalHome = Environment.GetEnvironmentVariable(HomeVariable);
+    private readonly ISecurityKeyService _securityKeys = Substitute.For<ISecurityKeyService>();
     private readonly ServiceProvider _services;
 
     public AddKeyWindowUiTests()
@@ -65,6 +67,8 @@ public sealed class AddKeyWindowUiTests : IDisposable
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
         services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();
+        _securityKeys.IsAvailable.Returns(true);
+        services.AddSingleton(_securityKeys);
         services.AddSingleton<SshKeyManager>();
         services.AddTransient<SshKeyFile>();
         services.RegisterViewWithViewModel<AddKeyWindow, AddKeyWindowViewModel>();
@@ -191,6 +195,79 @@ public sealed class AddKeyWindowUiTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task SecurityKey_TurnedOn_OffersOnlyWhatDevicesSupport()
+    {
+        var window = await ShowAsync();
+        var types = window.FindControl<ComboBox>("KeyTypesComboBox")!;
+        types.SelectedItem = SshKeyType.RSA;
+        window.ViewModel!.KeyFormat = SshKeyFormat.PuTTYv3;
+        Dispatcher.UIThread.RunJobs();
+
+        Toggle(window, "SecurityKeySwitch");
+
+        types.SelectedItem.ShouldBe(SshKeyType.ED25519);
+        types.ItemsSource!.Cast<SshKeyType>().ShouldNotContain(SshKeyType.RSA);
+        window.FindControl<ComboBox>("KeySizeComboBox")!.IsEffectivelyEnabled.ShouldBeFalse();
+        window.ViewModel!.KeyFormat.ShouldBe(SshKeyFormat.OpenSSH);
+        window.FindControl<TextBox>("KeyFileNameTextBox")!.Text.ShouldBe("id_ed25519_sk");
+
+        Toggle(window, "SecurityKeySwitch");
+
+        window.FindControl<TextBox>("KeyFileNameTextBox")!.Text.ShouldBe("id_ed25519");
+    }
+
+    [AvaloniaFact]
+    public async Task Submit_SecurityKey_WaitsForTheDeviceAndListsTheKey()
+    {
+        var path = Path.Combine(SshDirectory, SecurityKeyFiles.WithoutPassphrase);
+        var touched = new TaskCompletionSource();
+        _securityKeys.CreateAsync(path, Arg.Any<SecurityKeyOptions>(), Arg.Any<CancellationToken>()).Returns(async _ =>
+        {
+            await touched.Task;
+            await SecurityKeyFiles.CopyAsync(SecurityKeyFiles.WithoutPassphrase, SshDirectory);
+        });
+        var window = await ShowAsync();
+        Toggle(window, "SecurityKeySwitch");
+        Toggle(window, "ResidentSwitch");
+        SetText(window, "PasswordTextBox", "secret");
+        SetText(window, "RepeatPasswordTextBox", "secret");
+
+        PressSubmit(window);
+
+        window.IsVisible.ShouldBeTrue();
+        window.FindControl<Border>("TouchRow")!.IsVisible.ShouldBeTrue();
+        SubmitButton(window).IsEffectivelyEnabled.ShouldBeFalse();
+        await _securityKeys.Received(1).CreateAsync(
+            path, Arg.Is<SecurityKeyOptions>(options => options.Type == SshKeyType.ED25519 && options.Passphrase == "secret" && options.IsResident && !options.RequiresPin),
+            Arg.Any<CancellationToken>());
+
+        touched.SetResult();
+        await WaitUntilClosedAsync(window);
+
+        _services.GetRequiredService<SshKeyManager>().SshKeys.ShouldHaveSingleItem().AbsoluteFilePath.ShouldBe(path);
+    }
+
+    [AvaloniaFact]
+    public async Task Close_WhileWaitingForTheSecurityKey_CancelsTheCreation()
+    {
+        CancellationToken creation = default;
+        _securityKeys.CreateAsync(Arg.Any<string>(), Arg.Any<SecurityKeyOptions>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            creation = call.Arg<CancellationToken>();
+            return Task.Delay(Timeout.Infinite, creation);
+        });
+        var window = await ShowAsync();
+        Toggle(window, "SecurityKeySwitch");
+        PressSubmit(window);
+
+        window.Close();
+        await WaitUntilClosedAsync(window);
+
+        creation.IsCancellationRequested.ShouldBeTrue();
+        _services.GetRequiredService<IMessageBoxProvider>().ReceivedCalls().ShouldBeEmpty();
+    }
+
+    [AvaloniaFact]
     public async Task Submit_WithNonDefaultKeySize_UsesSelectedKeySize()
     {
         var window = await ShowAsync();
@@ -314,16 +391,33 @@ public sealed class AddKeyWindowUiTests : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
+    private static void Toggle(AddKeyWindow window, string name)
+    {
+        window.FindControl<ToggleSwitch>(name)!.IsChecked ^= true;
+        Dispatcher.UIThread.RunJobs();
+    }
+
     private static Button SubmitButton(AddKeyWindow window) =>
         window.GetVisualDescendants().OfType<Button>().Single(button => button.CommandParameter is true);
 
     private static async Task SubmitAsync(AddKeyWindow window)
+    {
+        PressSubmit(window);
+        await WaitUntilClosedAsync(window);
+    }
+
+    private static void PressSubmit(AddKeyWindow window)
     {
         var button = SubmitButton(window);
         button.IsEffectivelyEnabled.ShouldBeTrue();
         var center = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
         window.MouseDown(center, MouseButton.Left);
         window.MouseUp(center, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static async Task WaitUntilClosedAsync(AddKeyWindow window)
+    {
         for (var i = 0; i < 200 && window.IsVisible; i++)
         {
             Dispatcher.UIThread.RunJobs();

@@ -8,6 +8,7 @@ using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
+using OpenSSH_GUI.Extensions;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.Services;
 using ReactiveUI.SourceGenerators;
@@ -19,11 +20,12 @@ namespace OpenSSH_GUI.ViewModels;
 public sealed partial class SshAgentWindowViewModel(
     ILogger<SshAgentWindowViewModel> logger,
     ISshAgentService agentService,
+    ISecurityKeyService securityKeyService,
     IMessageBoxProvider messageBoxProvider,
     SshKeyManager sshKeyManager,
     ActivityLog activities) : ViewModelBase
 {
-    /// <summary>The unlocked keys that the agent does not hold yet.</summary>
+    /// <summary>The unlocked keys and the keys of security keys that the agent does not hold yet.</summary>
     [Reactive] private IReadOnlyList<SshKeyFile> _availableKeys = [];
 
     /// <summary>Whether a key is missing in <see cref="AvailableKeys" /> only because its passphrase is not known.</summary>
@@ -64,17 +66,23 @@ public sealed partial class SshAgentWindowViewModel(
         IsEmpty = IsAvailable && Identities.Count == 0;
         var loaded = Identities.Select(identity => identity.Fingerprint).ToHashSet();
         var missing = sshKeyManager.SshKeys.Where(key => !loaded.Contains(key.Fingerprint)).ToArray();
-        AvailableKeys = [..missing.Where(key => key.PrivateKeyFile is not null)];
-        HasLockedKeys = IsAvailable && missing.Any(key => key.PrivateKeyFile is null);
+        AvailableKeys = [..missing.Where(key => key.PrivateKeyFile is not null || (key.IsSecurityKey && securityKeyService.IsAvailable))];
+        HasLockedKeys = IsAvailable && missing.Any(key => key.NeedsPassword);
         SelectedKey = AvailableKeys.FirstOrDefault();
     }
 
     [ReactiveCommand]
     private Task AddKeyAsync(CancellationToken cancellationToken = default)
     {
-        return SelectedKey is { PrivateKeyFile: { } privateKey } key
-            ? ChangeAsync(() => agentService.AddAsync(privateKey, cancellationToken), string.Format(StringsAndTexts.ActivityAgentKeyAdded, key.FileName), cancellationToken)
-            : Task.CompletedTask;
+        return SelectedKey switch
+        {
+            { IsSecurityKey: true } key => AddAsync(key, () => securityKeyService.AddToAgentAsync(key, cancellationToken)),
+            { PrivateKeyFile: { } privateKey } key => AddAsync(key, () => agentService.AddAsync(privateKey, cancellationToken)),
+            _ => Task.CompletedTask
+        };
+
+        Task AddAsync(SshKeyFile key, Func<Task> change) =>
+            ChangeAsync(change, string.Format(StringsAndTexts.ActivityAgentKeyAdded, key.FileName), cancellationToken);
     }
 
     [ReactiveCommand]
@@ -95,10 +103,14 @@ public sealed partial class SshAgentWindowViewModel(
             await change();
             activities.AddSuccess(successText);
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        catch (OperationCanceledException)
+        {
+            logger.LogInformation("The change of the SSH agent was cancelled");
+        }
+        catch (Exception e)
         {
             logger.LogError(e, "The SSH agent did not accept the change");
-            var text = string.Format(StringsAndTexts.SshAgentWindowChangeFailed, e.Message);
+            var text = string.Format(StringsAndTexts.SshAgentWindowChangeFailed, e.KeyErrorText);
             activities.AddFailure(text);
             await messageBoxProvider.ShowMessageBoxAsync(
                 StringsAndTexts.Error, text,

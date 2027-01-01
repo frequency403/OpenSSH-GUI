@@ -6,9 +6,7 @@ using OpenSSH_GUI.Core.Lib.Git;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Resources;
-using Renci.SshNet;
 using SshNet.Keygen;
-using SshNet.Keygen.Extensions;
 
 namespace OpenSSH_GUI.Converters;
 
@@ -27,12 +25,12 @@ public static class Converter
     public static FuncValueConverter<GitProvider?, string?> GitProviderNameConverter { get; } =
         new(provider => provider == GitProvider.Other ? StringsAndTexts.ApplicationSettingsGitHostOther : provider?.Name);
     /// <summary>
-    ///     Whether the connected server already has a key. The values are the <see cref="SshKeyFile.PrivateKeyFile" />, which is
-    ///     missing while the key is locked, and the <see cref="ServerConnection.AuthorizedKeyBlobs" />.
+    ///     Whether the connected server already has a key. The values are the key, the <see cref="ServerConnection.AuthorizedKeyBlobs" />
+    ///     and the <see cref="SshKeyFile.PrivateKeyFile" />, which only updates the result after the key was unlocked.
     /// </summary>
     public static FuncMultiValueConverter<object?, bool> IsKeyOnServerConverter { get; } =
-        new(values => values.ToArray() is [PrivateKeyFile key, IReadOnlySet<string> blobs] &&
-                      AuthorizedKey.TryParse(key.ToOpenSshPublicFormat()) is { } entry && blobs.Contains(entry.Blob));
+        new(values => values.ToArray() is [SshKeyFile key, IReadOnlySet<string> blobs, ..] &&
+                      AuthorizedKey.TryParse(key.PublicKey) is { } entry && blobs.Contains(entry.Blob));
 
     /// <summary>A check mark for the key whose public key was just copied. The values are the key and the copied key.</summary>
     public static FuncMultiValueConverter<object?, MaterialIconKind> PublicKeyIconConverter { get; } =

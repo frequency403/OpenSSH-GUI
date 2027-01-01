@@ -10,6 +10,7 @@ using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Extensions;
+using OpenSSH_GUI.Extensions;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.Views;
 using ReactiveUI.SourceGenerators;
@@ -91,8 +92,8 @@ public partial class MainWindowViewModel
         catch (Exception e)
         {
             _logger.LogError(e, "Error testing the login at {host}", host.Name);
-            activity.Fail(e.Message);
-            await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
+            activity.Fail(e.KeyErrorText);
+            await _messageBoxProvider.ShowKeyErrorAsync(host.Name, e);
         }
     }
 

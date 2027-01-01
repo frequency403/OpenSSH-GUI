@@ -17,9 +17,16 @@
     <DataTemplate x:Key="SshKeyComboBoxStyle" DataType="keys:SshKeyFile">
         <StackPanel Orientation="Horizontal" Spacing="15">
             <StackPanel HorizontalAlignment="Left" Spacing="10" Margin="0" Orientation="Horizontal">
+                <avalonia:MaterialIcon IsVisible="{Binding IsSecurityKey}" Kind="UsbFlashDriveOutline" Foreground="{DynamicResource VerifiedBrush}" />
                 <Panel IsVisible="{Binding !Password.IsValid}">
-                    <avalonia:MaterialIcon Kind="EncryptionOffOutline" Foreground="{DynamicResource DisconnectedBrush}"
-                                           IsVisible="{Binding !NeedsPassword}" />
+                    <avalonia:MaterialIcon Kind="EncryptionOffOutline" Foreground="{DynamicResource DisconnectedBrush}">
+                        <avalonia:MaterialIcon.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!NeedsPassword" />
+                                <Binding Path="!IsSecurityKey" />
+                            </MultiBinding>
+                        </avalonia:MaterialIcon.IsVisible>
+                    </avalonia:MaterialIcon>
                     <avalonia:MaterialIcon Kind="EncryptionOutline" Foreground="{DynamicResource CodeForegroundBrush}"
                                            IsVisible="{Binding NeedsPassword}" />
                 </Panel>
@@ -83,8 +90,9 @@
                             <!-- The tag is true when the server already has the key. -->
                             <MenuItem.Tag>
                                 <MultiBinding Converter="{x:Static converters:Converter.IsKeyOnServerConverter}">
-                                    <Binding Path="PrivateKeyFile" />
+                                    <Binding Path="." />
                                     <Binding Path="$parent[Window].((viewModels:MainWindowViewModel)DataContext).ServerConnectionService.ServerConnection.AuthorizedKeyBlobs" />
+                                    <Binding Path="PrivateKeyFile" />
                                 </MultiBinding>
                             </MenuItem.Tag>
                             <MenuItem.IsEnabled>
@@ -118,8 +126,8 @@
                     </avalonia:MaterialIcon>
                 </StackPanel>
             </Button>
-            <Button Classes="quiet" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText}"
-                    HorizontalAlignment="Stretch" IsEnabled="{Binding !NeedsPassword}" ToolTip.ShowOnDisabled="True"
+            <Button Classes="quiet" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText}" Name="PrivateKeyButton"
+                    HorizontalAlignment="Stretch" IsEnabled="{Binding PrivateKeyFile, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.ShowOnDisabled="True"
                     Command="{Binding $parent[Window].((viewModels:MainWindowViewModel)DataContext).ShowPrivateKeyExportWindowCommand}"
                     CommandParameter="{Binding .}">
                 <ToolTip.Tip>
@@ -128,6 +136,9 @@
                         <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowKeyPasswordProtectedLocked}"
                                Foreground="{DynamicResource DangerBrush}"
                                IsVisible="{Binding NeedsPassword}" />
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowSecurityKeyNoExport}"
+                               Foreground="{DynamicResource DangerBrush}"
+                               IsVisible="{Binding IsSecurityKey}" />
                     </StackPanel>
                 </ToolTip.Tip>
                 <StackPanel Orientation="Horizontal">
@@ -245,11 +256,22 @@
             </Button>
 
             <Panel Grid.Column="1" VerticalAlignment="Center" IsEnabled="{Binding !Changing}">
+                <Border Name="SecurityKeyHint" Background="Transparent" Padding="8 6"
+                        ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowSecurityKey}" IsVisible="{Binding IsSecurityKey}">
+                    <avalonia:MaterialIcon Kind="UsbFlashDriveOutline" HorizontalAlignment="Center"
+                                           AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowSecurityKey}"
+                                           Foreground="{DynamicResource VerifiedBrush}" />
+                </Border>
                 <Panel IsVisible="{Binding !Password.IsValid}">
                     <!-- An icon alone reacts only where its lines are, so the tooltip belongs to the area around it. -->
                     <Border Name="NoPassphraseHint" Background="Transparent" Padding="8 6"
-                            ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowKeyWithoutPassphrase}"
-                            IsVisible="{Binding !NeedsPassword}">
+                            ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowKeyWithoutPassphrase}">
+                        <Border.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="!NeedsPassword" />
+                                <Binding Path="!IsSecurityKey" />
+                            </MultiBinding>
+                        </Border.IsVisible>
                         <avalonia:MaterialIcon Kind="EncryptionOffOutline" HorizontalAlignment="Center"
                                                AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowKeyWithoutPassphrase}"
                                                Foreground="{DynamicResource WarningBrush}" />

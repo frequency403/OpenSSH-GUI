@@ -11,11 +11,14 @@ public static class PublicKeyText
 
     private const string CertificateSuffix = "-cert-v01";
 
+    /// <summary>The start of the algorithm names of keys on a security key (FIDO2).</summary>
+    internal const string SecurityKeyPrefix = "sk-";
+
     /// <summary>Whether <paramref name="value" /> is the algorithm name of a public key.</summary>
     public static bool IsAlgorithm(string value) =>
         value.StartsWith("ssh-", StringComparison.Ordinal)
         || value.StartsWith("ecdsa-sha2-", StringComparison.Ordinal)
-        || value.StartsWith("sk-", StringComparison.Ordinal);
+        || value.StartsWith(SecurityKeyPrefix, StringComparison.Ordinal);
 
     /// <summary>Whether the content of a <c>.pub</c> file is a certificate and not a public key.</summary>
     public static bool IsCertificate(ReadOnlySpan<byte> content)
@@ -38,7 +41,7 @@ public static class PublicKeyText
             _ when algorithm.StartsWith(DsaAlgorithm, StringComparison.Ordinal) => "DSA",
             _ => algorithm
         };
-        if (algorithm.StartsWith("sk-", StringComparison.Ordinal)) name += " (FIDO2)";
+        if (algorithm.StartsWith(SecurityKeyPrefix, StringComparison.Ordinal)) name += " (FIDO2)";
         return IsCertificateAlgorithm(algorithm) ? $"{name} (CERT)" : name;
     }
 

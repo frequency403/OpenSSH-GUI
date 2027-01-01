@@ -16,5 +16,20 @@ public enum KeyOperationError
     NotLoaded,
 
     /// <summary>The file contains no private key.</summary>
-    NotAPrivateKey
+    NotAPrivateKey,
+
+    /// <summary>The programs of OpenSSH are not installed.</summary>
+    OpenSshMissing,
+
+    /// <summary>No security key is connected.</summary>
+    SecurityKeyNotFound,
+
+    /// <summary>The security key or the installed OpenSSH does not support the function.</summary>
+    SecurityKeyNotSupported,
+
+    /// <summary>The PIN of the security key was wrong several times.</summary>
+    SecurityKeyWrongPin,
+
+    /// <summary>The login needs a key that only the SSH agent can use, and the agent does not hold it.</summary>
+    NotInAgent
 }
