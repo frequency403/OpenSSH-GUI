@@ -31,5 +31,11 @@ public enum KeyOperationError
     SecurityKeyWrongPin,
 
     /// <summary>The login needs a key that only the SSH agent can use, and the agent does not hold it.</summary>
-    NotInAgent
+    NotInAgent,
+
+    /// <summary>OpenSSH cannot use the driver of the smart card.</summary>
+    SmartcardDriverFailed,
+
+    /// <summary>The SSH agent did not accept the smart card. It does not tell the reason.</summary>
+    SmartcardRefused
 }

@@ -60,6 +60,7 @@ public static class DependencyInjectionExtensions
                 services.AddSingleton<ISshAgentService, SshAgentService>();
                 services.AddSingleton<ISecurityKeyPrompt, SecurityKeyPrompt>();
                 services.AddSingleton<ISecurityKeyService, SecurityKeyService>();
+                services.AddSingleton<ISmartcardService, SmartcardService>();
                 services.AddSingleton<IGitConfigService, GitConfigService>();
                 services.AddSingleton<IHealthCheckService, HealthCheckService>();
 
@@ -78,6 +79,7 @@ public static class DependencyInjectionExtensions
                 services.RegisterViewWithViewModel<FileInfoWindow, FileInfoWindowViewModel>();
                 services.RegisterViewWithViewModel<RestoreBackupWindow, RestoreBackupWindowViewModel>();
                 services.RegisterViewWithViewModel<SshAgentWindow, SshAgentWindowViewModel>();
+                services.RegisterViewWithViewModel<SmartcardWindow, SmartcardWindowViewModel>();
                 services.RegisterViewWithViewModel<HealthCheckWindow, HealthCheckWindowViewModel>();
 
                 services.AddTransient<IMessageBoxProvider, MessageBoxProvider>();

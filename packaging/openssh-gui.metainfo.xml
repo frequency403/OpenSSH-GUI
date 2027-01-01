@@ -25,6 +25,7 @@
             <li>Edit the SSH config with a form, a syntax check and a backup</li>
             <li>Edit known_hosts and authorized_keys, locally and on a connected server</li>
             <li>Create keys on FIDO2 security keys</li>
+            <li>Use the keys of smart cards and tokens through the SSH agent</li>
             <li>See, add and remove the keys of the SSH agent</li>
         </ul>
     </description>
@@ -83,6 +84,9 @@
                 </p>
                 <p>
                     Create keys on a FIDO2 security key, add them to the SSH agent and log in with them.
+                </p>
+                <p>
+                    See the keys on smart cards and tokens, load them into the SSH agent and log in with them.
                 </p>
                 <p>
                     Screen readers read the names of servers and hosts in lists. On X11, dialogs have the keyboard focus as soon

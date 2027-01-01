@@ -440,6 +440,34 @@ public sealed class ServerConnectionServiceTests : IDisposable
         _service.ServerConnection!.WouldLockOut(file).ShouldBeTrue();
     }
 
+    /// <summary>The keys of smart cards are not in the key list, so only the agent knows them.</summary>
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EstablishConnection_KeyOnlyInTheAgent_IsUsedOnRequest(bool usesAgent)
+    {
+        var address = await StartServerAsync();
+        var socket = Path.Combine(_directory.FullName, "a");
+        using var process = Process.Start(new ProcessStartInfo("ssh-agent", ["-D", "-a", socket]) { RedirectStandardOutput = true })!;
+        try
+        {
+            for (var i = 0; i < 200 && !File.Exists(socket); i++) await Task.Delay(50, Token);
+            var agent = new SshAgentService(NullLogger<SshAgentService>.Instance, socket);
+            await agent.AddAsync((await LoadKeyAsync(ClientKeyPath)).PrivateKeyFile!, Token);
+            _agent.GetIdentitiesAsync(Arg.Any<CancellationToken>()).Returns(await agent.GetIdentitiesAsync(Token));
+            var credentials = new KeyConnectionCredentials(address, Environment.UserName) { UsesAgent = usesAgent };
+
+            if (usesAgent)
+                (await _service.EstablishConnection(credentials, Token)).ShouldBeTrue();
+            else
+                await Should.ThrowAsync<InvalidOperationException>(async () => await _service.EstablishConnection(credentials, Token));
+        }
+        finally
+        {
+            process.Kill();
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(true)]
     [InlineData(false)]

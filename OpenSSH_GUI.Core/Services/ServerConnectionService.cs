@@ -269,13 +269,14 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     }
 
     /// <summary>
-    ///     Looks up the security keys of the logins in the SSH agent, because only the agent can sign with them. Without the
-    ///     agent, a login uses its other keys.
+    ///     Looks up the keys of the logins that only the SSH agent can use: those of security keys, and with
+    ///     <see cref="ConnectionCredentials.UsesAgent" /> all that are not in the key list. Without the agent, a login uses its
+    ///     other keys.
     /// </summary>
     /// <exception cref="KeyOperationException">A login has only security keys, and the agent holds none of them.</exception>
     private async Task AddAgentKeysAsync(IReadOnlyList<ConnectionCredentials> logins, CancellationToken token)
     {
-        if (!logins.Any(login => login.Keys.Any(key => key.IsSecurityKey))) return;
+        if (!logins.Any(login => login.UsesAgent || login.Keys.Any(key => key.IsSecurityKey))) return;
         IReadOnlyList<SshAgentIdentity> identities = [];
         try
         {
@@ -283,15 +284,18 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         }
         catch (SshAgentUnavailableException e)
         {
-            _logger.LogInformation(e, "No SSH agent available for the security keys");
+            _logger.LogInformation(e, "No SSH agent available for the login");
         }
 
         foreach (var login in logins)
         {
-            var wanted = login.Keys.Where(key => key.IsSecurityKey).Select(key => key.Fingerprint).ToHashSet();
-            if (wanted.Count == 0) continue;
-            login.AgentKeys = [..identities.Where(identity => wanted.Contains(identity.Fingerprint))];
-            if (login.AgentKeys.Count == 0 && login.Keys.All(key => key.IsSecurityKey))
+            var fromFiles = login.Keys.Where(key => key.PrivateKeyFile is not null).Select(key => key.Fingerprint).ToHashSet();
+            var securityKeys = login.Keys.Where(key => key.IsSecurityKey).Select(key => key.Fingerprint).ToHashSet();
+            login.AgentKeys =
+            [
+                ..identities.Where(identity => securityKeys.Contains(identity.Fingerprint) || (login.UsesAgent && !fromFiles.Contains(identity.Fingerprint)))
+            ];
+            if (login.AgentKeys.Count == 0 && securityKeys.Count > 0 && login.Keys.All(key => key.IsSecurityKey))
                 throw new KeyOperationException(KeyOperationError.NotInAgent, login.Keys[0].AbsoluteFilePath);
         }
     }

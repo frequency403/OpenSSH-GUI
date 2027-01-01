@@ -60,7 +60,10 @@ public closed class ConnectionCredentials
     /// <summary>The keys that the login uses. Empty for a login with a password.</summary>
     public virtual IReadOnlyList<SshKeyFile> Keys => [];
 
-    /// <summary>The keys that the login uses through the SSH agent, because their private keys are on a device.</summary>
+    /// <summary>Whether the login also uses the keys that only the SSH agent holds, for example those of a smart card.</summary>
+    public bool UsesAgent { get; init; }
+
+    /// <summary>The keys that the login uses through the SSH agent, because the application has no private key for them.</summary>
     public IReadOnlyList<SshAgentIdentity> AgentKeys { get; internal set; } = [];
 
     /// <summary>Returns the same credentials for another port of the server.</summary>

@@ -1169,4 +1169,73 @@ ssh-keygen -p -f "{0}"</value>
     <data name="ConnectToServerTouchSecurityKey" xml:space="preserve">
         <value>If your security key blinks, touch it. This happens twice, for the commands and for the files.</value>
     </data>
+    <data name="MainWindowOpenSmartcards" xml:space="preserve">
+        <value>Keys on smart cards and tokens</value>
+    </data>
+    <data name="SmartcardWindowTitle" xml:space="preserve">
+        <value>Smart cards and tokens</value>
+    </data>
+    <data name="SmartcardWindowDescription" xml:space="preserve">
+        <value>The private keys stay on the card. The SSH agent uses them after you entered the PIN.</value>
+    </data>
+    <data name="SmartcardWindowRefresh" xml:space="preserve">
+        <value>Read the cards again</value>
+    </data>
+    <data name="SmartcardWindowDriver" xml:space="preserve">
+        <value>Driver (PKCS#11)</value>
+    </data>
+    <data name="SmartcardWindowDriverHint" xml:space="preserve">
+        <value>A library of OpenSC or of the manufacturer of the card.</value>
+    </data>
+    <data name="SmartcardWindowChooseDriver" xml:space="preserve">
+        <value>Choose another driver</value>
+    </data>
+    <data name="SmartcardWindowNoDriver" xml:space="preserve">
+        <value>No driver was found. Install OpenSC, or choose the library of the manufacturer.</value>
+    </data>
+    <data name="SmartcardWindowReading" xml:space="preserve">
+        <value>Reading the cards</value>
+    </data>
+    <data name="SmartcardWindowEmpty" xml:space="preserve">
+        <value>No card with a key was found. Connect the card and read again.</value>
+    </data>
+    <data name="SmartcardWindowCopy" xml:space="preserve">
+        <value>Copy public key</value>
+    </data>
+    <data name="SmartcardWindowInAgent" xml:space="preserve">
+        <value>In the SSH agent</value>
+    </data>
+    <data name="SmartcardWindowAdd" xml:space="preserve">
+        <value>Add the keys to the SSH agent (asks for the PIN)</value>
+    </data>
+    <data name="SmartcardWindowRemove" xml:space="preserve">
+        <value>Remove the keys from the SSH agent</value>
+    </data>
+    <data name="SmartcardPinTitle" xml:space="preserve">
+        <value>PIN of the smart card</value>
+    </data>
+    <data name="SmartcardPinPrompt" xml:space="preserve">
+        <value>Enter the PIN of the smart card. The card locks itself after a few wrong attempts.</value>
+    </data>
+    <data name="KeyErrorSmartcardDriverFailed" xml:space="preserve">
+        <value>{0} cannot be used as a driver for smart cards, or the card did not answer.</value>
+    </data>
+    <data name="KeyErrorSmartcardRefused" xml:space="preserve">
+        <value>The SSH agent did not accept the card. The PIN was wrong, or the agent does not allow drivers in this folder. Check the PIN before you try again, because the card locks itself after a few wrong attempts.</value>
+    </data>
+    <data name="ActivitySmartcardAdded" xml:space="preserve">
+        <value>Keys of the smart card added to the SSH agent</value>
+    </data>
+    <data name="ActivitySmartcardRemoved" xml:space="preserve">
+        <value>Keys of the smart card removed from the SSH agent</value>
+    </data>
+    <data name="ConnectWindowUseAgent" xml:space="preserve">
+        <value>Use the keys of the SSH agent</value>
+    </data>
+    <data name="ConnectWindowUseAgentHint" xml:space="preserve">
+        <value>Also those of smart cards and tokens.</value>
+    </data>
+    <data name="ConnectToServerAgentRefused" xml:space="preserve">
+        <value>The SSH agent did not sign the login. Connect the smart card or the security key, and add the key to the agent again.</value>
+    </data>
 </root>
