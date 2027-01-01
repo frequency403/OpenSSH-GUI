@@ -21,6 +21,7 @@ using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using OpenSSH_GUI.Tests.Headless;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
@@ -62,6 +63,7 @@ public sealed class ImportKeyUiTests : IDisposable
             .Returns(MessageBoxResult.Ok);
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<ActivityLog>();
         services.AddSingleton(_messageBoxes);
         services.AddSingleton(configuration);
         services.AddSingleton(Application.Current!);

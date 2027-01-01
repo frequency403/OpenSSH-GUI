@@ -12,6 +12,7 @@ using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
@@ -23,6 +24,7 @@ namespace OpenSSH_GUI.ViewModels;
 public partial class EditAuthorizedKeysViewModel : ViewModelBase
 {
     private string FilePath { get; } = SshConfigFiles.Authorized_Keys.GetPathOfFile();
+    private readonly ActivityLog _activities;
     private readonly ITextConfigFileService _fileService;
     private readonly ILogger<EditAuthorizedKeysViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
@@ -46,8 +48,10 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
         ITextConfigFileService fileService,
         IMessageBoxProvider messageBoxProvider,
         SshKeyManager sshKeyManager,
-        ServerConnectionService serverConnectionService)
+        ServerConnectionService serverConnectionService,
+        ActivityLog activities)
     {
+        _activities = activities;
         _logger = logger;
         _fileService = fileService;
         _messageBoxProvider = messageBoxProvider;
@@ -85,15 +89,21 @@ public partial class EditAuthorizedKeysViewModel : ViewModelBase
             {
                 var current = await _fileService.ReadAsync(FilePath, cancellationToken);
                 await _fileService.WriteAsync(FilePath, AuthorizedKeysFileLocal.ApplyTo(current), current, cancellationToken);
+                _activities.AddSuccess(string.Format(StringsAndTexts.ActivityFileSaved, FilePath));
             }
 
-            if (AuthorizedKeysFileRemote is { } remote)
+            if (AuthorizedKeysFileRemote is { ChangesMade: true } remote)
+            {
                 await _server!.WriteAuthorizedKeysChangesToServerAsync(remote, cancellationToken);
+                _activities.AddSuccess(string.Format(StringsAndTexts.ActivityFileSavedOnServer, Path.GetFileName(FilePath), _server.ConnectionString));
+            }
+
             return _isSaved = true;
         }
         catch (Exception e)
         {
             _logger.LogError(e, "Error saving authorized keys");
+            _activities.AddFailure(StringsAndTexts.MainWindowEditAuthorizedKeys, e.Message);
             await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
             return false;
         }

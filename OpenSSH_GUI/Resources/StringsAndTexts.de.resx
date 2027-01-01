@@ -120,9 +120,6 @@
     <data name="MainWindowDataGridControlsExportPrivateKeyToolTipText" xml:space="preserve">
         <value>Privatschlüssel exportieren</value>
     </data>
-    <data name="MainWindowDataGridControlsExportPublicKeyToolTipText" xml:space="preserve">
-        <value>Öffentlichen Schlüssel exportieren</value>
-    </data>
     <data name="MainWindowDataGridRowDetailsAbsolutePathText" xml:space="preserve">
         <value>Absoluter Pfad:</value>
     </data>
@@ -574,9 +571,6 @@ eval "$(ssh-agent)"</value>
     <data name="ApplicationSettingsFolderAlreadyAddedText" xml:space="preserve">
         <value>Dieser Ordner ist bereits in den Suchpfaden.</value>
     </data>
-    <data name="MainWindowUploadKey" xml:space="preserve">
-        <value>Öffentlichen Schlüssel auf den verbundenen Server hochladen</value>
-    </data>
     <data name="MainWindowUploadKeyOnServer" xml:space="preserve">
         <value>Der Schlüssel ist auf dem Server bereits eingetragen</value>
     </data>
@@ -917,5 +911,116 @@ eval "$(ssh-agent)"</value>
     </data>
     <data name="KeyErrorNotLoaded" xml:space="preserve">
         <value>Der Schlüssel ist gesperrt oder seine Datei konnte nicht gelesen werden.</value>
+    </data>
+    <data name="MainWindowPublicKey" xml:space="preserve">
+        <value>Öffentlicher Schlüssel</value>
+    </data>
+    <data name="MainWindowPublicKeyCopy" xml:space="preserve">
+        <value>Kopieren</value>
+    </data>
+    <data name="MainWindowPublicKeyShow" xml:space="preserve">
+        <value>Anzeigen</value>
+    </data>
+    <data name="MainWindowPublicKeyExportToFile" xml:space="preserve">
+        <value>In Datei exportieren</value>
+    </data>
+    <data name="MainWindowPublicKeyExportToServer" xml:space="preserve">
+        <value>Auf Server exportieren</value>
+    </data>
+    <data name="MainWindowPublicKeyNotConnected" xml:space="preserve">
+        <value>Stellen Sie zuerst eine Verbindung zu einem Server her</value>
+    </data>
+    <data name="MainWindowShowPublicKey" xml:space="preserve">
+        <value>Öffentlichen Schlüssel anzeigen</value>
+    </data>
+    <data name="MainWindowActivities" xml:space="preserve">
+        <value>Verlauf</value>
+    </data>
+    <data name="ActivityLoadingKeys" xml:space="preserve">
+        <value>Laden der Schlüssel</value>
+    </data>
+    <data name="ActivityKeysLoaded" xml:space="preserve">
+        <value>Schlüssel geladen: {0}</value>
+    </data>
+    <data name="ActivityConnected" xml:space="preserve">
+        <value>Verbunden mit {0}</value>
+    </data>
+    <data name="ActivityDisconnected" xml:space="preserve">
+        <value>Verbindung zu {0} geschlossen</value>
+    </data>
+    <data name="ActivityConnectionLost" xml:space="preserve">
+        <value>Verbindung zu {0} verloren</value>
+    </data>
+    <data name="ActivityPublicKeyCopied" xml:space="preserve">
+        <value>Öffentlicher Schlüssel von {0} kopiert</value>
+    </data>
+    <data name="ActivityPublicKeyExported" xml:space="preserve">
+        <value>Öffentlicher Schlüssel von {0} nach {1} exportiert</value>
+    </data>
+    <data name="ActivityUploadingKey" xml:space="preserve">
+        <value>Export des öffentlichen Schlüssels von {0} auf {1}</value>
+    </data>
+    <data name="ActivityCreatingBackup" xml:space="preserve">
+        <value>Erstellen eines Backups</value>
+    </data>
+    <data name="ActivityFileSaved" xml:space="preserve">
+        <value>{0} gespeichert</value>
+    </data>
+    <data name="ActivityFileSavedOnServer" xml:space="preserve">
+        <value>{0} auf {1} gespeichert</value>
+    </data>
+    <data name="ActivityKeyCreating" xml:space="preserve">
+        <value>Erstellen von {0}</value>
+    </data>
+    <data name="ActivityKeyCreated" xml:space="preserve">
+        <value>{0} erstellt</value>
+    </data>
+    <data name="ActivityKeyImported" xml:space="preserve">
+        <value>{0} importiert</value>
+    </data>
+    <data name="ActivityKeyDeleted" xml:space="preserve">
+        <value>{0} gelöscht</value>
+    </data>
+    <data name="ActivityKeyUnlocked" xml:space="preserve">
+        <value>{0} entsperrt</value>
+    </data>
+    <data name="ActivityKeyLocked" xml:space="preserve">
+        <value>{0} gesperrt</value>
+    </data>
+    <data name="ActivityKeyRenamed" xml:space="preserve">
+        <value>{0} in {1} umbenannt</value>
+    </data>
+    <data name="ActivityKeyConverted" xml:space="preserve">
+        <value>{0} in {1} umgewandelt</value>
+    </data>
+    <data name="ActivityKeyPassphraseChanged" xml:space="preserve">
+        <value>Passphrase von {0} geändert</value>
+    </data>
+    <data name="ActivityPermissionsRestricted" xml:space="preserve">
+        <value>Dateirechte von {0} eingeschränkt</value>
+    </data>
+    <data name="ActivityGitTestingLogin" xml:space="preserve">
+        <value>Test der Anmeldung bei {0}</value>
+    </data>
+    <data name="ActivityGitSigning" xml:space="preserve">
+        <value>Git signiert Commits mit {0}</value>
+    </data>
+    <data name="ActivitySavingSshdConfig" xml:space="preserve">
+        <value>Speichern der SSH-Server-Konfiguration: {0}</value>
+    </data>
+    <data name="ActivitySshdConfigSaved" xml:space="preserve">
+        <value>SSH-Server-Konfiguration gespeichert: {0}</value>
+    </data>
+    <data name="ActivityAgentKeyAdded" xml:space="preserve">
+        <value>{0} zum SSH-Agent hinzugefügt</value>
+    </data>
+    <data name="ActivityAgentKeyRemoved" xml:space="preserve">
+        <value>{0} aus dem SSH-Agent entfernt</value>
+    </data>
+    <data name="ActivityAgentCleared" xml:space="preserve">
+        <value>Alle Schlüssel aus dem SSH-Agent entfernt</value>
+    </data>
+    <data name="ActivityConnecting" xml:space="preserve">
+        <value>Verbindungsaufbau zu {0}</value>
     </data>
 </root>

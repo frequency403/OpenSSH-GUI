@@ -483,12 +483,6 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string MainWindowDataGridControlsExportPublicKeyToolTipText {
-            get {
-                return ResourceManager.GetString("MainWindowDataGridControlsExportPublicKeyToolTipText", resourceCulture);
-            }
-        }
-        
         public static string MainWindowDataGridRowDetailsAbsolutePathText {
             get {
                 return ResourceManager.GetString("MainWindowDataGridRowDetailsAbsolutePathText", resourceCulture);
@@ -1173,12 +1167,6 @@ namespace OpenSSH_GUI.Resources {
             }
         }
         
-        public static string MainWindowUploadKey {
-            get {
-                return ResourceManager.GetString("MainWindowUploadKey", resourceCulture);
-            }
-        }
-        
         public static string MainWindowCreateBackupToolTip {
             get {
                 return ResourceManager.GetString("MainWindowCreateBackupToolTip", resourceCulture);
@@ -1818,6 +1806,228 @@ namespace OpenSSH_GUI.Resources {
         public static string MainWindowCopyPublicKey {
             get {
                 return ResourceManager.GetString("MainWindowCopyPublicKey", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowPublicKey {
+            get {
+                return ResourceManager.GetString("MainWindowPublicKey", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowPublicKeyCopy {
+            get {
+                return ResourceManager.GetString("MainWindowPublicKeyCopy", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowPublicKeyShow {
+            get {
+                return ResourceManager.GetString("MainWindowPublicKeyShow", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowPublicKeyExportToFile {
+            get {
+                return ResourceManager.GetString("MainWindowPublicKeyExportToFile", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowPublicKeyExportToServer {
+            get {
+                return ResourceManager.GetString("MainWindowPublicKeyExportToServer", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowPublicKeyNotConnected {
+            get {
+                return ResourceManager.GetString("MainWindowPublicKeyNotConnected", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowShowPublicKey {
+            get {
+                return ResourceManager.GetString("MainWindowShowPublicKey", resourceCulture);
+            }
+        }
+        
+        public static string MainWindowActivities {
+            get {
+                return ResourceManager.GetString("MainWindowActivities", resourceCulture);
+            }
+        }
+        
+        public static string ActivityLoadingKeys {
+            get {
+                return ResourceManager.GetString("ActivityLoadingKeys", resourceCulture);
+            }
+        }
+        
+        public static string ActivityKeysLoaded {
+            get {
+                return ResourceManager.GetString("ActivityKeysLoaded", resourceCulture);
+            }
+        }
+        
+        public static string ActivityConnected {
+            get {
+                return ResourceManager.GetString("ActivityConnected", resourceCulture);
+            }
+        }
+        
+        public static string ActivityDisconnected {
+            get {
+                return ResourceManager.GetString("ActivityDisconnected", resourceCulture);
+            }
+        }
+        
+        public static string ActivityConnectionLost {
+            get {
+                return ResourceManager.GetString("ActivityConnectionLost", resourceCulture);
+            }
+        }
+        
+        public static string ActivityPublicKeyCopied {
+            get {
+                return ResourceManager.GetString("ActivityPublicKeyCopied", resourceCulture);
+            }
+        }
+        
+        public static string ActivityPublicKeyExported {
+            get {
+                return ResourceManager.GetString("ActivityPublicKeyExported", resourceCulture);
+            }
+        }
+        
+        public static string ActivityUploadingKey {
+            get {
+                return ResourceManager.GetString("ActivityUploadingKey", resourceCulture);
+            }
+        }
+        
+        public static string ActivityCreatingBackup {
+            get {
+                return ResourceManager.GetString("ActivityCreatingBackup", resourceCulture);
+            }
+        }
+        
+        public static string ActivityFileSaved {
+            get {
+                return ResourceManager.GetString("ActivityFileSaved", resourceCulture);
+            }
+        }
+        
+        public static string ActivityFileSavedOnServer {
+            get {
+                return ResourceManager.GetString("ActivityFileSavedOnServer", resourceCulture);
+            }
+        }
+        
+        public static string ActivityKeyCreating {
+            get {
+                return ResourceManager.GetString("ActivityKeyCreating", resourceCulture);
+            }
+        }
+        
+        public static string ActivityKeyCreated {
+            get {
+                return ResourceManager.GetString("ActivityKeyCreated", resourceCulture);
+            }
+        }
+        
+        public static string ActivityKeyImported {
+            get {
+                return ResourceManager.GetString("ActivityKeyImported", resourceCulture);
+            }
+        }
+        
+        public static string ActivityKeyDeleted {
+            get {
+                return ResourceManager.GetString("ActivityKeyDeleted", resourceCulture);
+            }
+        }
+        
+        public static string ActivityKeyUnlocked {
+            get {
+                return ResourceManager.GetString("ActivityKeyUnlocked", resourceCulture);
+            }
+        }
+        
+        public static string ActivityKeyLocked {
+            get {
+                return ResourceManager.GetString("ActivityKeyLocked", resourceCulture);
+            }
+        }
+        
+        public static string ActivityKeyRenamed {
+            get {
+                return ResourceManager.GetString("ActivityKeyRenamed", resourceCulture);
+            }
+        }
+        
+        public static string ActivityKeyConverted {
+            get {
+                return ResourceManager.GetString("ActivityKeyConverted", resourceCulture);
+            }
+        }
+        
+        public static string ActivityKeyPassphraseChanged {
+            get {
+                return ResourceManager.GetString("ActivityKeyPassphraseChanged", resourceCulture);
+            }
+        }
+        
+        public static string ActivityPermissionsRestricted {
+            get {
+                return ResourceManager.GetString("ActivityPermissionsRestricted", resourceCulture);
+            }
+        }
+        
+        public static string ActivityGitTestingLogin {
+            get {
+                return ResourceManager.GetString("ActivityGitTestingLogin", resourceCulture);
+            }
+        }
+        
+        public static string ActivityGitSigning {
+            get {
+                return ResourceManager.GetString("ActivityGitSigning", resourceCulture);
+            }
+        }
+        
+        public static string ActivitySavingSshdConfig {
+            get {
+                return ResourceManager.GetString("ActivitySavingSshdConfig", resourceCulture);
+            }
+        }
+        
+        public static string ActivitySshdConfigSaved {
+            get {
+                return ResourceManager.GetString("ActivitySshdConfigSaved", resourceCulture);
+            }
+        }
+        
+        public static string ActivityAgentKeyAdded {
+            get {
+                return ResourceManager.GetString("ActivityAgentKeyAdded", resourceCulture);
+            }
+        }
+        
+        public static string ActivityAgentKeyRemoved {
+            get {
+                return ResourceManager.GetString("ActivityAgentKeyRemoved", resourceCulture);
+            }
+        }
+        
+        public static string ActivityAgentCleared {
+            get {
+                return ResourceManager.GetString("ActivityAgentCleared", resourceCulture);
+            }
+        }
+        
+        public static string ActivityConnecting {
+            get {
+                return ResourceManager.GetString("ActivityConnecting", resourceCulture);
             }
         }
     }

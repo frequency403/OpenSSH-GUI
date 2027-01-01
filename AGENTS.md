@@ -92,7 +92,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
 - initializes SSH.NET logging (`SshNetLoggingConfiguration.InitializeLogging`);
 - applies theme, font size and log level from config (`IMutableConfiguration<ApplicationConfiguration>.Current`);
 - resolves `MainWindow` with `ResolveViewAsync`;
-- runs `SshKeyManager.InitialSearchAsync` when the window opens.
+- runs `MainWindowViewModel.LoadKeysAsync` when the window opens.
 
 ### Dependency injection
 - App service registrations live in `OpenSSH_GUI/Extensions/DependencyInjectionExtensions.cs` (`RegisterOpenSshGuiServices`). Exceptions: `Program.cs` registers the bootstrap `LoggingLevelSwitch`, and Core's `AddMutableConfiguration<T>()` registers options (with `ValidateOnStart`), `JsonFileConfigurationWriter<T>` and `IMutableConfiguration<T>`. Core has no `AddCore()`.
@@ -163,6 +163,7 @@ Key file names: only `.pub` and `.ppk` at the end are extensions, other dots bel
   - Do not set a fixed `Height` on a control with text. Use `Auto` rows, and `SharedSizeGroup` to align columns of different rows.
   - `MainWindow.FoldColumns` moves the comment and the fingerprint below the file name when the key list is too narrow for their columns. If you change the columns, adapt its limits.
 - **Keyboard and screen readers:** buttons without text and all input fields need `AutomationProperties.Name` with a resx string (checked by `KeyFileEditorsUiTests`). `SubmitButtons.UseDefaultKeys` binds Enter and Escape; do not set it in windows that edit files, because Enter would save without asking. The shortcuts of the main window are in `Resources/Shortcuts.cs`, and `MainWindow.OnKeyDown` runs them; menus show them with `InputGesture`.
+- **Activities:** the status bar of the main window shows the `ActivityLog` (`OpenSSH_GUI/Services/`), and a click opens its history. Add an entry for every action that changes something or takes time: `using var activity = activities.Start(...)` with `Succeed` or `Fail`, or `AddSuccess` and `AddFailure`. Without a result, the entry disappears, for example after a cancellation. It does not replace the dialog of an error or a question. Entries stay in memory; never put passphrases, passwords or the content of keys into them, and do not log them or add them to `ErrorReport`.
 - **Progress:** the submit button of `SubmitButtons` spins while its command is executing. `ConnectToServerViewModel` connects outside of the command, because the cancel button uses the same command and has to work meanwhile.
 - **Namespaces and files:** file-scoped namespaces matching the folder. Views in `Views/*Window.axaml`, ViewModels in `ViewModels/*ViewModel.cs`, reusable controls in `OpenSSH_GUI/Resources/Controls/`.
 - **Async:** pass `CancellationToken` through; use `IAsyncEnumerable` with `[EnumeratorCancellation]`. `ValueTask` is used in `SshKeyManager`, the generator, `InitializeAsync` and `ResolveViewAsync`; dialog (`IMessageBoxProvider`), config (`IMutableConfiguration<T>`), trust-prompt (`IHostKeyTrustPrompt`) interfaces and `BooleanSubmitAsync` use `Task`. Match the signature of the interface you implement.

@@ -9,6 +9,7 @@ using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using OpenSSH_GUI.SshConfig.Models;
 using ReactiveUI;
 using ReactiveUI.Primitives;
@@ -21,6 +22,7 @@ namespace OpenSSH_GUI.ViewModels;
 [UsedImplicitly]
 public sealed partial class ConnectToServerViewModel : ViewModelBase
 {
+    private readonly ActivityLog _activities;
     private readonly IConfiguration _configuration;
     private readonly ILogger<ConnectToServerViewModel> _logger;
     private readonly ServerConnectionService _serverConnectionService;
@@ -65,8 +67,10 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
     public ConnectToServerViewModel(ILogger<ConnectToServerViewModel> logger,
         ServerConnectionService serverConnectionService,
         IConfiguration configuration,
-        SshKeyManager sshKeyManager)
+        SshKeyManager sshKeyManager,
+        ActivityLog activities)
     {
+        _activities = activities;
         _logger = logger;
         _configuration = configuration;
         _serverConnectionService = serverConnectionService;
@@ -192,6 +196,7 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         using var cancellation = new CancellationTokenSource();
         _connecting = cancellation;
         ErrorMessage = null;
+        Activity? activity = null;
         try
         {
             var credentials = getCredentials();
@@ -200,21 +205,27 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
                 ? string.Format(StringsAndTexts.ConnectToServerConnecting, server)
                 : string.Format(
                     StringsAndTexts.ConnectToServerConnectingWithJumpHosts, server, string.Join(", ", credentials.JumpHosts.Select(jumpHost => jumpHost.Hostname)));
+            activity = _activities.Start(string.Format(StringsAndTexts.ActivityConnecting, server));
             IsConnecting = true;
             if (await _serverConnectionService.EstablishConnection(credentials, cancellation.Token))
             {
+                activity.Succeed(string.Format(StringsAndTexts.ActivityConnected, server));
                 RequestClose();
                 return;
             }
 
             ErrorMessage = StringsAndTexts.ConnectToServerConnectionFailed;
+            activity.Fail(null);
         }
         catch (Exception e)
         {
-            if (!cancellation.IsCancellationRequested) ErrorMessage = e.Message;
+            if (cancellation.IsCancellationRequested) return;
+            ErrorMessage = e.Message;
+            activity?.Fail(e.Message);
         }
         finally
         {
+            activity?.Dispose();
             _connecting = null;
             IsConnecting = false;
         }

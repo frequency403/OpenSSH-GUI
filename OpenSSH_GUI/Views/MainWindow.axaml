@@ -7,6 +7,7 @@
         xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"
         xmlns:converters="clr-namespace:OpenSSH_GUI.Converters"
         xmlns:sys="clr-namespace:System;assembly=mscorlib"
+        xmlns:services="clr-namespace:OpenSSH_GUI.Services"
         xmlns:keys="clr-namespace:OpenSSH_GUI.Core.Lib.Keys;assembly=OpenSSH_GUI.Core"
         mc:Ignorable="d" d:DesignWidth="1250" d:DesignHeight="450"
         x:Class="OpenSSH_GUI.Views.MainWindow"
@@ -16,7 +17,25 @@
         MinWidth="680"
         MinHeight="300"
         Title="{Binding WindowTitle}">
+    <Window.Resources>
+        <DataTemplate x:Key="ActivityIcon" DataType="services:Activity">
+            <Panel VerticalAlignment="Center">
+                <materialIcons:MaterialIcon Kind="Refresh" Animation="Spin" Foreground="{DynamicResource ConnectingBrush}"
+                                            IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static services:ActivityState.Running}}" />
+                <materialIcons:MaterialIcon Kind="Check" Foreground="{DynamicResource ConnectedBrush}"
+                                            IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static services:ActivityState.Succeeded}}" />
+                <materialIcons:MaterialIcon Kind="AlertCircleOutline" Foreground="{DynamicResource DangerBrush}"
+                                            IsVisible="{Binding State, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static services:ActivityState.Failed}}" />
+            </Panel>
+        </DataTemplate>
+    </Window.Resources>
     <Window.Styles>
+        <Style Selector="FlyoutPresenter.activities">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MaxWidth" Value="640" />
+            <Setter Property="MaxHeight" Value="320" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
         <Style Selector="DataGrid">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="RowBackground" Value="Transparent" />
@@ -66,7 +85,7 @@
         </Style>
     </Window.Styles>
 
-    <Grid RowDefinitions="Auto *" RowSpacing="8" Margin="20 8 20 20">
+    <Grid RowDefinitions="Auto * Auto" RowSpacing="8" Margin="20 8">
         <Grid Grid.Row="0" ColumnDefinitions="Auto * Auto" MinHeight="40">
             <StackPanel Orientation="Horizontal" Spacing="4">
 
@@ -381,10 +400,10 @@
                                 <materialIcons:MaterialIcon Kind="ContentCopy" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Name="ExportPublicMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPublicKeyToolTipText}" IsEnabled="{Binding !SelectedKey.NeedsPassword}"
+                        <MenuItem Name="ExportPublicMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowShowPublicKey}" IsEnabled="{Binding !SelectedKey.NeedsPassword}"
                                   Command="{Binding ShowPublicKeyExportWindowCommand}" CommandParameter="{Binding SelectedKey}">
                             <MenuItem.Icon>
-                                <materialIcons:MaterialIcon Kind="KeyOutline" />
+                                <materialIcons:MaterialIcon Kind="EyeOutline" />
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Name="ExportPrivateMenuItem" Header="{x:Static openSshGui:StringsAndTexts.MainWindowDataGridControlsExportPrivateKeyToolTipText}" IsEnabled="{Binding !SelectedKey.NeedsPassword}"
@@ -499,7 +518,7 @@
                     </DataGridTemplateColumn>
 
                     <!-- Export / Actions column -->
-                    <DataGridTemplateColumn Width="Auto" MinWidth="290" CanUserSort="False" CanUserResize="False"
+                    <DataGridTemplateColumn Width="Auto" MinWidth="200" CanUserSort="False" CanUserResize="False"
                                             CanUserReorder="False" CellTemplate="{StaticResource SshKeyExportButtons}">
                         <DataGridTemplateColumn.Header>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Spacing="6" Margin="0">
@@ -534,9 +553,43 @@
             </StackPanel>
         </StackPanel>
 
+        <!-- What the application is doing or did last. A click shows the history. -->
+        <Button Name="StatusBar" Grid.Row="2" Classes="quiet" Padding="8 4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowActivities}"
+                ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowActivities}" ToolTip.Placement="Top">
+            <Button.Flyout>
+                <Flyout Placement="TopEdgeAlignedRight" FlyoutPresenterClasses="activities">
+                    <ItemsControl Name="ActivityList" Grid.IsSharedSizeScope="True" ItemsSource="{Binding Activities.Entries}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="services:Activity">
+                                <Border Classes="row" MinHeight="36">
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" SharedSizeGroup="Time" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Classes="label" VerticalAlignment="Center" Text="{Binding Time, StringFormat={}{0:T}}" />
+                                        <ContentControl Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource ActivityIcon}" />
+                                        <SelectableTextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding Text}" TextWrapping="Wrap" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Flyout>
+            </Button.Flyout>
+            <Grid ColumnDefinitions="Auto * Auto" ColumnSpacing="8">
+                <ContentControl Content="{Binding Activities.Current}" ContentTemplate="{StaticResource ActivityIcon}" />
+                <TextBlock Name="StatusText" Grid.Column="1" Classes="label" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1"
+                           AutomationProperties.LiveSetting="Polite" Text="{Binding Activities.Current.Text}" />
+                <materialIcons:MaterialIcon Grid.Column="2" Kind="History" Foreground="{DynamicResource ForegroundSecondaryBrush}" />
+            </Grid>
+        </Button>
+
         <!-- Shown while files are dragged over the window -->
 
-        <Border Name="DropHint" Grid.Row="0" Grid.RowSpan="2" IsVisible="False" IsHitTestVisible="False"
+        <Border Name="DropHint" Grid.Row="0" Grid.RowSpan="3" IsVisible="False" IsHitTestVisible="False"
                 Background="{DynamicResource OverlayBrush}" BorderBrush="{DynamicResource PrimaryBrush}" BorderThickness="2" CornerRadius="5">
             <materialIcons:MaterialIcon Kind="Import" Width="64" Height="64" Foreground="{DynamicResource PrimaryBrush}" />
         </Border>

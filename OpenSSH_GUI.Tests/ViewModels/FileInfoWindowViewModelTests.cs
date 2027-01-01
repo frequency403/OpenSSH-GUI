@@ -5,6 +5,7 @@ using NSubstitute;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Services;
+using OpenSSH_GUI.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
@@ -32,6 +33,7 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
         Environment.SetEnvironmentVariable(HomeVariable, _home.FullName);
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<ActivityLog>();
         services.AddSingleton(Application.Current!);
         services.AddSingleton(_messageBoxes);
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());

@@ -14,6 +14,7 @@ using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Agent;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Services;
+using OpenSSH_GUI.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.ViewModels;
@@ -45,6 +46,7 @@ public sealed class SshAgentWindowUiTests : IDisposable
 
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<ActivityLog>();
         services.AddSingleton(Application.Current!);
         services.AddSingleton(_agent);
         services.AddSingleton(_messageBoxes);

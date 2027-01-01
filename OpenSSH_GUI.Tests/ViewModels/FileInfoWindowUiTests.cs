@@ -15,6 +15,7 @@ using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
 using Shouldly;
@@ -39,6 +40,7 @@ public sealed class FileInfoWindowUiTests : IDisposable
 
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<ActivityLog>();
         services.AddSingleton(Application.Current!);
         services.AddSingleton(_messageBoxes);
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());

@@ -116,7 +116,13 @@ The main window lists all discovered SSH keys in a table. Each row shows:
 - File name; the tooltip shows the complete path
 - SHA-256 fingerprint
 - Comment
-- Action buttons: upload the public key to the server (only while connected), copy the public key to the clipboard, export public key, export private key, set up the key for GitHub, GitLab and Git, open FileInfo window
+- Action buttons: a menu for the public key, export private key, set up the key for GitHub, GitLab and Git, open FileInfo window
+
+The menu of the green button with the key copies the public key, shows it, exports it to a `.pub` file or [exports it to the connected server](#upload-a-key-to-a-server). The file is useful for keys in the PuTTY format, which have none. Up to version 4.0, there are separate buttons to copy, show and upload the public key, and no export to a file.
+
+![Menu for the public key](images/public-key-menu.png)
+
+From version 4.1.0, the line at the bottom shows what the application is doing and the last result. A click on it opens the history with the time of each entry. It contains no passphrases, passwords or keys. It is only in memory and is gone when you close the application.
 
 The search field in the toolbar shows only the keys whose type, file name, fingerprint or comment contains the text. Escape clears it.
 
@@ -132,7 +138,7 @@ A double click on a key opens its details, and a right click opens a menu with i
 
 On macOS, use Cmd instead of Ctrl.
 
-The fingerprint is also shown for locked keys. The exception is a locked key in an older PEM format without a `.pub` file. The buttons to copy and export work after you unlocked the key. The clipboard history of Windows and KDE does not keep a copied private key.
+The fingerprint is also shown for locked keys. The exception is a locked key in an older PEM format without a `.pub` file. The buttons for the public and the private key work after you unlocked the key. The clipboard history of Windows and KDE does not keep a copied private key.
 
 Keys are recognized by their content, so names with dots such as `server.example.com` work. Backup copies (`.bak`, `.old`) are left out.
 
@@ -191,7 +197,7 @@ The Flatpak version cannot ask for administrator rights. Change the owner in a t
 
 ![Question before a key is uploaded to the connected server](images/upload-key.png)
 
-This works from version 3.8.0. [Connect to the server](#connect-to-server) first. Then each key has a green button with a cloud. A key with a passphrase must be unlocked before. After a confirmation, the public key is added to `~/.ssh/authorized_keys` on the connected server, like with `ssh-copy-id`. Existing lines are kept, and the button is disabled for a key that is already there. The application reads the file again when you return to its main window from another application, so it also notices changes that were made elsewhere.
+This works from version 3.8.0. [Connect to the server](#connect-to-server) first. Then choose "Export to server" in the menu of the green button with the key. Up to version 4.0, use the green button with a cloud instead. A key with a passphrase must be unlocked before. After a confirmation, the public key is added to `~/.ssh/authorized_keys` on the connected server, like with `ssh-copy-id`. Existing lines are kept, and the entry is disabled for a key that is already there. The application reads the file again when you return to its main window from another application, so it also notices changes that were made elsewhere.
 
 Afterwards the application logs in with the key as a test and shows the result. The open connection stays as it is.
 

@@ -16,6 +16,7 @@ using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using OpenSSH_GUI.Resources.Controls;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
@@ -43,6 +44,7 @@ public sealed class EditSshConfigWindowUiTests : IDisposable
 
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<ActivityLog>();
         services.AddSingleton(_messageBoxes);
         services.AddSingleton(Application.Current!);
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());

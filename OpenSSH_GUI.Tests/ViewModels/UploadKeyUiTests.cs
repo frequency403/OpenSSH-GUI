@@ -20,6 +20,7 @@ using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using OpenSSH_GUI.SshConfig.Extensions;
 using OpenSSH_GUI.Tests.Core.Services;
 using OpenSSH_GUI.Tests.Headless;
@@ -57,6 +58,7 @@ public sealed class UploadKeyUiTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton(messageBoxes);
         services.AddLogging();
+        services.AddSingleton<ActivityLog>();
         services.AddSingleton(Application.Current!);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddSshConfig(LocalPath(".ssh", "config"), true, false).Build());
         services.AddSingleton(prompt);
@@ -101,52 +103,90 @@ public sealed class UploadKeyUiTests : IDisposable
         window.Show();
         Dispatcher.UIThread.RunJobs();
         var button = window.GetVisualDescendants().OfType<Button>()
-            .Single(button => button.Name == "UploadKeyButton" && ReferenceEquals(button.DataContext, login));
-        button.IsEffectivelyVisible.ShouldBeFalse();
+            .Single(button => button.Name == "PublicKeyButton" && ReferenceEquals(button.DataContext, login));
+        var upload = button.Flyout.ShouldBeOfType<MenuFlyout>().Items.OfType<MenuItem>().Single(item => item.Name == "UploadPublicKeyItem");
+        ExpectUpload(StringsAndTexts.MainWindowPublicKeyNotConnected);
 
         var service = _services.GetRequiredService<ServerConnectionService>();
         await ConnectAsync();
 
         _answer = MessageBoxResult.No;
-        await PressAsync(window, button, 1);
+        await UploadAsync(1);
         _messages.ShouldBe([string.Format(StringsAndTexts.MainWindowUploadKeyQuestion, "id_login", $"{Environment.UserName}@127.0.0.1")]);
         File.Exists(RemotePath(".ssh", "authorized_keys")).ShouldBeFalse();
 
         _answer = MessageBoxResult.Yes;
-        await PressAsync(window, button, 3);
+        await UploadAsync(3);
         _messages[^1].ShouldBe($"{StringsAndTexts.MainWindowUploadKeyAdded} {StringsAndTexts.MainWindowUploadKeyLoginSucceeded}");
         var publicKey = (await File.ReadAllTextAsync($"{login.AbsoluteFilePath}.pub", Token)).Trim();
         (await File.ReadAllTextAsync(RemotePath(".ssh", "authorized_keys"), Token)).ShouldBe($"{publicKey}\n");
 
-        await WaitAsync(() => !button.IsEffectivelyEnabled);
-        ToolTip.SetIsOpen(button, true);
-        Dispatcher.UIThread.RunJobs();
-        ((Control)ToolTip.GetTip(button)!).GetVisualDescendants().OfType<Label>().Where(label => label.IsEffectivelyVisible)
-            .Select(label => label.Content).ShouldBe([StringsAndTexts.MainWindowUploadKey, StringsAndTexts.MainWindowUploadKeyOnServer]);
-        ToolTip.SetIsOpen(button, false);
+        ExpectUpload(StringsAndTexts.MainWindowUploadKeyOnServer);
 
         // The key is known again after a new connection, and it can be uploaded again after it was removed from the server.
         await service.CloseConnectionAsync(Token);
         await ConnectAsync();
-        button.IsEffectivelyEnabled.ShouldBeFalse();
+        ExpectUpload(StringsAndTexts.MainWindowUploadKeyOnServer);
         var authorizedKeys = await service.ServerConnection!.GetAuthorizedKeysFromServerAsync(Token);
         authorizedKeys.AuthorizedKeys.ShouldHaveSingleItem().MarkedForDeletion = true;
         await service.ServerConnection!.WriteAuthorizedKeysChangesToServerAsync(authorizedKeys, Token);
-        await WaitAsync(() => button.IsEffectivelyEnabled);
+        ExpectUpload(null);
 
         // Another program adds the key.
         await File.WriteAllTextAsync(RemotePath(".ssh", "authorized_keys"), $"{publicKey}\n", Token);
         window.Activate();
-        await WaitAsync(() => !button.IsEffectivelyEnabled);
+        await WaitAsync(() => service.ServerConnection.AuthorizedKeyBlobs is { Count: > 0 });
+        ExpectUpload(StringsAndTexts.MainWindowUploadKeyOnServer);
 
-        await service.CloseConnectionAsync(Token);
-        await WaitAsync(() => !button.IsEffectivelyVisible);
+        // The history names a connection that the user did not close.
+        var activities = window.ViewModel!.Activities;
+        activities.Entries.ShouldNotContain(entry => entry.State == ActivityState.Failed);
+        _server.Kill();
+        await WaitAsync(() => activities.Current is { State: ActivityState.Failed });
+        activities.Current!.Text.ShouldBe(string.Format(StringsAndTexts.ActivityConnectionLost, $"{Environment.UserName}@127.0.0.1"));
+        ExpectUpload(StringsAndTexts.MainWindowPublicKeyNotConnected);
         window.Close();
 
         async Task ConnectAsync()
         {
             (await service.EstablishConnection(new KeyConnectionCredentials(_server.Address, Environment.UserName, login), Token)).ShouldBeTrue();
-            await WaitAsync(() => button.IsEffectivelyVisible);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        async Task UploadAsync(int expectedMessages)
+        {
+            OpenMenu();
+            upload.IsEffectivelyEnabled.ShouldBeTrue();
+            upload.Command!.Execute(upload.CommandParameter);
+            await WaitAsync(() => _messages.Count >= expectedMessages);
+            button.Flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        // The entries only know their state while the menu is open.
+        void OpenMenu()
+        {
+            button.Focus(NavigationMethod.Tab).ShouldBeTrue();
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        void ExpectUpload(string? reasonWhyDisabled)
+        {
+            OpenMenu();
+            upload.IsEffectivelyEnabled.ShouldBe(reasonWhyDisabled is null);
+            ToolTip.GetServiceEnabled(upload).ShouldBe(reasonWhyDisabled is not null);
+            if (reasonWhyDisabled is not null)
+            {
+                ToolTip.SetIsOpen(upload, true);
+                Dispatcher.UIThread.RunJobs();
+                ((Control)ToolTip.GetTip(upload)!).GetVisualDescendants().OfType<Label>().Where(label => label.IsEffectivelyVisible)
+                    .Select(label => label.Content).ShouldBe([reasonWhyDisabled]);
+                ToolTip.SetIsOpen(upload, false);
+            }
+
+            button.Flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
         }
     }
 
@@ -159,14 +199,6 @@ public sealed class UploadKeyUiTests : IDisposable
         (await manager.GenerateNewKey(path, new SshKeyGenerateInfo(SshKeyType.ED25519))).ThrowIfFailure();
         Dispatcher.UIThread.RunJobs();
         return manager.SshKeys.Single(key => key.AbsoluteFilePath == path);
-    }
-
-    private async Task PressAsync(MainWindow window, Button button, int expectedMessages)
-    {
-        await WaitAsync(() => button.IsEffectivelyEnabled);
-        button.Focus(NavigationMethod.Tab).ShouldBeTrue();
-        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-        await WaitAsync(() => _messages.Count >= expectedMessages);
     }
 
     private static async Task WaitAsync(Func<bool> condition)

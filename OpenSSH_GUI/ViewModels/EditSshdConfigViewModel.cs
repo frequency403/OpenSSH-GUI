@@ -10,6 +10,7 @@ using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Extensions;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using OpenSSH_GUI.SshConfig.Editing;
 using ReactiveUI;
 using ReactiveUI.Primitives;
@@ -25,6 +26,7 @@ public sealed partial class EditSshdConfigViewModel : ViewModelBase
     private const string Yes = "yes";
     private const string No = "no";
 
+    private readonly ActivityLog _activities;
     private readonly ILogger<EditSshdConfigViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
     private readonly ISshdConfigService _service;
@@ -46,8 +48,10 @@ public sealed partial class EditSshdConfigViewModel : ViewModelBase
     private SshdConfigSession? _session;
 
     public EditSshdConfigViewModel(
-        ILogger<EditSshdConfigViewModel> logger, ISshdConfigService service, IMessageBoxProvider messageBoxProvider, ServerConnectionService connections)
+        ILogger<EditSshdConfigViewModel> logger, ISshdConfigService service, IMessageBoxProvider messageBoxProvider, ServerConnectionService connections,
+        ActivityLog activities)
     {
+        _activities = activities;
         _logger = logger;
         _service = service;
         _messageBoxProvider = messageBoxProvider;
@@ -133,10 +137,12 @@ public sealed partial class EditSshdConfigViewModel : ViewModelBase
             return false;
 
         IsIdle = false;
+        using var activity = _activities.Start(string.Format(StringsAndTexts.ActivitySavingSshdConfig, _loadedLocation?.Name));
         try
         {
             var files = CurrentFiles;
             var effective = await _service.SaveAsync(_session!, files, cancellationToken);
+            activity.Succeed(string.Format(StringsAndTexts.ActivitySshdConfigSaved, _loadedLocation?.Name));
             var ineffective = Fields.Where(field => field.HasChoices && SshdConfigTextEditor.Find(files, field.Keyword) is { } wanted &&
                                                     effective[field.Keyword] is { } used && !used.Equals(wanted.Text, StringComparison.OrdinalIgnoreCase))
                 .Select(field => $"{field.Keyword} {effective[field.Keyword]}").ToArray();
@@ -154,6 +160,7 @@ public sealed partial class EditSshdConfigViewModel : ViewModelBase
         {
             _logger.LogError(e, "Error saving the sshd configuration");
             ErrorText = GetText(e);
+            activity.Fail(ErrorText);
         }
         finally
         {

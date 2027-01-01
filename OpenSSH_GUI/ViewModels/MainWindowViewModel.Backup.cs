@@ -29,6 +29,7 @@ public partial class MainWindowViewModel
     private async Task CreateBackupAsync(CancellationToken cancellationToken = default)
     {
         var title = StringsAndTexts.MainWindowCreateBackupTitle;
+        using var activity = Activities.Start(StringsAndTexts.ActivityCreatingBackup);
         try
         {
             if (GetTopLevel() is not { StorageProvider: { } storageProvider }) return;
@@ -56,6 +57,8 @@ public partial class MainWindowViewModel
                 await stream.WriteAsync(backup.Content, cancellationToken);
             }
 
+            activity.Succeed(string.Format(StringsAndTexts.ActivityFileSaved, file.TryGetLocalPath() ?? file.Name));
+
             var hint = StringsAndTexts.MainWindowBackupPasswordHint;
             if (backup.MissingIncludes.Count > 0)
                 hint = string.Join(Environment.NewLine, [hint, string.Empty, StringsAndTexts.MainWindowBackupMissingIncludes, ..backup.MissingIncludes]);
@@ -65,6 +68,7 @@ public partial class MainWindowViewModel
         catch (Exception e)
         {
             _logger.LogError(e, "Error creating a backup");
+            activity.Fail(e.Message);
             await _messageBoxProvider.ShowErrorMessageBoxAsync(e);
         }
     }
@@ -82,8 +86,7 @@ public partial class MainWindowViewModel
             });
         if (files is not [var file]) return;
         var errors = await RestoreBackupAsync(file.TryGetLocalPath() ?? file.Name, GetImportDirectory(), cancellationToken);
-        if (errors.Count > 0)
-            await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowRestoreBackupTitle, string.Join(Environment.NewLine, errors));
+        await ShowErrorsAsync(StringsAndTexts.MainWindowRestoreBackupTitle, errors);
     }
 
     /// <summary>Asks for the password and restores what the user selects. Files with content are never replaced.</summary>
@@ -113,6 +116,7 @@ public partial class MainWindowViewModel
                     try
                     {
                         await _backupService.RestoreAsync(file);
+                        Activities.AddSuccess(string.Format(StringsAndTexts.ActivityFileSaved, file.FileName));
                     }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                     {

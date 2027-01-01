@@ -14,6 +14,7 @@ using OpenSSH_GUI.Core.Lib.Sshd;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using OpenSSH_GUI.Resources.Controls;
 using OpenSSH_GUI.SshConfig.Editing;
 using OpenSSH_GUI.Tests.Headless;
@@ -44,6 +45,7 @@ public sealed class EditSshdConfigWindowUiTests : IDisposable
             NullLogger<SshdConfigService>.Instance, connections, Substitute.For<ISudoPasswordPrompt>(), ConfigPath, ConfigPath));
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<ActivityLog>();
         services.AddSingleton(Application.Current!);
         services.AddSingleton(connections);
         services.AddSingleton<ISshdConfigService>(_service);

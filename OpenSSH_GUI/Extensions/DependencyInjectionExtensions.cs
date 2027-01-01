@@ -44,6 +44,7 @@ public static class DependencyInjectionExtensions
                 services.AddSingleton<IHostKeyTrustPrompt, HostKeyTrustPrompt>();
                 services.AddSingleton<IErrorReportPrompt, ErrorReportPrompt>();
                 services.AddSingleton<ServerConnectionService>();
+                services.AddSingleton<ActivityLog>();
                 services.AddSingleton<DirectoryCrawler>();
                 services.AddSingleton<IDirectoryCrawler>(sp => sp.GetRequiredService<DirectoryCrawler>());
                 services.AddSingleton<ISshKeyFactory, SshKeyFactory>();

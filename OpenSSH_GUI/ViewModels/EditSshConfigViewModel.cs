@@ -9,6 +9,7 @@ using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using OpenSSH_GUI.SshConfig.Editing;
 using OpenSSH_GUI.SshConfig.Exceptions;
 using ReactiveUI.SourceGenerators;
@@ -22,7 +23,8 @@ public sealed partial class EditSshConfigViewModel(
     ILogger<EditSshConfigViewModel> logger,
     ITextConfigFileService fileService,
     SshKeyManager sshKeyManager,
-    IMessageBoxProvider messageBoxProvider) : ViewModelBase
+    IMessageBoxProvider messageBoxProvider,
+    ActivityLog activities) : ViewModelBase
 {
     /// <summary>The text in the editor, with its undo history.</summary>
     [Reactive] private TextDocument _document = new();
@@ -78,6 +80,7 @@ public sealed partial class EditSshConfigViewModel(
             var text = WithNewLinesOfFile(Document.Text);
             SshConfigTextEditor.Validate(text, Path.GetDirectoryName(FilePath));
             await fileService.WriteAsync(FilePath, text, _originalText, cancellationToken);
+            activities.AddSuccess(string.Format(StringsAndTexts.ActivityFileSaved, FilePath));
             return _isSaved = true;
         }
         catch (Exception e)

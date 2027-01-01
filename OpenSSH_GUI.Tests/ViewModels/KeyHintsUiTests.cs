@@ -24,6 +24,7 @@ using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
 using OpenSSH_GUI.Dialogs.Views;
 using OpenSSH_GUI.Resources;
+using OpenSSH_GUI.Services;
 using OpenSSH_GUI.Tests.Headless;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
@@ -57,6 +58,7 @@ public sealed class KeyHintsUiTests : IDisposable
         messageBoxes.ShowSecureInputAsync(Arg.Any<SecureInputParams>()).Returns(call => EnterPasswordAsync(call.Arg<SecureInputParams>()));
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<ActivityLog>();
         services.AddSingleton(messageBoxes);
         services.AddSingleton(Application.Current!);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
@@ -400,14 +402,13 @@ public sealed class KeyHintsUiTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task KeyList_MinimumWidthWhileConnected_ShowsAllStatusIconsAndActions()
+    public async Task KeyList_MinimumWidth_ShowsAllStatusIconsAndActions()
     {
         CreateKey(new SshKeyGenerateInfo(SshKeyType.RSA) { KeyLength = 2048 });
         AllowOthersToRead();
         var other = Path.Combine(_directory.FullName, "id_other");
         SshKey.Generate(other, FileMode.CreateNew, new SshKeyGenerateInfo(SshKeyType.ED25519));
         var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath), SshKeyFileSource.FromDisk(other));
-        foreach (var upload in window.GetVisualDescendants().OfType<Button>().Where(button => button.Name == "UploadKeyButton")) upload.IsVisible = true;
         var list = Find<DataGrid>(window, "KeyList");
         list.Columns[0].Header = null; // The font of the headless platform is much wider than a real one.
         window.Width = window.MinWidth;
@@ -461,17 +462,34 @@ public sealed class KeyHintsUiTests : IDisposable
     }
 
     [AvaloniaFact]
-    public async Task CopyPublicKeyButton_CopiesThePublicKey()
+    public async Task PublicKeyMenu_Copy_CopiesThePublicKeyAndNamesItInTheHistory()
     {
         CreateKey(new SshKeyGenerateInfo(SshKeyType.ED25519) { Comment = "me@home" });
         var window = await ShowWindowAsync(SshKeyFileSource.FromDisk(KeyPath));
         var key = window.ViewModel!.SshKeyManager.SshKeys.Single();
 
-        Press(window, Find<Button>(window, "CopyPublicKeyButton"));
+        ExecuteInPublicKeyMenu(window, "CopyPublicKeyItem");
 
         await WaitAsync(() => window.ViewModel.CopiedKey == key);
         (await window.Clipboard!.TryGetTextAsync()).ShouldNotBeNull().Trim().ShouldBe(key.PublicKey.Trim());
+        var expected = string.Format(StringsAndTexts.ActivityPublicKeyCopied, "id_test");
+        Find<TextBlock>(window, "StatusText").Text.ShouldBe(expected);
+        var statusBar = Find<Button>(window, "StatusBar");
+        Press(window, statusBar);
+        Dispatcher.UIThread.RunJobs();
+        ((Control)statusBar.Flyout.ShouldBeOfType<Flyout>().Content!).GetVisualDescendants().OfType<SelectableTextBlock>()
+            .Where(text => text.IsEffectivelyVisible).Select(text => text.Text).ShouldBe([expected]);
         window.Close();
+    }
+
+    private static void ExecuteInPublicKeyMenu(MainWindow window, string name)
+    {
+        var button = Find<Button>(window, "PublicKeyButton");
+        Press(window, button);
+        Dispatcher.UIThread.RunJobs();
+        var item = button.Flyout.ShouldBeOfType<MenuFlyout>().Items.OfType<MenuItem>().Single(item => item.Name == name);
+        item.IsEffectivelyEnabled.ShouldBeTrue();
+        item.Command.ShouldNotBeNull().Execute(item.CommandParameter);
     }
 
     [AvaloniaFact]
@@ -555,7 +573,7 @@ public sealed class KeyHintsUiTests : IDisposable
 
         var list = Find<DataGrid>(window, "KeyList");
         var buttons = window.GetVisualDescendants().OfType<Button>()
-            .Where(button => button.IsEffectivelyVisible && !list.IsVisualAncestorOf(button))
+            .Where(button => button.IsEffectivelyVisible && !list.IsVisualAncestorOf(button) && button.Name != "StatusBar")
             .Select(button => (button.Name, Area: new Rect(button.Bounds.Size).TransformToAABB(button.TransformToVisual(window)!.Value), button.DesiredSize, button.Margin))
             .OrderBy(button => button.Area.X)
             .ToList();
