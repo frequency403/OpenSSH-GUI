@@ -83,6 +83,19 @@ public static class SshConfigTextEditor
         [..SplitLines(text).Select(ReadTokens).Where(tokens => tokens is [var keyword, ..] && keyword.Equals("Include", StringComparison.OrdinalIgnoreCase)).SelectMany(tokens => tokens[1..])];
 
     /// <summary>
+    ///     Returns the paths of all <c>IdentityFile</c> lines with their line numbers, starting at 1. <c>none</c> is not a path and
+    ///     is left out.
+    /// </summary>
+    /// <param name="text">The configuration text.</param>
+    public static IReadOnlyList<(int Line, string Path)> GetIdentityFiles(string text) =>
+    [
+        ..SplitLines(text).Select((line, index) => (Line: index + 1, Tokens: ReadTokens(line)))
+            .Where(line => line.Tokens is [var keyword, var path, ..]
+                           && keyword.Equals("IdentityFile", StringComparison.OrdinalIgnoreCase) && !path.Equals("none", StringComparison.OrdinalIgnoreCase))
+            .Select(line => (line.Line, line.Tokens[1]))
+    ];
+
+    /// <summary>
     ///     Returns the line ending used in <paramref name="text" />, or the platform default if there is none.
     /// </summary>
     /// <param name="text">The configuration text.</param>

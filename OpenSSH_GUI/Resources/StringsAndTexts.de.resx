@@ -1023,4 +1023,74 @@ eval "$(ssh-agent)"</value>
     <data name="ActivityConnecting" xml:space="preserve">
         <value>Verbindungsaufbau zu {0}</value>
     </data>
+    <data name="MainWindowOpenHealthCheck" xml:space="preserve">
+        <value>Gesundheitscheck: Probleme mit Schlüsseln und SSH-Dateien finden</value>
+    </data>
+    <data name="HealthCheckWindowTitle" xml:space="preserve">
+        <value>Gesundheitscheck</value>
+    </data>
+    <data name="HealthCheckWindowDescription" xml:space="preserve">
+        <value>Prüft die Schlüssel der Liste und die Dateien config, authorized_keys und known_hosts auf diesem Computer.</value>
+    </data>
+    <data name="HealthCheckWindowRefresh" xml:space="preserve">
+        <value>Erneut prüfen</value>
+    </data>
+    <data name="HealthCheckWindowEmpty" xml:space="preserve">
+        <value>Alles in Ordnung, nichts zu verbessern.</value>
+    </data>
+    <data name="HealthCheckWindowProblems" xml:space="preserve">
+        <value>Probleme</value>
+    </data>
+    <data name="HealthCheckWindowProblemsHint" xml:space="preserve">
+        <value>SSH ignoriert diese Schlüssel und Einträge.</value>
+    </data>
+    <data name="HealthCheckWindowRecommendations" xml:space="preserve">
+        <value>Empfehlungen</value>
+    </data>
+    <data name="HealthCheckWindowRecommendationsHint" xml:space="preserve">
+        <value>SSH funktioniert, aber diese Schlüssel und Einträge sind unsicher oder werden nicht mehr gebraucht.</value>
+    </data>
+    <data name="HealthCheckAccessibleByOthers" xml:space="preserve">
+        <value>Andere Konten haben Zugriff auf diese Datei, deshalb ignoriert SSH den Schlüssel in der Regel.</value>
+    </data>
+    <data name="HealthCheckOutdatedKey" xml:space="preserve">
+        <value>Das ist ein DSA-Schlüssel. OpenSSH akzeptiert DSA nicht mehr.</value>
+    </data>
+    <data name="HealthCheckUnreadableKey" xml:space="preserve">
+        <value>Dieser Schlüssel kann nicht gelesen werden. Die Datei ist beschädigt, ihr Format wird nicht unterstützt oder der Zugriff ist gesperrt.</value>
+    </data>
+    <data name="HealthCheckMissingIdentityFile" xml:space="preserve">
+        <value>Der Schlüssel {0} in Zeile {1} existiert nicht.</value>
+    </data>
+    <data name="HealthCheckMissingIdentityFileFix" xml:space="preserve">
+        <value>Zeile in der SSH-Konfiguration anzeigen</value>
+    </data>
+    <data name="HealthCheckIncludedFile" xml:space="preserve">
+        <value>Diese Datei wird von der SSH-Konfiguration eingebunden. Ändern Sie sie mit einem Texteditor.</value>
+    </data>
+    <data name="HealthCheckSetPassphrase" xml:space="preserve">
+        <value>Passwort festlegen</value>
+    </data>
+    <data name="HealthCheckReadOnlyKey" xml:space="preserve">
+        <value>Die Anwendung ändert keine Schlüssel, die die SSH-Konfiguration verwendet. Nutzen Sie diesen Befehl im Terminal:
+ssh-keygen -p -f "{0}"</value>
+    </data>
+    <data name="HealthCheckOrphanedPublicKey" xml:space="preserve">
+        <value>Der private Schlüssel zu diesem öffentlichen Schlüssel liegt weder daneben noch im SSH-Agent. Behalten Sie die Datei, wenn der private Schlüssel auf einem Sicherheitsschlüssel oder einer Smartcard liegt.</value>
+    </data>
+    <data name="HealthCheckDeletePublicKey" xml:space="preserve">
+        <value>Öffentlichen Schlüssel löschen</value>
+    </data>
+    <data name="HealthCheckDeletePublicKeyQuestion" xml:space="preserve">
+        <value>Die Datei {0} löschen? Das kann nicht rückgängig gemacht werden.</value>
+    </data>
+    <data name="HealthCheckOutdatedEntries" xml:space="preserve">
+        <value>Einträge mit DSA-Schlüsseln: {0}. OpenSSH verwendet sie nicht mehr.</value>
+    </data>
+    <data name="HealthCheckRemoveEntries" xml:space="preserve">
+        <value>Diese Einträge entfernen</value>
+    </data>
+    <data name="HealthCheckRemoveEntriesQuestion" xml:space="preserve">
+        <value>Alle Einträge mit DSA-Schlüsseln aus {0} entfernen? Der bisherige Inhalt bleibt in {0}.bak erhalten.</value>
+    </data>
 </root>

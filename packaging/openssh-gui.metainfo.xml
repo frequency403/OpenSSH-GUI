@@ -77,6 +77,10 @@
                     the current session.
                 </p>
                 <p>
+                    A health check lists keys that SSH ignores, missing passphrases, short or outdated keys and orphaned
+                    entries on one page, and corrects most of them with one button.
+                </p>
+                <p>
                     Screen readers read the names of servers and hosts in lists. On X11, dialogs have the keyboard focus as soon
                     as they open.
                 </p>

@@ -34,6 +34,7 @@ public sealed class FileInfoWindowViewModelTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<ActivityLog>();
+        services.AddTransient<KeyActions>();
         services.AddSingleton(Application.Current!);
         services.AddSingleton(_messageBoxes);
         services.AddSingleton(Substitute.For<IDirectoryCrawler>());

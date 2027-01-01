@@ -1033,4 +1033,74 @@ eval "$(ssh-agent)"</value>
     <data name="ActivityConnecting" xml:space="preserve">
         <value>Connecting to {0}</value>
     </data>
+    <data name="MainWindowOpenHealthCheck" xml:space="preserve">
+        <value>Health check: find problems with keys and SSH files</value>
+    </data>
+    <data name="HealthCheckWindowTitle" xml:space="preserve">
+        <value>Health check</value>
+    </data>
+    <data name="HealthCheckWindowDescription" xml:space="preserve">
+        <value>Checks the keys of the key list and the files config, authorized_keys and known_hosts on this computer.</value>
+    </data>
+    <data name="HealthCheckWindowRefresh" xml:space="preserve">
+        <value>Check again</value>
+    </data>
+    <data name="HealthCheckWindowEmpty" xml:space="preserve">
+        <value>Nothing to improve. All checks passed.</value>
+    </data>
+    <data name="HealthCheckWindowProblems" xml:space="preserve">
+        <value>Problems</value>
+    </data>
+    <data name="HealthCheckWindowProblemsHint" xml:space="preserve">
+        <value>SSH ignores these keys and entries.</value>
+    </data>
+    <data name="HealthCheckWindowRecommendations" xml:space="preserve">
+        <value>Recommendations</value>
+    </data>
+    <data name="HealthCheckWindowRecommendationsHint" xml:space="preserve">
+        <value>SSH works, but these keys and entries are insecure or no longer needed.</value>
+    </data>
+    <data name="HealthCheckAccessibleByOthers" xml:space="preserve">
+        <value>Other accounts can access this file, so SSH usually ignores the key.</value>
+    </data>
+    <data name="HealthCheckOutdatedKey" xml:space="preserve">
+        <value>This is a DSA key. OpenSSH no longer accepts DSA.</value>
+    </data>
+    <data name="HealthCheckUnreadableKey" xml:space="preserve">
+        <value>This key cannot be read. The file is damaged, its format is not supported, or access is denied.</value>
+    </data>
+    <data name="HealthCheckMissingIdentityFile" xml:space="preserve">
+        <value>The key {0} in line {1} does not exist.</value>
+    </data>
+    <data name="HealthCheckMissingIdentityFileFix" xml:space="preserve">
+        <value>Show the line in the SSH config</value>
+    </data>
+    <data name="HealthCheckIncludedFile" xml:space="preserve">
+        <value>This file is included by the SSH config. Change it with a text editor.</value>
+    </data>
+    <data name="HealthCheckSetPassphrase" xml:space="preserve">
+        <value>Set a password</value>
+    </data>
+    <data name="HealthCheckReadOnlyKey" xml:space="preserve">
+        <value>The application does not change keys that the SSH config uses. Use this command in a terminal:
+ssh-keygen -p -f "{0}"</value>
+    </data>
+    <data name="HealthCheckOrphanedPublicKey" xml:space="preserve">
+        <value>The private key for this public key is neither next to it nor in the SSH agent. Keep the file if the private key is on a security key or a smart card.</value>
+    </data>
+    <data name="HealthCheckDeletePublicKey" xml:space="preserve">
+        <value>Delete the public key</value>
+    </data>
+    <data name="HealthCheckDeletePublicKeyQuestion" xml:space="preserve">
+        <value>Delete the file {0}? This cannot be undone.</value>
+    </data>
+    <data name="HealthCheckOutdatedEntries" xml:space="preserve">
+        <value>Entries with DSA keys: {0}. OpenSSH no longer uses them.</value>
+    </data>
+    <data name="HealthCheckRemoveEntries" xml:space="preserve">
+        <value>Remove these entries</value>
+    </data>
+    <data name="HealthCheckRemoveEntriesQuestion" xml:space="preserve">
+        <value>Remove all entries with DSA keys from {0}? The previous content is kept in {0}.bak.</value>
+    </data>
 </root>

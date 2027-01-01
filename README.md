@@ -32,6 +32,7 @@ Package repository hosting is graciously provided by [Cloudsmith](https://clouds
 - **GitHub, GitLab and other Git servers:** copy the public key and open the right page, add a host for each account, test the login and sign commits with the key (from version 3.9.0; your own servers, Gitea, Forgejo and Bitbucket from version 4.0.0)
 - **PuTTY:** convert keys between OpenSSH and `.ppk` (v2 and v3)
 - **Import:** drag private keys into the window to copy them to `~/.ssh` (from version 3.9.0)
+- **Health check:** find keys that SSH ignores, missing passphrases, short or outdated keys and orphaned entries, and correct them (from version 4.1.0)
 - **Backup:** save all keys, certificates and SSH files in one encrypted file and restore them on any computer (from version 3.10.0)
 - **SSH config:** edit `~/.ssh/config` with syntax colors, search, a form for new hosts, a syntax check and a backup
 - **SSH server config:** edit `sshd_config` on this computer or on a connected Linux server, as a form or as text. A failed login test restores the previous version (from version 4.0.0)

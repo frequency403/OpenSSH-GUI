@@ -59,6 +59,7 @@ public sealed class KeyHintsUiTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<ActivityLog>();
+        services.AddTransient<KeyActions>();
         services.AddSingleton(messageBoxes);
         services.AddSingleton(Application.Current!);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
