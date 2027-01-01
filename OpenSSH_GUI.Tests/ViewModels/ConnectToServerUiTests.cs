@@ -203,6 +203,7 @@ public sealed class ConnectToServerUiTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<ActivityLog>();
+        services.AddTransient<KeyActions>();
         services.AddSingleton(Application.Current!);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddSshConfig(GetPath(".ssh", "config"), true, false).Build());
         services.AddSingleton(prompt);

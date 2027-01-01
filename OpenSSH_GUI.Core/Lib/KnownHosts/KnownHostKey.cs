@@ -14,10 +14,14 @@ public partial record KnownHostKey : ReactiveRecord
     /// <param name="blob">The Base64 encoded key.</param>
     public KnownHostKey(string algorithm, string blob)
     {
+        Algorithm = algorithm;
         Blob = blob;
         KeyType = PublicKeyText.GetDisplayName(algorithm);
         Fingerprint = PublicKeyText.GetFingerprint(blob);
     }
+
+    /// <summary>The algorithm name, for example <c>ssh-ed25519</c>.</summary>
+    public string Algorithm { get; }
 
     /// <summary>The Base64 encoded key as it stands in the file.</summary>
     public string Blob { get; }

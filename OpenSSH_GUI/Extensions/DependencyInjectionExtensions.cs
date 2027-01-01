@@ -60,6 +60,7 @@ public static class DependencyInjectionExtensions
                 services.AddSingleton<ISshBackupService, SshBackupService>();
                 services.AddSingleton<ISshAgentService, SshAgentService>();
                 services.AddSingleton<IGitConfigService, GitConfigService>();
+                services.AddSingleton<IHealthCheckService, HealthCheckService>();
 
                 services.AddSingleton<Window>(sp => sp.GetRequiredKeyedService<MainWindow>(nameof(MainWindow)));
                 services.AddTransient<IDialogHost>(sp => sp.GetRequiredKeyedService<MainWindow>(nameof(MainWindow)));
@@ -77,8 +78,10 @@ public static class DependencyInjectionExtensions
                 services.RegisterViewWithViewModel<RestoreBackupWindow, RestoreBackupWindowViewModel>();
                 services.RegisterViewWithViewModel<SshAgentWindow, SshAgentWindowViewModel>();
                 services.RegisterViewWithViewModel<KeyMapWindow, KeyMapViewModel>();
+                services.RegisterViewWithViewModel<HealthCheckWindow, HealthCheckWindowViewModel>();
 
                 services.AddTransient<IMessageBoxProvider, MessageBoxProvider>();
+                services.AddTransient<KeyActions>();
                 services.AddTransient<SshKeyFile>();
                 services.AddHostedService<FileSystemAnalyzer>();
             });

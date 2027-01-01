@@ -28,6 +28,9 @@ public readonly record struct BasicSshKeyFileInformation()
     /// <summary>Key comment as stored in the key file.</summary>
     public string Comment { get; private init; } = string.Empty;
 
+    /// <summary>The algorithm name, for example <c>ssh-ed25519</c>.</summary>
+    public string Algorithm { get; private init; } = string.Empty;
+
     /// <summary>Logical SSH key algorithm type.</summary>
     public SshKeyType KeyType { get; private init; } = SshKeyType.RSA;
 
@@ -95,6 +98,7 @@ public readonly record struct BasicSshKeyFileInformation()
             HashAlgorithmName = SshKeyHashAlgorithmName.SHA256,
             FingerPrint = ComputeFingerprint(keyBlob),
             Comment = comment,
+            Algorithm = keyTypeRaw,
             KeyType = MapKeyType(keyTypeRaw),
             BitLength = ComputeBitLength(keyTypeRaw, keyBlob)
         };
@@ -137,6 +141,7 @@ public readonly record struct BasicSshKeyFileInformation()
             HashAlgorithmName = SshKeyHashAlgorithmName.SHA256,
             FingerPrint = ComputeFingerprint(pubKeyBlob.Span),
             Comment = string.Empty,
+            Algorithm = keyTypeRaw,
             KeyType = MapKeyType(keyTypeRaw),
             BitLength = ComputeBitLength(keyTypeRaw, pubKeyBlob.Span)
         };
@@ -190,6 +195,7 @@ public readonly record struct BasicSshKeyFileInformation()
             HashAlgorithmName = SshKeyHashAlgorithmName.SHA256,
             FingerPrint = ComputeFingerprint(keyBlob),
             Comment = comment,
+            Algorithm = keyTypeRaw,
             KeyType = MapKeyType(keyTypeRaw),
             BitLength = ComputeBitLength(keyTypeRaw, keyBlob)
         };

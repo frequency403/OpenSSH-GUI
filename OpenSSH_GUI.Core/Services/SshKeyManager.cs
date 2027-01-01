@@ -33,6 +33,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     private readonly ILogger<SshKeyManager> _logger;
     private readonly SemaphoreSlim _semaphoreSlim = new(1, 1);
     private readonly ObservableCollection<SshKeyFile> _sshKeysInternal = [];
+    private readonly List<string> _unreadableKeyFiles = [];
 
     [Reactive] private bool _processing;
 
@@ -63,6 +64,9 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
     ///     Gets the collection of detected SSH keys.
     /// </summary>
     public ReadOnlyObservableCollection<SshKeyFile> SshKeys { get; }
+
+    /// <summary>The private keys that the last search found but could not load, so they are not in <see cref="SshKeys" />.</summary>
+    public IReadOnlyList<string> UnreadableKeyFiles => _unreadableKeyFiles;
 
     /// <inheritdoc />
     public void Dispose()
@@ -144,6 +148,22 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
             key.Dispose();
             return Task.FromResult<KeyManagerOperationResult>(new KeyManagerOperationResult.Success());
         }, "delete the key", token);
+
+    /// <summary>Deletes a public key whose private key does not exist.</summary>
+    /// <param name="path">The path of the <c>.pub</c> file.</param>
+    /// <param name="token">A cancellation token.</param>
+    /// <returns>The result. It contains an error if there is a private key with this name in the meantime.</returns>
+    public ValueTask<KeyManagerOperationResult> DeleteOrphanedPublicKeyAsync(string path, CancellationToken token = default) => RunAsync(
+        changes =>
+        {
+            var privateKey = Path.WithoutKeyExtension(path);
+            if (privateKey == path) throw new ArgumentException("The file is not a public key.", nameof(path));
+            if (File.Exists(privateKey)) throw new KeyOperationException(KeyOperationError.FileExists, Path.GetFileName(privateKey));
+            changes.BackUp([new FileInfo(path)]);
+            File.Delete(path);
+            Log(LogLevel.Debug, "Successfully deleted public key {key}", path);
+            return Task.FromResult<KeyManagerOperationResult>(new KeyManagerOperationResult.Success());
+        }, "delete the public key", token);
 
     /// <summary>
     ///     Renames all files associated with the given <see cref="SshKeyFile" /> to a new base file name,
@@ -415,6 +435,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         {
             var oldKeys = _sshKeysInternal.ToArray();
             _sshKeysInternal.Clear();
+            _unreadableKeyFiles.Clear();
             foreach (var oldKey in oldKeys) oldKey.Dispose();
             await foreach (var sshKey in _directoryCrawler.GetPossibleKeyFilesOnDiskAsyncEnumerable(token))
                 await AddKeyAsync(sshKey);
@@ -444,6 +465,7 @@ public sealed partial class SshKeyManager : ReactiveObject, IDisposable
         catch (Exception e)
         {
             key.Dispose();
+            _unreadableKeyFiles.Add(keyFileSource.AbsolutePath);
             Log(LogLevel.Error, e, "Error loading keyfile {filePath}", keyFileSource.AbsolutePath);
         }
     }

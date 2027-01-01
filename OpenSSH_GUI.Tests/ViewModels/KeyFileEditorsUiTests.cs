@@ -453,6 +453,7 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<ActivityLog>();
+        services.AddTransient<KeyActions>();
         services.AddSingleton(Application.Current!);
         services.AddSingleton(_messageBoxes);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder()

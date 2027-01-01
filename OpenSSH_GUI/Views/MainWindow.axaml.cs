@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Interfaces.Hosts;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Resources.Wrapper;
+using OpenSSH_GUI.Dialogs.Extensions;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.ViewModels;
 
@@ -128,6 +129,6 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>, IDialogHost
     public Task ShowDialog<TWindow>(TWindow dialogWindow) where TWindow : Window
     {
         _logger.LogDebug("Showing dialog {nameOfWindow}", typeof(TWindow).Name);
-        return dialogWindow.ShowDialog(this);
+        return dialogWindow.ShowDialog(this.TopWindow);
     }
 }

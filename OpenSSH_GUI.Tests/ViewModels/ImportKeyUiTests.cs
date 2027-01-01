@@ -64,6 +64,7 @@ public sealed class ImportKeyUiTests : IDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<ActivityLog>();
+        services.AddTransient<KeyActions>();
         services.AddSingleton(_messageBoxes);
         services.AddSingleton(configuration);
         services.AddSingleton(Application.Current!);

@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Material.Icons;
 using OpenSSH_GUI.Dialogs.Enums;
+using OpenSSH_GUI.Dialogs.Extensions;
 using OpenSSH_GUI.Dialogs.Interfaces;
 using OpenSSH_GUI.Dialogs.Models;
 using OpenSSH_GUI.Dialogs.Resources;
@@ -32,7 +33,7 @@ public class MessageBoxProvider(Window owner) : IMessageBoxProvider
     public Task<MessageBoxResult> ShowMessageBoxAsync(MessageBoxParams @params)
     {
         var dialog = new MessageBoxDialog(@params);
-        return dialog.ShowDialog<MessageBoxResult>(GetTopWindow());
+        return dialog.ShowDialog<MessageBoxResult>(owner.TopWindow);
     }
 
     /// <inheritdoc />
@@ -65,7 +66,7 @@ public class MessageBoxProvider(Window owner) : IMessageBoxProvider
     }
 
     /// <inheritdoc />
-    public Task ShowErrorReportAsync(ErrorReportParams @params) => new ErrorReportDialog(@params).ShowDialog(GetTopWindow());
+    public Task ShowErrorReportAsync(ErrorReportParams @params) => new ErrorReportDialog(@params).ShowDialog(owner.TopWindow);
 
     /// <inheritdoc />
     public async Task<RetryResult> ShowRetryMessageBoxAsync(Func<Task<RetryResult>> tryActionAsync, string title, string message,
@@ -99,7 +100,7 @@ public class MessageBoxProvider(Window owner) : IMessageBoxProvider
     public Task<SecureInputResult?> ShowSecureInputAsync(SecureInputParams @params)
     {
         var dialog = new SecureInputDialog(@params);
-        return dialog.ShowDialog<SecureInputResult?>(GetTopWindow());
+        return dialog.ShowDialog<SecureInputResult?>(owner.TopWindow);
     }
 
     /// <inheritdoc />
@@ -122,17 +123,6 @@ public class MessageBoxProvider(Window owner) : IMessageBoxProvider
     public Task<ValidatedInputResult?> ShowValidatedInputAsync(ValidatedInputParams @params)
     {
         var dialog = new ValidatedInputDialog(@params);
-        return dialog.ShowDialog<ValidatedInputResult?>(GetTopWindow());
-    }
-
-    /// <summary>
-    ///     Gets the window the user is working in. A dialog that belongs to the main window would bring the main window in
-    ///     front of the other windows when it closes.
-    /// </summary>
-    private Window GetTopWindow()
-    {
-        var window = owner;
-        while (window.OwnedWindows.LastOrDefault(owned => owned.IsVisible) is { } owned) window = owned;
-        return window;
+        return dialog.ShowDialog<ValidatedInputResult?>(owner.TopWindow);
     }
 }

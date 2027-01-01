@@ -8,6 +8,7 @@ public sealed class AuthorizedKey
     private AuthorizedKey(string line, string algorithm, string blob, string comment)
     {
         Line = line;
+        Algorithm = algorithm;
         Blob = blob;
         Comment = comment;
         KeyType = PublicKeyText.GetDisplayName(algorithm);
@@ -16,6 +17,9 @@ public sealed class AuthorizedKey
 
     /// <summary>The complete entry, including options such as <c>command="..."</c>.</summary>
     public string Line { get; }
+
+    /// <summary>The algorithm name, for example <c>ssh-ed25519</c>.</summary>
+    public string Algorithm { get; }
 
     /// <summary>The Base64 encoded key as it stands in the file.</summary>
     public string Blob { get; }

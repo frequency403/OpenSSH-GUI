@@ -1,6 +1,5 @@
 ﻿using System.Collections.Specialized;
 using System.Reflection;
-using System.Security.Authentication;
 using System.Text;
 using Avalonia.Collections;
 using Avalonia.Input.Platform;
@@ -53,7 +52,7 @@ public partial class MainWindowViewModel : ViewModelBase
     private readonly ISshdConfigService _sshdConfigService;
     private readonly ILogger<MainWindowViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
-    private readonly IFileOwnershipService _ownershipService;
+    private readonly KeyActions _keyActions;
     private readonly IServiceProvider _serviceProvider;
 
     [ObservableAsProperty]
@@ -91,7 +90,7 @@ public partial class MainWindowViewModel : ViewModelBase
         IMutableConfiguration<ApplicationConfiguration> applicationConfiguration,
         IGitConfigService gitConfigService,
         ISshBackupService backupService,
-        IFileOwnershipService ownershipService,
+        KeyActions keyActions,
         ISshdConfigService sshdConfigService,
         ActivityLog activities)
     {
@@ -105,7 +104,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _applicationConfiguration = applicationConfiguration;
         _gitConfigService = gitConfigService;
         _backupService = backupService;
-        _ownershipService = ownershipService;
+        _keyActions = keyActions;
         _sshdConfigService = sshdConfigService;
         Version = configuration[Program.VersionEnvVar] ?? "VERSION ERROR";
 
@@ -281,6 +280,9 @@ public partial class MainWindowViewModel : ViewModelBase
     private Task OpenKeyMapWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<KeyMapWindow, KeyMapViewModel>(cancellationToken);
 
     [ReactiveCommand]
+    private Task OpenHealthCheckWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<HealthCheckWindow, HealthCheckWindowViewModel>(cancellationToken);
+
+    [ReactiveCommand]
     private Task OpenConnectToServerWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<ConnectToServerWindow, ConnectToServerViewModel>(cancellationToken);
 
     [ReactiveCommand]
@@ -413,42 +415,8 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
 
-    /// <summary>
-    ///     Removes the access of other accounts to the key file, after a confirmation. If the file belongs to another
-    ///     account, a second question precedes the prompt of the operating system for elevated rights.
-    /// </summary>
     [ReactiveCommand]
-    private async Task RestrictPermissionsAsync(SshKeyFile key, CancellationToken cancellationToken = default)
-    {
-        if (!await ConfirmAsync(StringsAndTexts.MainWindowRestrictPermissionsQuestion)) return;
-        var result = await SshKeyManager.RestrictPermissionsAsync(key, token: cancellationToken);
-        if (result is KeyManagerOperationResult.Failure { Error: UnauthorizedAccessException })
-        {
-            if (!_ownershipService.IsAvailable)
-            {
-                await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowRestrictPermissionsTitle,
-                    string.Format(StringsAndTexts.MainWindowRestrictPermissionsFlatpak, key.FileName));
-                return;
-            }
-
-            if (!await ConfirmAsync(StringsAndTexts.MainWindowRestrictPermissionsElevationQuestion)) return;
-            result = await SshKeyManager.RestrictPermissionsAsync(key, true, cancellationToken);
-        }
-
-        if (result is KeyManagerOperationResult.Failure { Error: var error })
-        {
-            var text = error is AuthenticationException ? StringsAndTexts.MainWindowRestrictPermissionsNotGranted : error.KeyErrorText;
-            Activities.AddFailure(StringsAndTexts.MainWindowRestrictPermissionsTitle, text);
-            await _messageBoxProvider.ShowMessageBoxAsync(StringsAndTexts.MainWindowRestrictPermissionsTitle, text);
-        }
-        else
-        {
-            Activities.AddSuccess(string.Format(StringsAndTexts.ActivityPermissionsRestricted, key.FileName));
-        }
-
-        Task<bool> ConfirmAsync(string question) => _messageBoxProvider.ConfirmAsync(
-            StringsAndTexts.MainWindowRestrictPermissionsTitle, string.Format(question, key.FileName));
-    }
+    private Task RestrictPermissionsAsync(SshKeyFile key, CancellationToken cancellationToken = default) => _keyActions.RestrictPermissionsAsync(key, cancellationToken);
 
     private static string DescribeUpload(KeyInstallation result) => string.Join(
         " ",

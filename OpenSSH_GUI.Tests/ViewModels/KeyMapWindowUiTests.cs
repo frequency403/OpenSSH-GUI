@@ -64,6 +64,7 @@ public sealed class KeyMapWindowUiTests : IDisposable
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
         services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();
         services.AddSingleton<SshKeyManager>();
+        services.AddTransient<KeyActions>();
         services.AddTransient<SshKeyFile>();
         services.RegisterViewWithViewModel<KeyMapWindow, KeyMapViewModel>();
         services.RegisterViewWithViewModel<FileInfoWindow, FileInfoWindowViewModel>();

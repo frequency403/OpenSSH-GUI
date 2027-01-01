@@ -164,6 +164,16 @@
                     </ToolTip.Tip>
                     <materialIcons:MaterialIcon Foreground="{DynamicResource PrimaryBrush}" Kind="GraphOutline" />
                 </Button>
+
+                <!-- Open Health Check Window -->
+
+                <Button Name="HealthCheckButton" Classes="quiet" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowOpenHealthCheck}"
+                        Command="{Binding OpenHealthCheckWindowCommand}">
+                    <ToolTip.Tip>
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowOpenHealthCheck}" />
+                    </ToolTip.Tip>
+                    <materialIcons:MaterialIcon Foreground="{DynamicResource SuccessBrush}" Kind="Stethoscope" />
+                </Button>
             </StackPanel>
             <TextBox Name="SearchTextBox" Grid.Column="1" Classes="search" MaxWidth="320" Margin="12 0" VerticalAlignment="Center" HorizontalAlignment="Stretch"
                      Text="{Binding SearchText}" PlaceholderText="{x:Static openSshGui:StringsAndTexts.Search}"
