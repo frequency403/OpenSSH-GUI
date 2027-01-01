@@ -8,6 +8,7 @@ OpenSSH-GUI is a cross-platform desktop app (Avalonia, .NET 11) for managing SSH
 - find, load, import, generate, re-encrypt, rename, convert (OpenSSH/PuTTY) and delete SSH keys;
 - list, add and remove the keys of the SSH agent (`ISshAgentService`, based on SshNet.Agent);
 - create keys on FIDO2 security keys and add them to the agent (`ISecurityKeyService`, runs `ssh-keygen` and `ssh-add`), and log in with them through the agent;
+- show the keys of smart cards and tokens and add them to the agent (`ISmartcardService`, `SmartcardWindow`);
 - edit `known_hosts` and `authorized_keys` locally, and on remote servers over SFTP;
 - upload a public key to the connected server and test the login (`ServerConnectionService.InstallPublicKeyAsync`);
 - set a key up for GitHub, GitLab and other Git hosts of the settings: open the key page, add a `Host` block, test the login, sign commits (`MainWindowViewModel.Git.cs`);
@@ -204,6 +205,8 @@ Changes here need tests and careful review.
    - Passphrases stay **in-process**. Never shell out to `ssh-keygen -P/-N` with a secret or put a secret on a command line. `SshKeyManager.ChangePasswordOfKeyAsync` re-encrypts from the decrypted `PrivateKeyFile`.
    - Only security keys (`-sk`) need OpenSSH, because SSH.NET cannot read or create them. `SecurityKeyService` is the one exception: OpenSSH asks for the PIN and the passphrase through `SSH_ASKPASS`. That program is the application itself (`AskPass`, called first in `Program.Main`), which passes the question through a named pipe that only the same user can open. `-N ""` is only for a key without a passphrase. A cancelled question must end the program, because OpenSSH reads an empty answer. Never repeat a PIN automatically, because the device locks itself.
    - `SshKeyFile.IsSecurityKey` keys have no `PrivateKeyFile` and are never locked. `ServerConnectionService` takes them from the agent (`ConnectionCredentials.AgentKeys`), and a login then waits longer for the touch.
+   - `SmartcardService` loads a PKCS#11 driver only into `ssh-keygen -D` and the SSH agent, never into the application. The PIN goes to the agent in-process, exactly once per input. The agent reports a wrong PIN and a refused driver in the same way, so never retry. It also refuses a driver that it already has, so the service removes it first.
+   - Keys that only the agent holds are not in the key list. A login uses them with `ConnectionCredentials.UsesAgent`.
    - Keep passphrase bytes in `SshKeyFilePassword` (a `ReactiveBufferWriter<byte>`).
    - `SshKeyFile.Dispose` clears the passphrase and releases the decrypted key. Dispose every key that leaves the list.
    - Library boundaries (`PrivateKeyFile`, `SshKeyEncryptionAes256`, `PasswordAuthenticationMethod`) require strings. Convert from bytes only at the call site, as late as possible; never store the string in a field or log it. Known gap: `PasswordConnectionCredentials` stores the SSH login password as a `string`.

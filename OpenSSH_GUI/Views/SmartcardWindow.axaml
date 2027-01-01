@@ -1,0 +1,105 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:viewModels="clr-namespace:OpenSSH_GUI.ViewModels"
+        xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"
+        xmlns:system="clr-namespace:System;assembly=System.Runtime"
+        mc:Ignorable="d"
+        x:Class="OpenSSH_GUI.Views.SmartcardWindow"
+        x:DataType="viewModels:SmartcardWindowViewModel"
+        Width="720"
+        Height="450"
+        MinWidth="480"
+        MinHeight="320"
+        Title="{x:Static openSshGui:StringsAndTexts.SmartcardWindowTitle}">
+    <Grid RowDefinitions="Auto * Auto" RowSpacing="4" Margin="20 12 20 20">
+        <Grid ColumnDefinitions="* Auto Auto Auto" ColumnSpacing="8" MinHeight="32" Margin="4 0 12 0">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Classes="title" Text="{x:Static openSshGui:StringsAndTexts.SmartcardWindowTitle}" />
+                <TextBlock Classes="hint" Text="{x:Static openSshGui:StringsAndTexts.SmartcardWindowDescription}" />
+            </StackPanel>
+            <Button Name="AddButton" Grid.Column="1" Classes="quiet" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.SmartcardWindowAdd}"
+                    AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.SmartcardWindowAdd}" Command="{Binding AddToAgentCommand}">
+                <Button.IsEnabled>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="!!Keys.Count" />
+                        <Binding Path="!IsBusy" />
+                    </MultiBinding>
+                </Button.IsEnabled>
+                <avalonia:MaterialIcon Kind="KeyPlus" Foreground="{DynamicResource SuccessBrush}" />
+            </Button>
+            <Button Name="RemoveButton" Grid.Column="2" Classes="quiet" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.SmartcardWindowRemove}"
+                    AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.SmartcardWindowRemove}" Command="{Binding RemoveFromAgentCommand}">
+                <Button.IsEnabled>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="HasKeysInAgent" />
+                        <Binding Path="!IsBusy" />
+                    </MultiBinding>
+                </Button.IsEnabled>
+                <avalonia:MaterialIcon Kind="KeyMinus" Foreground="{DynamicResource DangerBrush}" />
+            </Button>
+            <Button Name="RefreshButton" Grid.Column="3" Classes="quiet" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.SmartcardWindowRefresh}"
+                    AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.SmartcardWindowRefresh}" Command="{Binding RefreshCommand}"
+                    IsEnabled="{Binding !IsBusy}">
+                <avalonia:MaterialIcon Kind="Reload" Foreground="{DynamicResource InfoBrush}" />
+            </Button>
+        </Grid>
+        <ScrollViewer Grid.Row="1">
+            <Border Classes="card" VerticalAlignment="Top" IsVisible="{Binding !!Keys.Count}">
+                <ItemsControl Name="KeysControl" ItemsSource="{Binding Keys}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="viewModels:SmartcardKey">
+                            <Border Classes="row">
+                                <Grid ColumnDefinitions="Auto * Auto Auto Auto" ColumnSpacing="12">
+                                    <avalonia:MaterialIcon Kind="SmartCardOutline" />
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Key.Comment}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key.Comment}"
+                                                   IsVisible="{Binding Key.Comment, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                        <TextBlock Classes="label" Text="{Binding Key.Fingerprint}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Key.Fingerprint}" />
+                                    </StackPanel>
+                                    <avalonia:MaterialIcon Name="InAgentIcon" Grid.Column="2" Kind="CheckCircleOutline" Foreground="{DynamicResource SuccessBrush}"
+                                                           IsVisible="{Binding IsInAgent}" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.SmartcardWindowInAgent}"
+                                                           AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.SmartcardWindowInAgent}" />
+                                    <Border Grid.Column="3" Classes="badge">
+                                        <TextBlock Text="{Binding Key.KeyType}" />
+                                    </Border>
+                                    <Button Grid.Column="4" Classes="quiet copy-key" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.SmartcardWindowCopy}"
+                                            AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.SmartcardWindowCopy}"
+                                            Command="{Binding $parent[Window].((viewModels:SmartcardWindowViewModel)DataContext).CopyPublicKeyCommand}" CommandParameter="{Binding .}">
+                                        <avalonia:MaterialIcon Kind="ContentCopy" Foreground="{DynamicResource SuccessBrush}" />
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+        </ScrollViewer>
+        <TextBlock Name="EmptyTextBlock" Grid.Row="1" Classes="empty" Text="{Binding EmptyText}"
+                   IsVisible="{Binding EmptyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <Border Grid.Row="2" Classes="card">
+            <Border Classes="row" BorderThickness="0">
+                <Grid ColumnDefinitions="* Auto" RowDefinitions="Auto Auto Auto" ColumnSpacing="12" RowSpacing="4">
+                    <TextBlock Text="{x:Static openSshGui:StringsAndTexts.SmartcardWindowDriver}" />
+                    <ComboBox Name="DriverComboBox" Grid.Row="1" HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.SmartcardWindowDriver}"
+                              IsEnabled="{Binding Drivers.Count}" ItemsSource="{Binding Drivers}" SelectedItem="{Binding SelectedDriver}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate DataType="system:String">
+                                <TextBlock Text="{Binding}" TextTrimming="PathSegmentEllipsis" ToolTip.Tip="{Binding}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Name="ChooseDriverButton" Grid.Row="1" Grid.Column="1" Classes="quiet" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.SmartcardWindowChooseDriver}"
+                            AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.SmartcardWindowChooseDriver}" Command="{Binding ChooseDriverCommand}">
+                        <avalonia:MaterialIcon Kind="FolderOpenOutline" Foreground="{DynamicResource InfoBrush}" />
+                    </Button>
+                    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="hint" Text="{x:Static openSshGui:StringsAndTexts.SmartcardWindowDriverHint}" />
+                </Grid>
+            </Border>
+        </Border>
+    </Grid>
+</Window>
