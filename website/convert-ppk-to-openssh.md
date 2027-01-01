@@ -16,7 +16,7 @@ PuTTY and WinSCP store private keys as `.ppk` files. The `ssh` command, Git and 
 These steps are the same on Windows, Linux and macOS.
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="{{ '/assets/key-details.png' | relative_url }}" width="480" height="237">
+  <source media="(prefers-reduced-motion: reduce)" srcset="{{ '/assets/key-details.png' | relative_url }}" width="480" height="290">
   <img src="{{ '/assets/convert-ppk-to-openssh.gif' | relative_url }}" width="1000" height="360" alt="Opening the details of a .ppk key and converting it to OpenSSH with one click">
 </picture>
 
@@ -27,7 +27,7 @@ These steps are the same on Windows, Linux and macOS.
 5. **Open the key details** with the purple button at the end of the row.
 6. **Click the wide button next to the key format "PuTTYv3".** It converts the key to OpenSSH. The arrow beside it lists the other formats.
 
-![Key details of a .ppk file with the convert button next to the current format]({{ '/assets/key-details.png' | relative_url }}){: width="480" height="237"}
+![Key details of a .ppk file with the convert button next to the current format]({{ '/assets/key-details.png' | relative_url }}){: width="480" height="290"}
 
 The passphrase stays the same.
 
