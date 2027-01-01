@@ -21,7 +21,10 @@ public sealed class AskPass : IAsyncDisposable
     private readonly Func<string, Task<SecureInputResult?>> _answer;
     private readonly CancellationTokenSource _cancelled = new();
     private readonly CancellationTokenSource _closed = new();
-    private readonly string _pipeName = $"openssh-gui-{Guid.NewGuid():N}";
+
+    /// <summary>On macOS, the path of the pipe in the temporary directory must be shorter than 104 characters.</summary>
+    private readonly string _pipeName = $"openssh-gui-{RandomNumberGenerator.GetHexString(24, true)}";
+
     private readonly Task _listening;
 
     /// <param name="answer">Gets the question and returns the answer, or <see langword="null" /> if the user cancels. It is called in the current context.</param>
