@@ -84,10 +84,22 @@ public abstract class WindowBase<TViewModel> : ReactiveWindow<TViewModel>
             return;
         }
 
+        CommitFocusedField();
         var answer = ViewModel.CanCloseAsync();
         if (answer is { IsCompletedSuccessfully: true, Result: true }) return;
         e.Cancel = true;
         CloseAfter(answer);
+    }
+
+    /// <summary>
+    ///     Some fields only pass on their text when they lose the focus. Alt+F4 and the title bar do not take it from them, so the
+    ///     ViewModel would not know about the change.
+    /// </summary>
+    private void CommitFocusedField()
+    {
+        if (FocusManager?.GetFocusedElement() is not TextBox field) return;
+        FocusManager.Focus(null);
+        field.Focus();
     }
 
     private async void CloseAfter(Task<bool> answer)

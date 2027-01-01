@@ -130,6 +130,26 @@ public sealed class EditSshdConfigWindowUiTests : IDisposable
         _service.Saved.ShouldBeNull();
     }
 
+    /// <summary>Alt+F4 and the title bar close the window while the field still has the focus.</summary>
+    [AvaloniaFact]
+    public async Task Close_WhileTyping_AsksBeforeTheValueIsLost()
+    {
+        var window = await ShowAsync();
+        var field = Field<TextBox>(window, "MaxAuthTries");
+        field.Focus();
+        field.SelectAll();
+        window.KeyTextInput("5");
+
+        window.Close();
+        Dispatcher.UIThread.RunJobs();
+
+        window.IsVisible.ShouldBeTrue();
+        field.Text.ShouldBe("5");
+        field.IsFocused.ShouldBeTrue();
+        await SubmitAsync(window);
+        _service.Saved!.Select(file => file.Text).ShouldBe([Main.Replace("MaxAuthTries 4", "MaxAuthTries 5"), "PermitRootLogin no\n"]);
+    }
+
     [AvaloniaFact]
     public async Task WithoutFile_ShowsTheReason()
     {
