@@ -66,6 +66,8 @@ public class App(
             {
                 ApplyConfiguration();
                 if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop) return;
+                // SIGTERM and Ctrl+C only stop the host, not the user interface.
+                hostApplicationLifetime.ApplicationStopping.Register(() => Dispatcher.UIThread.Post(() => desktop.Shutdown()));
                 desktop.MainWindow = await serviceProvider.ResolveViewAsync<MainWindow, MainWindowViewModel>();
 
                 if (Current is not null)
