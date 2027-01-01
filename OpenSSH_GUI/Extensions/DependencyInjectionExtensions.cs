@@ -59,6 +59,8 @@ public static class DependencyInjectionExtensions
                 services.AddSingleton<ISshdConfigService, SshdConfigService>();
                 services.AddSingleton<ISshBackupService, SshBackupService>();
                 services.AddSingleton<ISshAgentService, SshAgentService>();
+                services.AddSingleton<ISecurityKeyPrompt, SecurityKeyPrompt>();
+                services.AddSingleton<ISecurityKeyService, SecurityKeyService>();
                 services.AddSingleton<IGitConfigService, GitConfigService>();
                 services.AddSingleton<IHealthCheckService, HealthCheckService>();
 

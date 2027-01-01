@@ -1144,4 +1144,70 @@ ssh-keygen -p -f "{0}"</value>
     <data name="HealthCheckRemoveEntriesQuestion" xml:space="preserve">
         <value>Alle Einträge mit DSA-Schlüsseln aus {0} entfernen? Der bisherige Inhalt bleibt in {0}.bak erhalten.</value>
     </data>
+    <data name="AddKeyWindowSecurityKey" xml:space="preserve">
+        <value>Auf einem Sicherheitsschlüssel anlegen (FIDO2)</value>
+    </data>
+    <data name="AddKeyWindowSecurityKeyHint" xml:space="preserve">
+        <value>Der private Key verlässt das Gerät nie. Jede Anmeldung braucht eine Berührung des Geräts und den SSH-Agent.</value>
+    </data>
+    <data name="AddKeyWindowSecurityKeyResident" xml:space="preserve">
+        <value>Key vom Gerät abrufbar (resident)</value>
+    </data>
+    <data name="AddKeyWindowSecurityKeyResidentHint" xml:space="preserve">
+        <value>Ein anderer Rechner kann ihn dann mit „ssh-keygen -K“ laden. Belegt Speicher auf dem Gerät und braucht dessen PIN.</value>
+    </data>
+    <data name="AddKeyWindowSecurityKeyPin" xml:space="preserve">
+        <value>PIN bei jeder Anmeldung verlangen</value>
+    </data>
+    <data name="AddKeyWindowSecurityKeyPinHint" xml:space="preserve">
+        <value>Schützt den Key bei Verlust des Geräts. Der SSH-Agent muss dafür eine PIN-Abfrage anzeigen können.</value>
+    </data>
+    <data name="AddKeyWindowSecurityKeyTouch" xml:space="preserve">
+        <value>Sicherheitsschlüssel anschließen und berühren, sobald er blinkt.</value>
+    </data>
+    <data name="SecurityKeyPinTitle" xml:space="preserve">
+        <value>PIN des Sicherheitsschlüssels</value>
+    </data>
+    <data name="SecurityKeyPinPrompt" xml:space="preserve">
+        <value>PIN des Sicherheitsschlüssels eingeben</value>
+    </data>
+    <data name="SecurityKeyPinRetry" xml:space="preserve">
+        <value>Die PIN war falsch. Nach mehreren Fehlversuchen sperrt sich das Gerät.</value>
+    </data>
+    <data name="SecurityKeyPassphraseTitle" xml:space="preserve">
+        <value>Passphrase der Key-Datei</value>
+    </data>
+    <data name="SecurityKeyPassphrasePrompt" xml:space="preserve">
+        <value>Passphrase von {0} eingeben</value>
+    </data>
+    <data name="SecurityKeyPassphraseRetry" xml:space="preserve">
+        <value>Die Passphrase war falsch. Passphrase von {0} eingeben</value>
+    </data>
+    <data name="KeyErrorOpenSshMissing" xml:space="preserve">
+        <value>{0} wurde nicht gefunden. Installiere den OpenSSH-Client.</value>
+    </data>
+    <data name="KeyErrorSecurityKeyNotFound" xml:space="preserve">
+        <value>Es wurde kein Sicherheitsschlüssel gefunden. Schließe ihn an und versuche es erneut.</value>
+    </data>
+    <data name="KeyErrorSecurityKeyNotSupported" xml:space="preserve">
+        <value>Der Sicherheitsschlüssel oder das installierte OpenSSH unterstützt das nicht. Ältere Geräte können nur ECDSA. Unter macOS wird OpenSSH aus Homebrew benötigt.</value>
+    </data>
+    <data name="KeyErrorSecurityKeyWrongPin" xml:space="preserve">
+        <value>Die PIN war mehrmals falsch.</value>
+    </data>
+    <data name="KeyErrorNotInAgent" xml:space="preserve">
+        <value>{0} liegt auf einem Sicherheitsschlüssel und ist nur über den SSH-Agent nutzbar. Füge ihn zuerst zum Agent hinzu.</value>
+    </data>
+    <data name="MainWindowSecurityKey" xml:space="preserve">
+        <value>Der private Key liegt auf einem Sicherheitsschlüssel (FIDO2). Anmeldungen laufen über den SSH-Agent.</value>
+    </data>
+    <data name="MainWindowSecurityKeyNoExport" xml:space="preserve">
+        <value>Der private Key kann den Sicherheitsschlüssel nicht verlassen.</value>
+    </data>
+    <data name="MainWindowUploadKeyLoginFailedSecurityKey" xml:space="preserve">
+        <value>Die Testanmeldung hat nicht geklappt. Der Key muss im SSH-Agent sein, und der Sicherheitsschlüssel muss angeschlossen und berührt werden.</value>
+    </data>
+    <data name="ConnectToServerTouchSecurityKey" xml:space="preserve">
+        <value>Blinkt dein Sicherheitsschlüssel, berühre ihn. Das kommt zweimal vor, für die Befehle und für die Dateien.</value>
+    </data>
 </root>

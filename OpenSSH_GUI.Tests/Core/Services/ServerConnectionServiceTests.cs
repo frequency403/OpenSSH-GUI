@@ -3,6 +3,7 @@ using System.Text;
 using OpenSSH_GUI.Tests.Headless;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.HostKeys;
@@ -24,6 +25,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
 {
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("osg-");
     private readonly SshKeyFactory _keyFactory = new(NullLogger<SshKeyFactory>.Instance, NullLoggerFactory.Instance);
+    private readonly ISshAgentService _agent = Substitute.For<ISshAgentService>();
     private readonly IHostKeyTrustPrompt _prompt = Substitute.For<IHostKeyTrustPrompt>();
     private readonly IServerKeyStore _serverKeys = Substitute.For<IServerKeyStore>();
     private readonly ServerConnectionService _service;
@@ -36,7 +38,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
         _service = new ServerConnectionService(
             NullLogger<ServerConnectionService>.Instance,
             new KnownHostKeyStore(NullLogger<KnownHostKeyStore>.Instance, Path.Combine(_directory.FullName, "client_known_hosts")),
-            _prompt, _serverKeys);
+            _prompt, _agent, _serverKeys);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -442,6 +444,53 @@ public sealed class ServerConnectionServiceTests : IDisposable
 
         (await Should.ThrowAsync<InvalidOperationException>(async () => await _service.EstablishConnection(credentials, Token)))
             .Message.ShouldContain("unlocked");
+    }
+
+    /// <summary>Only a real device can sign for a security key, so another key of the agent takes its place here.</summary>
+    [AvaloniaFact]
+    public async Task EstablishConnection_SecurityKey_SignsThroughTheAgent()
+    {
+        var address = await StartServerAsync();
+        var key = await LoadKeyAsync(await SecurityKeyFiles.CopyAsync(SecurityKeyFiles.WithoutPassphrase, _directory.FullName));
+        var socket = Path.Combine(_directory.FullName, "a");
+        using var process = Process.Start(new ProcessStartInfo("ssh-agent", ["-D", "-a", socket]) { RedirectStandardOutput = true })!;
+        try
+        {
+            for (var i = 0; i < 200 && !File.Exists(socket); i++) await Task.Delay(50, Token);
+            var agent = new SshAgentService(NullLogger<SshAgentService>.Instance, socket);
+            await agent.AddAsync((await LoadKeyAsync(ClientKeyPath)).PrivateKeyFile!, Token);
+            var identity = (await agent.GetIdentitiesAsync(Token)).Single() with { Fingerprint = key.Fingerprint };
+            _agent.GetIdentitiesAsync(Arg.Any<CancellationToken>()).Returns([identity]);
+
+            (await _service.EstablishConnection(new KeyConnectionCredentials(address, Environment.UserName, key), Token)).ShouldBeTrue();
+        }
+        finally
+        {
+            process.Kill();
+        }
+
+        // The loss of this key is a lockout, as with a key from a file.
+        var file = AuthorizedKeysFile.Parse(await File.ReadAllTextAsync($"{ClientKeyPath}.pub", Token));
+        file.AuthorizedKeys.ShouldHaveSingleItem().MarkedForDeletion = true;
+        _service.ServerConnection!.WouldLockOut(file).ShouldBeTrue();
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EstablishConnection_SecurityKeyIsNotInTheAgent_UsesTheOtherKeysOrTellsIt(bool hasOtherKey)
+    {
+        var address = await StartServerAsync();
+        _agent.GetIdentitiesAsync(Arg.Any<CancellationToken>()).Returns([]);
+        List<SshKeyFile> keys = [await LoadKeyAsync(await SecurityKeyFiles.CopyAsync(SecurityKeyFiles.WithoutPassphrase, _directory.FullName))];
+        if (hasOtherKey) keys.Add(await LoadKeyAsync(ClientKeyPath));
+        var credentials = new KeyConnectionCredentials(address, Environment.UserName, [..keys]);
+
+        if (hasOtherKey)
+            (await _service.EstablishConnection(credentials, Token)).ShouldBeTrue();
+        else
+            (await Should.ThrowAsync<KeyOperationException>(async () => await _service.EstablishConnection(credentials, Token)))
+                .Error.ShouldBe(KeyOperationError.NotInAgent);
     }
 
     [Theory]

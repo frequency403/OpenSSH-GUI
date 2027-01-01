@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Net.Sockets;
 using Microsoft.Extensions.Logging;
+using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Interfaces;
+using OpenSSH_GUI.Core.Lib.Agent;
 using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.HostKeys;
 using OpenSSH_GUI.Core.Lib.Keys;
@@ -29,6 +31,8 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     private readonly SemaphoreSlim _connectLock = new(1, 1);
     private readonly MultipleDisposable _disposables = new();
 
+    private readonly ISshAgentService _agentService;
+
     private readonly IHostKeyTrustPrompt _hostKeyTrustPrompt;
 
     private readonly IKnownHostKeyStore _knownHostKeyStore;
@@ -55,8 +59,9 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     private ServerConnection? _serverConnection;
 
     public ServerConnectionService(ILogger<ServerConnectionService> logger, IKnownHostKeyStore knownHostKeyStore,
-        IHostKeyTrustPrompt hostKeyTrustPrompt, IServerKeyStore serverKeyStore)
+        IHostKeyTrustPrompt hostKeyTrustPrompt, ISshAgentService agentService, IServerKeyStore serverKeyStore)
     {
+        _agentService = agentService;
         _logger = logger;
         _knownHostKeyStore = knownHostKeyStore;
         _hostKeyTrustPrompt = hostKeyTrustPrompt;
@@ -248,7 +253,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
                     hostKey => _knownHostKeyStore.Verify(hostKey with { Port = credentials.Port }) is HostKeyVerificationStatus.Trusted,
                     GetKnownKeyTypes(credentials), tunnelPort);
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-                timeout.CancelAfter(ConnectTimeout);
+                timeout.CancelAfter(credentials.AgentKeys.Count > 0 ? SshAgentService.SignatureTimeout : ConnectTimeout);
                 return await connection.TestLoginAsync(timeout.Token);
             }
             catch (SocketException e) when (attempt < LoginTestAttempts)
@@ -269,6 +274,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         try
         {
             var credentials = new KeyConnectionCredentials($"[{server.Hostname}]:{server.Port}", server.Username, key);
+            await AddAgentKeysAsync([credentials], token);
             if (await TryConnectAsync(credentials, (connection, timeout) => connection.ConnectToServerAsync(timeout), jumpHost, token) is not Connected<bool> attempt) return false;
             attempt.Connection.Dispose();
             return true;
@@ -288,6 +294,7 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     private async ValueTask<(ServerConnection Connection, T Result)> ConnectWithPromptAsync<T>(
         ConnectionCredentials credentials, Func<ServerConnection, CancellationToken, ValueTask<T>> connect, CancellationToken token)
     {
+        await AddAgentKeysAsync([..credentials.JumpHosts, credentials], token);
         ServerConnection? jumpHost = null;
         try
         {
@@ -305,6 +312,34 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         {
             jumpHost?.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>
+    ///     Looks up the security keys of the logins in the SSH agent, because only the agent can sign with them. Without the
+    ///     agent, a login uses its other keys.
+    /// </summary>
+    /// <exception cref="KeyOperationException">A login has only security keys, and the agent holds none of them.</exception>
+    private async Task AddAgentKeysAsync(IReadOnlyList<ConnectionCredentials> logins, CancellationToken token)
+    {
+        if (!logins.Any(login => login.Keys.Any(key => key.IsSecurityKey))) return;
+        IReadOnlyList<SshAgentIdentity> identities = [];
+        try
+        {
+            identities = await _agentService.GetIdentitiesAsync(token);
+        }
+        catch (SshAgentUnavailableException e)
+        {
+            _logger.LogInformation(e, "No SSH agent available for the security keys");
+        }
+
+        foreach (var login in logins)
+        {
+            var wanted = login.Keys.Where(key => key.IsSecurityKey).Select(key => key.Fingerprint).ToHashSet();
+            if (wanted.Count == 0) continue;
+            login.AgentKeys = [..identities.Where(identity => wanted.Contains(identity.Fingerprint))];
+            if (login.AgentKeys.Count == 0 && login.Keys.All(key => key.IsSecurityKey))
+                throw new KeyOperationException(KeyOperationError.NotInAgent, login.Keys[0].AbsoluteFilePath);
         }
     }
 
@@ -363,19 +398,25 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     {
         RejectedHostKey? rejectedKey = null;
         var serverAnswered = false;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         var connection = ServerConnection.WithCredentials(
             connectionCredentials, hostKey =>
             {
                 serverAnswered = true;
                 var status = _knownHostKeyStore.Verify(hostKey);
-                if (status is HostKeyVerificationStatus.Trusted) return true;
+                if (status is HostKeyVerificationStatus.Trusted)
+                {
+                    // The server answers, from here on the login can wait for the user to touch the security key.
+                    if (connectionCredentials.AgentKeys.Count > 0) timeout.CancelAfter(SshAgentService.SignatureTimeout);
+                    return true;
+                }
+
                 rejectedKey ??= new RejectedHostKey(hostKey, status);
                 return false;
             }, GetKnownKeyTypes(connectionCredentials), jumpHost?.TunnelPort);
 
         try
         {
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
             timeout.CancelAfter(ConnectTimeout);
             return new Connected<T>(connection, await connect(connection, timeout.Token));
         }

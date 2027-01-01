@@ -1154,4 +1154,70 @@ ssh-keygen -p -f "{0}"</value>
     <data name="HealthCheckRemoveEntriesQuestion" xml:space="preserve">
         <value>Remove all entries with DSA keys from {0}? The previous content is kept in {0}.bak.</value>
     </data>
+    <data name="AddKeyWindowSecurityKey" xml:space="preserve">
+        <value>Store on a security key (FIDO2)</value>
+    </data>
+    <data name="AddKeyWindowSecurityKeyHint" xml:space="preserve">
+        <value>The private key never leaves the device. Every login needs a touch of the device and the SSH agent.</value>
+    </data>
+    <data name="AddKeyWindowSecurityKeyResident" xml:space="preserve">
+        <value>Key can be loaded from the device (resident)</value>
+    </data>
+    <data name="AddKeyWindowSecurityKeyResidentHint" xml:space="preserve">
+        <value>Another computer can then load it with "ssh-keygen -K". Uses storage on the device and needs its PIN.</value>
+    </data>
+    <data name="AddKeyWindowSecurityKeyPin" xml:space="preserve">
+        <value>Ask for the PIN at every login</value>
+    </data>
+    <data name="AddKeyWindowSecurityKeyPinHint" xml:space="preserve">
+        <value>Protects the key if the device gets lost. The SSH agent must be able to show a PIN prompt.</value>
+    </data>
+    <data name="AddKeyWindowSecurityKeyTouch" xml:space="preserve">
+        <value>Connect the security key and touch it when it blinks.</value>
+    </data>
+    <data name="SecurityKeyPinTitle" xml:space="preserve">
+        <value>PIN of the security key</value>
+    </data>
+    <data name="SecurityKeyPinPrompt" xml:space="preserve">
+        <value>Enter the PIN of the security key</value>
+    </data>
+    <data name="SecurityKeyPinRetry" xml:space="preserve">
+        <value>The PIN was wrong. The device locks itself after several wrong attempts.</value>
+    </data>
+    <data name="SecurityKeyPassphraseTitle" xml:space="preserve">
+        <value>Passphrase of the key file</value>
+    </data>
+    <data name="SecurityKeyPassphrasePrompt" xml:space="preserve">
+        <value>Enter the passphrase of {0}</value>
+    </data>
+    <data name="SecurityKeyPassphraseRetry" xml:space="preserve">
+        <value>The passphrase was wrong. Enter the passphrase of {0}</value>
+    </data>
+    <data name="KeyErrorOpenSshMissing" xml:space="preserve">
+        <value>{0} was not found. Install the OpenSSH client.</value>
+    </data>
+    <data name="KeyErrorSecurityKeyNotFound" xml:space="preserve">
+        <value>No security key was found. Connect it and try again.</value>
+    </data>
+    <data name="KeyErrorSecurityKeyNotSupported" xml:space="preserve">
+        <value>The security key or the installed OpenSSH does not support this. Older devices only support ECDSA. On macOS, OpenSSH from Homebrew is needed.</value>
+    </data>
+    <data name="KeyErrorSecurityKeyWrongPin" xml:space="preserve">
+        <value>The PIN was wrong several times.</value>
+    </data>
+    <data name="KeyErrorNotInAgent" xml:space="preserve">
+        <value>{0} is on a security key and can only be used through the SSH agent. Add it to the agent first.</value>
+    </data>
+    <data name="MainWindowSecurityKey" xml:space="preserve">
+        <value>The private key is on a security key (FIDO2). Logins go through the SSH agent.</value>
+    </data>
+    <data name="MainWindowSecurityKeyNoExport" xml:space="preserve">
+        <value>The private key cannot leave the security key.</value>
+    </data>
+    <data name="MainWindowUploadKeyLoginFailedSecurityKey" xml:space="preserve">
+        <value>The test login did not work. The key must be in the SSH agent, and the security key must be connected and touched.</value>
+    </data>
+    <data name="ConnectToServerTouchSecurityKey" xml:space="preserve">
+        <value>If your security key blinks, touch it. This happens twice, for the commands and for the files.</value>
+    </data>
 </root>

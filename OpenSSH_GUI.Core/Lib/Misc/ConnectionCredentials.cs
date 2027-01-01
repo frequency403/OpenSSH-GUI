@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using OpenSSH_GUI.Core.Lib.Agent;
 using OpenSSH_GUI.Core.Lib.Keys;
 using Renci.SshNet;
 
@@ -59,6 +60,9 @@ public closed class ConnectionCredentials
     /// <summary>The keys that the login uses. Empty for a login with a password.</summary>
     public virtual IReadOnlyList<SshKeyFile> Keys => [];
 
+    /// <summary>The keys that the login uses through the SSH agent, because their private keys are on a device.</summary>
+    public IReadOnlyList<SshAgentIdentity> AgentKeys { get; internal set; } = [];
+
     /// <summary>Returns the same credentials for another port of the server.</summary>
     internal ConnectionCredentials WithPort(int port)
     {
@@ -84,7 +88,12 @@ public closed class ConnectionCredentials
     /// <summary>Creates the method for public key authentication. Keys that are still locked are left out.</summary>
     protected AuthenticationMethod CreateKeyMethod(IEnumerable<SshKeyFile> keys)
     {
-        IPrivateKeySource[] unlocked = [..keys.Select(key => key.PrivateKeyFile).OfType<PrivateKeyFile>()];
+        // SSH.NET asks the server about each key before it signs, so a device is only used for a key that the server knows.
+        IPrivateKeySource[] unlocked =
+        [
+            ..keys.Select(key => key.PrivateKeyFile).OfType<PrivateKeyFile>(),
+            ..AgentKeys.Select(key => key.Source).OfType<IPrivateKeySource>()
+        ];
         return unlocked.Length > 0
             ? new PrivateKeyAuthenticationMethod(Username, unlocked)
             : throw new InvalidOperationException("There is no unlocked key for this connection.");

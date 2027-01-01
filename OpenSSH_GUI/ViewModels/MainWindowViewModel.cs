@@ -400,7 +400,7 @@ public partial class MainWindowViewModel : ViewModelBase
         try
         {
             var result = await ServerConnectionService.InstallPublicKeyAsync(key, cancellationToken);
-            var text = DescribeUpload(result);
+            var text = DescribeUpload(key, result);
             if (result.LoginWorks) activity.Succeed(string.Format(StringsAndTexts.ActivityPublicKeyExported, key.FileName, server));
             else activity.Fail(text);
             await _messageBoxProvider.ShowMessageBoxAsync(
@@ -418,12 +418,13 @@ public partial class MainWindowViewModel : ViewModelBase
     [ReactiveCommand]
     private Task RestrictPermissionsAsync(SshKeyFile key, CancellationToken cancellationToken = default) => _keyActions.RestrictPermissionsAsync(key, cancellationToken);
 
-    private static string DescribeUpload(KeyInstallation result) => string.Join(
+    private static string DescribeUpload(SshKeyFile key, KeyInstallation result) => string.Join(
         " ",
         result.Added ? StringsAndTexts.MainWindowUploadKeyAdded : StringsAndTexts.MainWindowUploadKeyAlreadyAdded,
         result switch
         {
             { LoginWorks: true } => StringsAndTexts.MainWindowUploadKeyLoginSucceeded,
+            _ when key.IsSecurityKey => StringsAndTexts.MainWindowUploadKeyLoginFailedSecurityKey,
             { ServerOs: PlatformID.Win32NT } => StringsAndTexts.MainWindowUploadKeyLoginFailedWindows,
             _ => StringsAndTexts.MainWindowUploadKeyLoginFailed
         });

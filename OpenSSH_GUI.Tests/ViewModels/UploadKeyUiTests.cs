@@ -73,6 +73,7 @@ public sealed class UploadKeyUiTests : IDisposable
         services.AddSingleton(Substitute.For<IFileOwnershipService>());
         services.AddSingleton(Substitute.For<IServerKeyStore>());
         services.AddSingleton<ServerConnectionService>();
+        services.AddSingleton(Substitute.For<ISshAgentService>());
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
         services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();

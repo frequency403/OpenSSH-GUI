@@ -40,6 +40,9 @@ public readonly record struct BasicSshKeyFileInformation()
     /// <summary>Storage format of the key, independent of whether it is split across one or two files.</summary>
     public SshKeyFormat Format { get; private init; } = SshKeyFormat.OpenSSH;
 
+    /// <summary>The public key as one line in the format of a <c>.pub</c> file. Empty for PuTTY keys.</summary>
+    public string PublicKey { get; private init; } = string.Empty;
+
     private bool IsEmpty => FingerPrint.Length == 0;
 
     private static BasicSshKeyFileInformation Empty { get; } = new();
@@ -78,6 +81,14 @@ public readonly record struct BasicSshKeyFileInformation()
     }
 
     /// <summary>
+    ///     Whether the file belongs to a key on a security key (FIDO2). Such a file only names the key, the private key never
+    ///     leaves the device. It is readable without a passphrase.
+    /// </summary>
+    internal static bool IsSecurityKey(string privateKeyPath) =>
+        TryParseOrEmpty(() => LooksLikeOpensshPrivateKey(new FileInfo(privateKeyPath)) ? ParseOpensshPrivateKey(File.ReadAllText(privateKeyPath)) : Empty)
+            .Algorithm.StartsWith(PublicKeyText.SecurityKeyPrefix, StringComparison.Ordinal);
+
+    /// <summary>
     ///     Parses a single-line OpenSSH public key in the format:
     ///     &lt;keytype&gt; &lt;base64blob&gt; [comment]
     /// </summary>
@@ -97,6 +108,7 @@ public readonly record struct BasicSshKeyFileInformation()
             Format = SshKeyFormat.OpenSSH,
             HashAlgorithmName = SshKeyHashAlgorithmName.SHA256,
             FingerPrint = ComputeFingerprint(keyBlob),
+            PublicKey = string.Join(' ', parts),
             Comment = comment,
             Algorithm = keyTypeRaw,
             KeyType = MapKeyType(keyTypeRaw),
@@ -140,6 +152,7 @@ public readonly record struct BasicSshKeyFileInformation()
             Format = SshKeyFormat.OpenSSH,
             HashAlgorithmName = SshKeyHashAlgorithmName.SHA256,
             FingerPrint = ComputeFingerprint(pubKeyBlob.Span),
+            PublicKey = $"{keyTypeRaw} {Convert.ToBase64String(pubKeyBlob.Span)}",
             Comment = string.Empty,
             Algorithm = keyTypeRaw,
             KeyType = MapKeyType(keyTypeRaw),

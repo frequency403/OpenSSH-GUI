@@ -1,8 +1,14 @@
 using System.Diagnostics;
+using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Agent;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Services;
+using OpenSSH_GUI.Dialogs.Models;
+using OpenSSH_GUI.Tests.Core.Lib.OpenSsh;
+using OpenSSH_GUI.Tests.Headless;
 using Renci.SshNet;
 using Shouldly;
 using SshNet.Keygen;
@@ -19,6 +25,7 @@ public sealed class SshAgentServiceTests : IDisposable
 {
     // Unix limits socket paths to about 100 characters, so the name is short.
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("osg-");
+    private const string SocketVariable = "SSH_AUTH_SOCK";
     private Process? _agent;
 
     private string SocketPath => Path.Combine(_directory.FullName, "a");
@@ -92,6 +99,31 @@ public sealed class SshAgentServiceTests : IDisposable
         await service.RemoveAllAsync(Token);
 
         (await service.GetIdentitiesAsync(Token)).ShouldBeEmpty();
+    }
+
+    [AvaloniaFact]
+    public async Task AddToAgent_SecurityKeyWithPassphrase_AsksUntilItIsRight()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The OpenSSH of macOS has no support for security keys, and Windows has only one agent.");
+        var service = await StartAgentAsync();
+        var prompt = Substitute.For<ISecurityKeyPrompt>();
+        prompt.RequestPassphraseAsync(SecurityKeyFiles.WithPassphrase, false).Returns(_ => new SecureInputResult("wrong"u8.ToArray()));
+        prompt.RequestPassphraseAsync(SecurityKeyFiles.WithPassphrase, true).Returns(_ => new SecureInputResult(Encoding.UTF8.GetBytes(SecurityKeyFiles.Passphrase)));
+        var securityKeys = new SecurityKeyService(NullLogger<SecurityKeyService>.Instance, prompt) { AskPassProgram = AskPassTests.Application };
+        using var key = new SshKeyFile(NullLogger<SshKeyFile>.Instance);
+        await key.LoadAsync(SshKeyFileSource.FromDisk(await SecurityKeyFiles.CopyAsync(SecurityKeyFiles.WithPassphrase, _directory.FullName)));
+        var originalSocket = Environment.GetEnvironmentVariable(SocketVariable);
+        Environment.SetEnvironmentVariable(SocketVariable, SocketPath);
+        try
+        {
+            await securityKeys.AddToAgentAsync(key, Token);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(SocketVariable, originalSocket);
+        }
+
+        (await service.GetIdentitiesAsync(Token)).ShouldHaveSingleItem().Fingerprint.ShouldBe(key.Fingerprint);
     }
 
     [Theory]

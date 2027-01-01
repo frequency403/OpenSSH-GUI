@@ -17,6 +17,7 @@ using OpenSSH_GUI.Core.Services;
 using OpenSSH_GUI.Services;
 using OpenSSH_GUI.Dialogs.Enums;
 using OpenSSH_GUI.Dialogs.Interfaces;
+using OpenSSH_GUI.Tests.Core;
 using OpenSSH_GUI.ViewModels;
 using OpenSSH_GUI.Views;
 using Renci.SshNet;
@@ -37,6 +38,7 @@ public sealed class SshAgentWindowUiTests : IDisposable
     private readonly List<SshAgentIdentity> _identities = [];
     private readonly IMessageBoxProvider _messageBoxes = Substitute.For<IMessageBoxProvider>();
     private readonly string? _originalHome = Environment.GetEnvironmentVariable(HomeVariable);
+    private readonly ISecurityKeyService _securityKeys = Substitute.For<ISecurityKeyService>();
     private readonly ServiceProvider _services;
 
     public SshAgentWindowUiTests()
@@ -56,6 +58,7 @@ public sealed class SshAgentWindowUiTests : IDisposable
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
         services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();
+        services.AddSingleton(_securityKeys);
         services.AddSingleton<SshKeyManager>();
         services.AddTransient<SshKeyFile>();
         services.RegisterViewWithViewModel<SshAgentWindow, SshAgentWindowViewModel>();
@@ -91,6 +94,22 @@ public sealed class SshAgentWindowUiTests : IDisposable
         RemoveButtons(window).Count().ShouldBe(1);
         window.FindControl<Button>("RemoveAllButton")!.IsEffectivelyEnabled.ShouldBeTrue();
         window.FindControl<Button>("AddKeyButton")!.IsEffectivelyEnabled.ShouldBeFalse();
+    }
+
+    [AvaloniaFact]
+    public async Task AddKey_SecurityKey_GoesThroughOpenSsh()
+    {
+        _securityKeys.IsAvailable.Returns(true);
+        var path = Path.Combine(_home.FullName, SecurityKeyFiles.WithPassphrase);
+        (await _services.GetRequiredService<SshKeyManager>().AddSecurityKeyAsync(path, () => SecurityKeyFiles.CopyAsync(SecurityKeyFiles.WithPassphrase, _home.FullName)))
+            .ThrowIfFailure();
+        Dispatcher.UIThread.RunJobs();
+        var window = await ShowAsync();
+
+        Click(window, window.FindControl<Button>("AddKeyButton")!);
+
+        await _securityKeys.Received(1).AddToAgentAsync(Arg.Is<SshKeyFile>(key => key.AbsoluteFilePath == path), Arg.Any<CancellationToken>());
+        await _agent.DidNotReceiveWithAnyArgs().AddAsync(null!, default);
     }
 
     [AvaloniaFact]

@@ -20,10 +20,13 @@ public sealed record SshAgentIdentity
     /// <summary>The SHA-256 fingerprint without the prefix, in the format of the key list.</summary>
     public required string Fingerprint { get; init; }
 
+    /// <summary>The Base64 encoded public key, as in <c>authorized_keys</c>.</summary>
+    public string Blob { get; init; } = string.Empty;
+
     /// <summary>The key type, with a note for security keys and certificates.</summary>
     public string DisplayType => PublicKeyText.GetDisplayName(Algorithm);
 
-    /// <summary>The key as the agent library knows it, needed to remove the key again.</summary>
+    /// <summary>The key as the agent library knows it, needed to log in with the key and to remove it again.</summary>
     internal SshAgentPrivateKey? Source { get; init; }
 
     internal static SshAgentIdentity Create(SshAgentPrivateKey source)
@@ -39,6 +42,7 @@ public sealed record SshAgentIdentity
             Algorithm = algorithm,
             Comment = source.Comment,
             Fingerprint = PublicKeyText.GetFingerprint(keyBlob),
+            Blob = Convert.ToBase64String(keyBlob),
             Source = source
         };
     }

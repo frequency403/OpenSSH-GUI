@@ -111,7 +111,7 @@ Windows that can be resized open with the size they had when you closed them.
 
 The main window lists all discovered SSH keys in a table. Each row shows:
 
-- Status icons at the start of the row. A shield and a colored row mean that [other accounts can access the file](#restrict-file-permissions). A crossed-out lock marks a key without a passphrase. The blue button with the lock asks for the passphrase and unlocks the key. After that, the purple button at the same place forgets the passphrase and locks the key again. A warning sign marks RSA keys with less than 3072 bits, the default of `ssh-keygen`
+- Status icons at the start of the row. A shield and a colored row mean that [other accounts can access the file](#restrict-file-permissions). A crossed-out lock marks a key without a passphrase. The blue button with the lock asks for the passphrase and unlocks the key. After that, the purple button at the same place forgets the passphrase and locks the key again. A green USB stick marks a key on a [security key](#security-keys-fido2). A warning sign marks RSA keys with less than 3072 bits, the default of `ssh-keygen`
 - Key algorithm (RSA, ECDSA, ED25519) and format (OpenSSH / PuTTY)
 - File name; the tooltip shows the complete path
 - SHA-256 fingerprint
@@ -287,7 +287,7 @@ This works from version 4.1.0. Open it with the green button with the stethoscop
 
 Open it with the purple button in the main window. The window lists the keys that the running SSH agent holds. Every change takes effect immediately, and the key files are never changed.
 
-- **Add:** choose a key at the bottom and click the green button. A key with a passphrase appears there after you unlocked it in the main window with the blue button with the lock.
+- **Add:** choose a key at the bottom and click the green button. A key with a passphrase appears there after you unlocked it in the main window with the blue button with the lock. A [security key](#security-keys-fido2) needs no unlocking, the application asks for its passphrase when you add it.
 - **Remove:** remove a single key with the button in its row, or all keys with the button at the top.
 
 | System | Which agent is used |
@@ -328,6 +328,30 @@ Fields:
 | Key Format | OpenSSH or PuTTY v2/v3 |
 
 The **Add** button stays disabled until the filename passes validation (non-empty and not already on disk) and both passwords match.
+
+### Security keys (FIDO2)
+
+![Window for a new key on a security key](images/security-key.png)
+
+This works from version 4.1.0 with devices such as a YubiKey. The private key stays on the device, and every login needs a touch. The file in `~/.ssh` only contains a reference that is useless without the device.
+
+**Create a key:** open the window for a new key and turn on "Store on a security key (FIDO2)". The type is ED25519 or ECDSA; older devices only support ECDSA. The application asks for the PIN if the device needs it, and then waits until you touch the device. Cancel ends the attempt.
+
+| Option | Meaning |
+|---|---|
+| Key can be loaded from the device (resident) | `ssh-keygen -K` creates the files for this key on another computer. It uses storage on the device and needs its PIN |
+| Ask for the PIN at every login | The device signs only after its PIN. The SSH agent must be able to ask for it, for example with a program in `SSH_ASKPASS` |
+
+**Use the key:** add it to the [SSH agent](#ssh-agent), because only the agent can sign with it. After that, you can choose it like any other key when you [connect to a server](#connect-to-server). The device waits for two touches, one for the commands and one for the files. Without a touch, the attempt ends after one minute.
+
+The private key cannot be exported or converted, and its passphrase cannot be changed in the application. The server needs OpenSSH 8.2 or later.
+
+| System | What it needs |
+|---|---|
+| Linux | The OpenSSH client 8.4 or later |
+| Windows | The OpenSSH client 8.9 or later. Windows shows its own dialogs for the PIN and the touch |
+| macOS | OpenSSH from Homebrew (`brew install openssh`), because the one of macOS does not support security keys. The SSH agent must come from Homebrew too |
+| Flatpak | Not available, because the sandbox has no access to the devices |
 
 ### Key details
 
@@ -462,6 +486,5 @@ The file is created automatically on first run. You can also edit it by hand, an
 
 ## Known limitations
 
-- Private key files of security keys (`ed25519-sk`, `ecdsa-sk`) are not listed. The SSH agent window shows them when the agent holds them.
 - Editing the SSH config (`~/.ssh/config`) of a server is not possible, and neither is editing `sshd_config` of a Windows server over the connection.
 - Remote server operations require the connecting user to have read/write access to `~/.ssh/known_hosts` and `~/.ssh/authorized_keys` on the remote machine.

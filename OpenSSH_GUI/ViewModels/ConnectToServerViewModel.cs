@@ -8,6 +8,7 @@ using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
 using OpenSSH_GUI.Core.MVVM;
 using OpenSSH_GUI.Core.Services;
+using OpenSSH_GUI.Extensions;
 using OpenSSH_GUI.Resources;
 using OpenSSH_GUI.Services;
 using OpenSSH_GUI.SshConfig.Models;
@@ -205,6 +206,8 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
                 ? string.Format(StringsAndTexts.ConnectToServerConnecting, server)
                 : string.Format(
                     StringsAndTexts.ConnectToServerConnectingWithJumpHosts, server, string.Join(", ", credentials.JumpHosts.Select(jumpHost => jumpHost.Hostname)));
+            if (credentials.Keys.Concat(credentials.JumpHosts.SelectMany(jumpHost => jumpHost.Keys)).Any(key => key.IsSecurityKey))
+                Progress = string.Join(Environment.NewLine, Progress, StringsAndTexts.ConnectToServerTouchSecurityKey);
             activity = _activities.Start(string.Format(StringsAndTexts.ActivityConnecting, server));
             IsConnecting = true;
             if (await _serverConnectionService.EstablishConnection(credentials, cancellation.Token))
@@ -220,8 +223,8 @@ public sealed partial class ConnectToServerViewModel : ViewModelBase
         catch (Exception e)
         {
             if (cancellation.IsCancellationRequested) return;
-            ErrorMessage = e.Message;
-            activity?.Fail(e.Message);
+            ErrorMessage = e.KeyErrorText;
+            activity?.Fail(e.KeyErrorText);
         }
         finally
         {
