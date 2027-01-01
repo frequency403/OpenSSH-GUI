@@ -1,5 +1,39 @@
 # Changelog
 
+## [4.0.0](https://github.com/frequency403/OpenSSH-GUI/compare/v3.10.0...v4.0.0) (2026-12-31)
+
+
+### Features
+
+* add your own Git hosts to the Git menu ([b0317eb](https://github.com/frequency403/OpenSSH-GUI/commit/b0317eb9a5acd95baa6a23a700e503d63b5c944f))
+* ask before unsaved changes are discarded and before a key is deleted ([8a5f1f7](https://github.com/frequency403/OpenSSH-GUI/commit/8a5f1f77c52650ced720c22bc9c5a9dee01df581))
+* back up certificates and the files that the SSH config includes ([be84fe2](https://github.com/frequency403/OpenSSH-GUI/commit/be84fe21d280b3088abdfc063cc49cce2976b3d6))
+* connect to a server in one step and show the progress ([81b562d](https://github.com/frequency403/OpenSSH-GUI/commit/81b562db1a398cb315f5ee602cf728332ac7a192))
+* edit the sshd_config of this computer and of a connected server ([#150](https://github.com/frequency403/OpenSSH-GUI/issues/150)) ([9df3a24](https://github.com/frequency403/OpenSSH-GUI/commit/9df3a24cec12df81d53b53fdec44903c2d5a9180))
+* offer to sign commits in the Flatpak too ([891f942](https://github.com/frequency403/OpenSSH-GUI/commit/891f9422e545ca32bc63f1237247254cdda3106e))
+* remember the size of the windows ([acd7fb2](https://github.com/frequency403/OpenSSH-GUI/commit/acd7fb2c27c1fafb236d840b2c5b6693b0f0adf7))
+* run natively on Wayland ([42e7fd2](https://github.com/frequency403/OpenSSH-GUI/commit/42e7fd2e91e53315cc999f67bd248b97b9883718))
+* search keys, copy public keys and use shortcuts in the main window ([c1447c0](https://github.com/frequency403/OpenSSH-GUI/commit/c1447c0dada53c0dc750fb5b6a11bfdd421fdd44))
+* search the known hosts, also hashed ones by their complete name ([1177725](https://github.com/frequency403/OpenSSH-GUI/commit/1177725d4fed3ffd9d246e4d832db53f5bbcab04))
+* show a text in empty lists of keys and servers ([4ff50db](https://github.com/frequency403/OpenSSH-GUI/commit/4ff50db5a5d622900008a4665a8eb50e992f94b4))
+* show all settings in a modern layout on one page ([9f967a3](https://github.com/frequency403/OpenSSH-GUI/commit/9f967a3a3a6f50e7435148984be2b6bb5b8b1b73))
+* show all windows and dialogs in the new design ([f995234](https://github.com/frequency403/OpenSSH-GUI/commit/f995234f39f186ad0aa98d5d6d9cf60b20064a88))
+* show short explanations below the headings instead of in tooltips ([bd90ba4](https://github.com/frequency403/OpenSSH-GUI/commit/bd90ba4e8159b59ed11e5d7f8cfcf0c82964dbb9))
+
+
+### Bug Fixes
+
+* apply the font size setting to dialogs, menus and tooltips ([d3b7c2d](https://github.com/frequency403/OpenSSH-GUI/commit/d3b7c2d0277c2ba8b17c49516cef1f300087dd5d))
+* ask before a value of the sshd_config form is lost when the window is closed ([4ef59bd](https://github.com/frequency403/OpenSSH-GUI/commit/4ef59bd754bc757af696f8094c21bc2b98a1021c))
+* disable the upload of keys that the server already has ([0f3398c](https://github.com/frequency403/OpenSSH-GUI/commit/0f3398cdd549ae22af2df8fac1feedd9868003a2))
+* notice keys that others add to the server or remove from it ([6e4ffaf](https://github.com/frequency403/OpenSSH-GUI/commit/6e4ffaf89fbd1c062bc1574e93eb96edd3c62ffa))
+* release keys and the server connection when the application ends ([bd785e6](https://github.com/frequency403/OpenSSH-GUI/commit/bd785e65fd70fcd25356cc35e1f104f1e32f8842))
+* show the complete key type after the keys were reloaded ([f0a3e6f](https://github.com/frequency403/OpenSSH-GUI/commit/f0a3e6f4d9ffa04d8c24fb9477123f146306e6d4))
+* show the errors of key operations in the language of the user ([eeaefeb](https://github.com/frequency403/OpenSSH-GUI/commit/eeaefeb9f469a44a05090f4edc1ac8e7e45eb3aa))
+* show the result of the login test when a Git host keeps the session open ([6551431](https://github.com/frequency403/OpenSSH-GUI/commit/65514316d6545f98aeb793d19b49aea73d8f5d28))
+* use the same file names in every language of the system ([f91ec93](https://github.com/frequency403/OpenSSH-GUI/commit/f91ec9313f7a3c7989bf2d7fb3e0e5ddf6a50ee8))
+* write the class name and the full duration to the log ([2c972c9](https://github.com/frequency403/OpenSSH-GUI/commit/2c972c9ded535609dde0f91db982a20ed7834e0e))
+
 ## [3.10.0](https://github.com/frequency403/OpenSSH-GUI/compare/v3.9.0...v3.10.0) (2026-12-31)
 
 
