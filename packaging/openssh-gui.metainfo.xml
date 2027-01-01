@@ -77,6 +77,9 @@
                     the current session.
                 </p>
                 <p>
+                    A map shows which key is on which server, as of the last connection to each server.
+                </p>
+                <p>
                     Screen readers read the names of servers and hosts in lists. On X11, dialogs have the keyboard focus as soon
                     as they open.
                 </p>

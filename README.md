@@ -36,6 +36,7 @@ Package repository hosting is graciously provided by [Cloudsmith](https://clouds
 - **SSH config:** edit `~/.ssh/config` with syntax colors, search, a form for new hosts, a syntax check and a backup
 - **SSH server config:** edit `sshd_config` on this computer or on a connected Linux server, as a form or as text. A failed login test restores the previous version (from version 4.0.0)
 - **SSH agent:** see which keys the agent holds, add and remove them
+- **Map of keys and servers:** see which key is on which server, as of the last connection (from version 4.1.0)
 - **Known hosts and authorized keys:** edit both files locally or on a connected server
 
 ![Editor for the SSH config with a form for new hosts](docs/images/ssh-config-editor.png)
