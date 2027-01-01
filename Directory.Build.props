@@ -12,7 +12,7 @@
         <RepositoryUrl>https://github.com/frequency403/OpenSSH-GUI</RepositoryUrl>
         <!-- Name of the .desktop file on Linux. Wayland finds the icon of the application with it. -->
         <ApplicationId>io.github.frequency403.OpenSSH-GUI</ApplicationId>
-        <VersionPrefix>4.0.0</VersionPrefix>
+        <VersionPrefix>4.1.0</VersionPrefix>
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <!-- Texts that depend on the culture (CA1304, CA1310, CA1311), fields that are never disposed (CA1001), wrong argument names (CA2208) -->
         <WarningsAsErrors>$(WarningsAsErrors);CA1001;CA1304;CA1310;CA1311;CA2208</WarningsAsErrors>

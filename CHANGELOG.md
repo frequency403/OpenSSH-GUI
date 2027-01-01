@@ -1,5 +1,24 @@
 # Changelog
 
+## [4.1.0](https://github.com/frequency403/OpenSSH-GUI/compare/v4.0.0...v4.1.0) (2027-01-01)
+
+
+### Features
+
+* check keys and SSH files for problems and correct them ([55012dd](https://github.com/frequency403/OpenSSH-GUI/commit/55012dd2933df04a1bee71c7c27bb70a46df3075))
+* create keys on FIDO2 security keys and log in with them ([f444bfb](https://github.com/frequency403/OpenSSH-GUI/commit/f444bfb89be374ec7fdce5f031c969d3130fd77a))
+* replace a key on all servers that have it ([8bf4e2d](https://github.com/frequency403/OpenSSH-GUI/commit/8bf4e2d1bec25bb1519ea9a4b33ab1adfe891697))
+* show a map of keys and the servers that have them ([f13625f](https://github.com/frequency403/OpenSSH-GUI/commit/f13625f942ebd68a4e57632e8822c18580568c94))
+* show Git hosts on the map of keys and servers ([221f2c3](https://github.com/frequency403/OpenSSH-GUI/commit/221f2c342de410d8a1d310949ff83455a33c9545))
+* use the keys of smart cards and tokens through the SSH agent ([b817ee5](https://github.com/frequency403/OpenSSH-GUI/commit/b817ee5293885ec63f109046dd5614b77c9a16a9))
+
+
+### Bug Fixes
+
+* end the application on SIGTERM ([afa4697](https://github.com/frequency403/OpenSSH-GUI/commit/afa469727ec124a6ddf2749b9b508418108d4d04))
+* give dialogs the keyboard focus on X11 ([3eb2ded](https://github.com/frequency403/OpenSSH-GUI/commit/3eb2ded5a683b71993f1236b200044cdd3d9c0c4))
+* read the names of servers and hosts in lists with screen readers ([f8d6f33](https://github.com/frequency403/OpenSSH-GUI/commit/f8d6f33fa4d3e2cb7b8cb9b5d0f367a2e17bb129))
+
 ## [4.0.0](https://github.com/frequency403/OpenSSH-GUI/compare/v3.10.0...v4.0.0) (2026-12-31)
 
 
