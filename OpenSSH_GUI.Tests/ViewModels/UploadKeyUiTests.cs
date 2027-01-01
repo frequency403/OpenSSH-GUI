@@ -59,6 +59,7 @@ public sealed class UploadKeyUiTests : IDisposable
         services.AddSingleton(messageBoxes);
         services.AddLogging();
         services.AddSingleton<ActivityLog>();
+        services.AddTransient<KeyActions>();
         services.AddSingleton(Application.Current!);
         services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddSshConfig(LocalPath(".ssh", "config"), true, false).Build());
         services.AddSingleton(prompt);

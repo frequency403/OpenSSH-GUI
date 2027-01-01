@@ -2030,5 +2030,143 @@ namespace OpenSSH_GUI.Resources {
                 return ResourceManager.GetString("ActivityConnecting", resourceCulture);
             }
         }
+        
+        public static string MainWindowOpenHealthCheck {
+            get {
+                return ResourceManager.GetString("MainWindowOpenHealthCheck", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckWindowTitle {
+            get {
+                return ResourceManager.GetString("HealthCheckWindowTitle", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckWindowDescription {
+            get {
+                return ResourceManager.GetString("HealthCheckWindowDescription", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckWindowRefresh {
+            get {
+                return ResourceManager.GetString("HealthCheckWindowRefresh", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckWindowEmpty {
+            get {
+                return ResourceManager.GetString("HealthCheckWindowEmpty", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckWindowProblems {
+            get {
+                return ResourceManager.GetString("HealthCheckWindowProblems", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckWindowProblemsHint {
+            get {
+                return ResourceManager.GetString("HealthCheckWindowProblemsHint", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckWindowRecommendations {
+            get {
+                return ResourceManager.GetString("HealthCheckWindowRecommendations", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckWindowRecommendationsHint {
+            get {
+                return ResourceManager.GetString("HealthCheckWindowRecommendationsHint", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckAccessibleByOthers {
+            get {
+                return ResourceManager.GetString("HealthCheckAccessibleByOthers", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckOutdatedKey {
+            get {
+                return ResourceManager.GetString("HealthCheckOutdatedKey", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckUnreadableKey {
+            get {
+                return ResourceManager.GetString("HealthCheckUnreadableKey", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckMissingIdentityFile {
+            get {
+                return ResourceManager.GetString("HealthCheckMissingIdentityFile", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckMissingIdentityFileFix {
+            get {
+                return ResourceManager.GetString("HealthCheckMissingIdentityFileFix", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckIncludedFile {
+            get {
+                return ResourceManager.GetString("HealthCheckIncludedFile", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckSetPassphrase {
+            get {
+                return ResourceManager.GetString("HealthCheckSetPassphrase", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckReadOnlyKey {
+            get {
+                return ResourceManager.GetString("HealthCheckReadOnlyKey", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckOrphanedPublicKey {
+            get {
+                return ResourceManager.GetString("HealthCheckOrphanedPublicKey", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckDeletePublicKey {
+            get {
+                return ResourceManager.GetString("HealthCheckDeletePublicKey", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckDeletePublicKeyQuestion {
+            get {
+                return ResourceManager.GetString("HealthCheckDeletePublicKeyQuestion", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckOutdatedEntries {
+            get {
+                return ResourceManager.GetString("HealthCheckOutdatedEntries", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckRemoveEntries {
+            get {
+                return ResourceManager.GetString("HealthCheckRemoveEntries", resourceCulture);
+            }
+        }
+        
+        public static string HealthCheckRemoveEntriesQuestion {
+            get {
+                return ResourceManager.GetString("HealthCheckRemoveEntriesQuestion", resourceCulture);
+            }
+        }
     }
 }

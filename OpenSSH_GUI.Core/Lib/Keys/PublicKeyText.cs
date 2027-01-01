@@ -6,6 +6,9 @@ namespace OpenSSH_GUI.Core.Lib.Keys;
 /// <summary>Helpers for public keys in the text form of <c>known_hosts</c> and <c>authorized_keys</c>.</summary>
 public static class PublicKeyText
 {
+    /// <summary>The algorithm that OpenSSH removed in version 10.0.</summary>
+    public const string DsaAlgorithm = "ssh-dss";
+
     private const string CertificateSuffix = "-cert-v01";
 
     /// <summary>Whether <paramref name="value" /> is the algorithm name of a public key.</summary>
@@ -18,8 +21,11 @@ public static class PublicKeyText
     public static bool IsCertificate(ReadOnlySpan<byte> content)
     {
         var end = content.IndexOfAny((byte)' ', (byte)'\t');
-        return end > 0 && Encoding.ASCII.GetString(content[..end]) is var algorithm && IsAlgorithm(algorithm) && algorithm.Contains(CertificateSuffix, StringComparison.Ordinal);
+        return end > 0 && Encoding.ASCII.GetString(content[..end]) is var algorithm && IsAlgorithm(algorithm) && IsCertificateAlgorithm(algorithm);
     }
+
+    /// <summary>Whether the algorithm name belongs to a certificate.</summary>
+    public static bool IsCertificateAlgorithm(string algorithm) => algorithm.Contains(CertificateSuffix, StringComparison.Ordinal);
 
     /// <summary>Gets a short name for an algorithm, with a note for security keys and certificates.</summary>
     public static string GetDisplayName(string algorithm)
@@ -29,11 +35,11 @@ public static class PublicKeyText
             _ when algorithm.Contains("ed25519", StringComparison.Ordinal) => "ED25519",
             _ when algorithm.Contains("ecdsa", StringComparison.Ordinal) => "ECDSA",
             _ when algorithm.Contains("rsa", StringComparison.Ordinal) => "RSA",
-            _ when algorithm.StartsWith("ssh-dss", StringComparison.Ordinal) => "DSA",
+            _ when algorithm.StartsWith(DsaAlgorithm, StringComparison.Ordinal) => "DSA",
             _ => algorithm
         };
         if (algorithm.StartsWith("sk-", StringComparison.Ordinal)) name += " (FIDO2)";
-        return algorithm.Contains(CertificateSuffix, StringComparison.Ordinal) ? $"{name} (CERT)" : name;
+        return IsCertificateAlgorithm(algorithm) ? $"{name} (CERT)" : name;
     }
 
     /// <summary>Gets the SHA-256 fingerprint of a key blob without the prefix, in the format of the key list.</summary>

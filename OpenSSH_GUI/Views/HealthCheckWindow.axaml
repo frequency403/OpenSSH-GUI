@@ -1,0 +1,113 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:viewModels="clr-namespace:OpenSSH_GUI.ViewModels"
+        xmlns:openSshGui="clr-namespace:OpenSSH_GUI.Resources"
+        mc:Ignorable="d"
+        x:Class="OpenSSH_GUI.Views.HealthCheckWindow"
+        x:DataType="viewModels:HealthCheckWindowViewModel"
+        Width="760"
+        Height="560"
+        MinWidth="480"
+        MinHeight="300"
+        Title="{x:Static openSshGui:StringsAndTexts.HealthCheckWindowTitle}">
+    <Grid RowDefinitions="Auto *" RowSpacing="8" Margin="20 12 20 20">
+        <Grid ColumnDefinitions="* Auto" ColumnSpacing="8" MinHeight="32" Margin="4 0 12 0">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Classes="title" Text="{x:Static openSshGui:StringsAndTexts.HealthCheckWindowTitle}" />
+                <TextBlock Classes="hint" Text="{x:Static openSshGui:StringsAndTexts.HealthCheckWindowDescription}" />
+            </StackPanel>
+            <Button Name="RefreshButton" Grid.Column="1" Classes="quiet" ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.HealthCheckWindowRefresh}"
+                    AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.HealthCheckWindowRefresh}" Command="{Binding RefreshCommand}">
+                <avalonia:MaterialIcon Kind="Reload" Foreground="{DynamicResource InfoBrush}" />
+            </Button>
+        </Grid>
+        <ScrollViewer Grid.Row="1">
+            <ItemsControl Name="SectionsControl" Grid.IsSharedSizeScope="True" ItemsSource="{Binding Sections}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="16" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="viewModels:HealthCheckSection">
+                        <StackPanel Spacing="4">
+                            <StackPanel Margin="4 0">
+                                <TextBlock Classes="title" Text="{Binding Title}" />
+                                <TextBlock Classes="hint" Text="{Binding Hint}" />
+                            </StackPanel>
+                            <Border Classes="card">
+                                <ItemsControl ItemsSource="{Binding Items}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="viewModels:HealthCheckItem">
+                                            <Border Classes="row">
+                                                <!-- The last column keeps its width in rows that cannot be corrected, so that the buttons are aligned. -->
+                                                <Grid ColumnSpacing="12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" SharedSizeGroup="Fix" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <avalonia:MaterialIcon Classes.problem="{Binding Finding.IsProblem}" Kind="{Binding Icon}">
+                                                        <avalonia:MaterialIcon.Styles>
+                                                            <Style Selector="avalonia|MaterialIcon">
+                                                                <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                                            </Style>
+                                                            <Style Selector="avalonia|MaterialIcon.problem">
+                                                                <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                            </Style>
+                                                        </avalonia:MaterialIcon.Styles>
+                                                    </avalonia:MaterialIcon>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <Border Background="Transparent" ToolTip.Tip="{Binding FilePath}">
+                                                            <TextBlock Text="{Binding FileName}" TextTrimming="CharacterEllipsis" />
+                                                        </Border>
+                                                        <TextBlock Classes="hint" Text="{Binding Text}" />
+                                                    </StackPanel>
+                                                    <Button Name="KeyDetailsButton" Grid.Column="2" Classes="quiet" IsVisible="{Binding Key, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                            ToolTip.Tip="{x:Static openSshGui:StringsAndTexts.MainWindowOpenFileInfoWindow}"
+                                                            AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowOpenFileInfoWindow}"
+                                                            Command="{Binding $parent[Window].((viewModels:HealthCheckWindowViewModel)DataContext).OpenKeyCommand}" CommandParameter="{Binding Key}">
+                                                        <avalonia:MaterialIcon Kind="FileCogOutline" Foreground="{DynamicResource NavigationActiveBrush}" />
+                                                    </Button>
+                                                    <Button Name="FixButton" Grid.Column="3" Classes="quiet" IsVisible="{Binding FixText, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                            IsEnabled="{Binding CanFix}" ToolTip.ShowOnDisabled="True" AutomationProperties.Name="{Binding FixText}"
+                                                            Command="{Binding $parent[Window].((viewModels:HealthCheckWindowViewModel)DataContext).FixCommand}" CommandParameter="{Binding .}">
+                                                        <ToolTip.Tip>
+                                                            <StackPanel Spacing="4">
+                                                                <TextBlock Text="{Binding FixText}" />
+                                                                <TextBlock Text="{Binding NotFixableReason}" TextWrapping="Wrap" Foreground="{DynamicResource DangerBrush}"
+                                                                           IsVisible="{Binding !CanFix}" />
+                                                            </StackPanel>
+                                                        </ToolTip.Tip>
+                                                        <avalonia:MaterialIcon Classes.removal="{Binding IsRemoval}" Kind="{Binding FixIcon}">
+                                                            <avalonia:MaterialIcon.Styles>
+                                                                <Style Selector="avalonia|MaterialIcon">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource SuccessBrush}" />
+                                                                </Style>
+                                                                <Style Selector="avalonia|MaterialIcon.removal">
+                                                                    <Setter Property="Foreground" Value="{DynamicResource DangerBrush}" />
+                                                                </Style>
+                                                            </avalonia:MaterialIcon.Styles>
+                                                        </avalonia:MaterialIcon>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <StackPanel Name="HealthyPanel" Grid.Row="1" IsVisible="{Binding IsHealthy}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+            <avalonia:MaterialIcon Kind="CheckCircleOutline" Width="40" Height="40" Foreground="{DynamicResource SuccessBrush}" />
+            <TextBlock Classes="empty" Text="{x:Static openSshGui:StringsAndTexts.HealthCheckWindowEmpty}" />
+        </StackPanel>
+    </Grid>
+</Window>

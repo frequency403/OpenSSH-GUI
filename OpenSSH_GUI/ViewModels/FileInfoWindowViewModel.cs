@@ -28,6 +28,7 @@ namespace OpenSSH_GUI.ViewModels;
 public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
 {
     private readonly ActivityLog _activities;
+    private readonly KeyActions _keyActions;
     private readonly SshKeyManager _keyManager;
     private readonly ILogger<FileInfoWindowViewModel> _logger;
     private readonly IMessageBoxProvider _messageBoxProvider;
@@ -52,12 +53,13 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
     public partial string WindowTitle { get; }
 
     public FileInfoWindowViewModel(ILogger<FileInfoWindowViewModel> logger, IMessageBoxProvider messageBoxProvider,
-        IServiceProvider serviceProvider, SshKeyManager keyManager, ActivityLog activities)
+        IServiceProvider serviceProvider, SshKeyManager keyManager, KeyActions keyActions, ActivityLog activities)
     {
         _activities = activities;
         _logger = logger;
         _messageBoxProvider = messageBoxProvider;
         _serviceProvider = serviceProvider;
+        _keyActions = keyActions;
         _keyManager = keyManager;
         _keyFile = _serviceProvider.GetRequiredService<SshKeyFile>();
 
@@ -120,34 +122,7 @@ public partial class FileInfoWindowViewModel : ViewModelBase<SshKeyFileSource>
     [ReactiveCommand]
     private async Task ChangePasswordOfKeyFileAsync(CancellationToken cancellationToken = default)
     {
-        try
-        {
-            using var si = await _messageBoxProvider.ShowSecureInputAsync(
-                new SecureInputParams
-                {
-                    Buttons = MessageBoxButtons.OkCancel,
-                    Icon = MaterialIconKind.KeyOutline,
-                    MinLength = 0,
-                    Prompt = string.Format(StringsAndTexts.FileInfoWindowEnterNewPassword, KeyFile.FileName),
-                    Title = StringsAndTexts.FileInfoWindowChangePassword
-                });
-            if (si is null)
-            {
-                _logger.LogInformation("User canceled password change");
-                return;
-            }
-
-            (await _keyManager.ChangePasswordOfKeyAsync(KeyFile, si.Value, token: cancellationToken)).ThrowIfFailure();
-            _logger.LogInformation("Key file password changed");
-            _activities.AddSuccess(string.Format(StringsAndTexts.ActivityKeyPassphraseChanged, KeyFile.FileName));
-            SetKeyOrDefault(KeyFile.KeyFileInfo?.KeyFileSource);
-        }
-        catch (Exception e)
-        {
-            _logger.LogError(e, "Error changing password of key file");
-            _activities.AddFailure(StringsAndTexts.FileInfoWindowChangePassword, e.KeyErrorText);
-            await _messageBoxProvider.ShowKeyErrorAsync(StringsAndTexts.FileInfoWindowChangePassword, e);
-        }
+        if (await _keyActions.ChangePassphraseAsync(KeyFile, 0, cancellationToken)) SetKeyOrDefault(KeyFile.KeyFileInfo?.KeyFileSource);
     }
 
     [ReactiveCommand]
