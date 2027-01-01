@@ -15,7 +15,7 @@ This policy applies to the desktop application OpenSSH GUI. Last change: 1 Janua
 
 The application reads and changes your SSH keys, SSH config, `known_hosts` and `authorized_keys`. It stores its settings and log files on your computer. Log files can contain file paths, host names and user names. They stay on your computer unless you share them yourself.
 
-For the map of keys and servers, the application remembers which public keys a server had when you connected to it: the name of the server, your user name there, the time, and the fingerprints, types and comments of the keys. This file stays on your computer, and you can remove each server from the map.
+For the map of keys and servers, the application remembers which public keys a server had when you connected to it, and which keys a Git host accepted in a login test: the name of the server, your user name there, the time, and the fingerprints, types and comments of the keys. This file stays on your computer, and you can remove each server from the map.
 
 The application does not write passphrases to a file.
 

@@ -77,7 +77,7 @@
                     the current session.
                 </p>
                 <p>
-                    A map shows which key is on which server, as of the last connection to each server.
+                    A map shows which key is on which server or Git host, as of the last connection or login test.
                 </p>
                 <p>
                     Screen readers read the names of servers and hosts in lists. On X11, dialogs have the keyboard focus as soon
