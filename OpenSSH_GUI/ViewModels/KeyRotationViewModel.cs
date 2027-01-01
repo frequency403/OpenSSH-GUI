@@ -349,8 +349,8 @@ public sealed partial class KeyRotationViewModel : ViewModelBase<SshKeyFile>
             finally
             {
                 _cancellation = null;
-                IsBusy = false;
                 await ForgetFinishedReplacementAsync();
+                IsBusy = false;
                 Update();
             }
         }
