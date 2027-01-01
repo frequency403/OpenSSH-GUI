@@ -27,4 +27,11 @@ public sealed record SshHostSettings(
     ///     Required for the configuration binder.
     /// </summary>
     public SshHostSettings() : this([]) { }
+
+    /// <summary>The server as <c>user@host</c>. Screen readers read it for an entry of a list.</summary>
+    public override string ToString()
+    {
+        var host = HostName ?? string.Join(' ', Patterns);
+        return User is null ? host : $"{User}@{host}";
+    }
 }

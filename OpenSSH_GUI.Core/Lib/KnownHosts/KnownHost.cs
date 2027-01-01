@@ -31,6 +31,9 @@ public partial record KnownHost : ReactiveRecord
     /// <summary>Whether at least one key is marked for deletion.</summary>
     public bool ChangesMade => Keys.Any(key => key.MarkedForDeletion);
 
+    /// <summary>The host. Screen readers read it for an entry of the list.</summary>
+    public override string ToString() => Host;
+
     /// <summary>
     ///     Whether the host or one of its keys contains the text. A hashed host can only be found by its complete name, because the
     ///     file does not contain the name.

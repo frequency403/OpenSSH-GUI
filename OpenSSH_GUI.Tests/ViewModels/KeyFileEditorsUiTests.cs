@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -379,6 +381,29 @@ public sealed class KeyFileEditorsUiTests : IDisposable
         Dispatcher.UIThread.RunJobs();
         settings.GetVisualDescendants().OfType<TextBox>().ShouldContain(box => box.Name == "GitHostNameTextBox");
         ControlsWithoutName(settings).ShouldBeEmpty();
+    }
+
+    /// <summary>Without a name, a screen reader reads <c>ToString()</c> of the object behind an entry, for example "SshHostSettings { Patterns = ...".</summary>
+    [AvaloniaFact]
+    public async Task ListEntries_AreReadWithTheirNameByScreenReaders()
+    {
+        await WriteAsync("config", "Host web\n  HostName web.example.com\n  User deploy\nHost nas\n  User admin\n");
+        await WriteAsync("known_hosts", $"web.example.com ssh-ed25519 {KeyBlob}\n");
+
+        var connect = await ShowAsync<ConnectToServerWindow, ConnectToServerViewModel>();
+        var hosts = connect.GetControl<ComboBox>("SelectConnectionFromConfig");
+        connect.ViewModel!.SelectedHostSettings = connect.ViewModel.SshHostSettings[1];
+        ControlAutomationPeer.CreatePeerForElement(hosts).GetProvider<IValueProvider>()!.Value.ShouldBe("admin@nas");
+        hosts.IsDropDownOpen = true;
+        Dispatcher.UIThread.RunJobs();
+        Enumerable.Range(0, 2).Select(index => ControlAutomationPeer.CreatePeerForElement(hosts.ContainerFromIndex(index)!).GetName())
+            .ShouldBe(["deploy@web.example.com", "admin@nas"]);
+        connect.Close();
+
+        var knownHosts = await ShowAsync<EditKnownHostsWindow, EditKnownHostsWindowViewModel>();
+        knownHosts.GetVisualDescendants().OfType<ToggleButton>().Where(button => button.Name == "ExpanderHeader")
+            .Select(button => ControlAutomationPeer.CreatePeerForElement(button).GetName()).ShouldBe(["web.example.com"]);
+        knownHosts.Close();
     }
 
     [AvaloniaFact]
