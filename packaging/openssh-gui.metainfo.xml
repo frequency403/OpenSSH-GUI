@@ -50,23 +50,23 @@
     <screenshots>
         <screenshot type="default">
             <caption>All SSH keys in one window</caption>
-            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/v4.0.0/docs/images/main-window.png</image> <!-- x-release-please-version -->
+            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/v4.1.0/docs/images/main-window.png</image> <!-- x-release-please-version -->
         </screenshot>
         <screenshot>
             <caption>Editor for the SSH config</caption>
-            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/v4.0.0/docs/images/ssh-config-editor.png</image> <!-- x-release-please-version -->
+            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/v4.1.0/docs/images/ssh-config-editor.png</image> <!-- x-release-please-version -->
         </screenshot>
         <screenshot>
             <caption>Keys of the SSH agent</caption>
-            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/v4.0.0/docs/images/ssh-agent.png</image> <!-- x-release-please-version -->
+            <image>https://raw.githubusercontent.com/frequency403/OpenSSH-GUI/v4.1.0/docs/images/ssh-agent.png</image> <!-- x-release-please-version -->
         </screenshot>
     </screenshots>
 
     <icon type="stock">io.github.frequency403.OpenSSH-GUI</icon>
     <releases>
         <!-- x-release-please-start-version-date -->
-        <release version="4.0.0" date="2026-12-31">
-            <url type="details">https://github.com/frequency403/OpenSSH-GUI/releases/tag/v4.0.0</url>
+        <release version="4.1.0" date="2027-01-01">
+            <url type="details">https://github.com/frequency403/OpenSSH-GUI/releases/tag/v4.1.0</url>
             <!-- x-release-please-end -->
             <!-- Describes the next release until it is published. package.yml rejects a release with the text of the previous one. -->
             <description>
