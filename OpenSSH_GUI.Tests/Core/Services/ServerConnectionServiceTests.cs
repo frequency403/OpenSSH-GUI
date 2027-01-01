@@ -9,6 +9,7 @@ using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.HostKeys;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
+using OpenSSH_GUI.Core.Lib.ServerKeys;
 using OpenSSH_GUI.Core.Services;
 using Renci.SshNet.Common;
 using Shouldly;
@@ -26,6 +27,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
     private readonly SshKeyFactory _keyFactory = new(NullLogger<SshKeyFactory>.Instance, NullLoggerFactory.Instance);
     private readonly ISshAgentService _agent = Substitute.For<ISshAgentService>();
     private readonly IHostKeyTrustPrompt _prompt = Substitute.For<IHostKeyTrustPrompt>();
+    private readonly IServerKeyStore _serverKeys = Substitute.For<IServerKeyStore>();
     private readonly ServerConnectionService _service;
     private SshTestServer? _jumpServer;
     private SshTestServer? _server;
@@ -36,7 +38,7 @@ public sealed class ServerConnectionServiceTests : IDisposable
         _service = new ServerConnectionService(
             NullLogger<ServerConnectionService>.Instance,
             new KnownHostKeyStore(NullLogger<KnownHostKeyStore>.Instance, Path.Combine(_directory.FullName, "client_known_hosts")),
-            _prompt, _agent);
+            _prompt, _agent, _serverKeys);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -100,6 +102,8 @@ public sealed class ServerConnectionServiceTests : IDisposable
 
         (await _service.GetLoginMessageAsync(new KeyConnectionCredentials(address, Environment.UserName, await LoadKeyAsync(ClientKeyPath)), Token))
             .ShouldBe("Welcome");
+
+        await _serverKeys.Received(1).SaveLoginTestAsync(Arg.Is<ServerKeyRecord>(record => record.IsGitHost && record.Keys.Count == 1), true, Arg.Any<CancellationToken>());
     }
 
     [AvaloniaFact]
@@ -110,6 +114,8 @@ public sealed class ServerConnectionServiceTests : IDisposable
         var stranger = new KeyConnectionCredentials(address, Environment.UserName, await LoadKeyAsync(CreateKey("stranger")));
 
         await Should.ThrowAsync<SshAuthenticationException>(async () => await _service.GetLoginMessageAsync(stranger, Token));
+        await _serverKeys.Received(1).SaveLoginTestAsync(
+            Arg.Is<ServerKeyRecord>(record => record.IsGitHost && record.Contains(stranger.Keys[0].Fingerprint)), false, Arg.Any<CancellationToken>());
 
         await AddKnownHostAsync(address, CreateKey("other_host"));
         (await Should.ThrowAsync<HostKeyVerificationException>(async () => await _service.GetLoginMessageAsync(client, Token)))
@@ -131,6 +137,35 @@ public sealed class ServerConnectionServiceTests : IDisposable
         await _service.ServerConnection!.WriteAuthorizedKeysChangesToServerAsync(file, Token);
 
         (await File.ReadAllTextAsync(path, Token)).ShouldBe($"# keep\n{newKey.Line}\n");
+    }
+
+    [AvaloniaFact]
+    public async Task AuthorizedKeys_AreRememberedAfterConnectingAndAfterEveryChange()
+    {
+        var saved = new List<ServerKeyRecord>();
+        await _serverKeys.SaveAsync(Arg.Do<ServerKeyRecord>(saved.Add), Arg.Any<CancellationToken>());
+        var path = Path.Combine(RemoteSshDirectory, "authorized_keys");
+        Directory.CreateDirectory(RemoteSshDirectory);
+        await File.WriteAllTextAsync(path, "no-pty ssh-ed25519 AAAA old key\n", Token);
+        await ConnectAsync();
+
+        saved.ShouldHaveSingleItem().Keys.ShouldHaveSingleItem().Comment.ShouldBe("old key");
+        var key = await LoadKeyAsync(CreateKey("new"));
+        await AddRemoteKeyAsync(key.AuthorizedKey);
+
+        saved[^1].Name.ShouldBe(saved[0].Name);
+        saved[^1].Contains(key.Fingerprint).ShouldBeTrue();
+        saved[^1].Keys.Count.ShouldBe(2);
+    }
+
+    [AvaloniaFact]
+    public async Task AuthorizedKeys_CannotBeRemembered_ConnectsAnyway()
+    {
+        _serverKeys.SaveAsync(Arg.Any<ServerKeyRecord>(), Arg.Any<CancellationToken>()).Returns(ValueTask.FromException(new IOException("The disk is full.")));
+
+        await ConnectAsync();
+
+        _service.IsConnected.ShouldBeTrue();
     }
 
     [AvaloniaFact]

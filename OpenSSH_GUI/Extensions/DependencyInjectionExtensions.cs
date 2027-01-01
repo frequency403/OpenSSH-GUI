@@ -41,6 +41,7 @@ public static class DependencyInjectionExtensions
                         configuration.FontSize = ApplicationConfiguration.Default.FontSize;
                 });
                 services.AddSingleton<IKnownHostKeyStore, KnownHostKeyStore>();
+                services.AddSingleton<IServerKeyStore, ServerKeyStore>();
                 services.AddSingleton<IHostKeyTrustPrompt, HostKeyTrustPrompt>();
                 services.AddSingleton<IErrorReportPrompt, ErrorReportPrompt>();
                 services.AddSingleton<ServerConnectionService>();
@@ -79,6 +80,7 @@ public static class DependencyInjectionExtensions
                 services.RegisterViewWithViewModel<FileInfoWindow, FileInfoWindowViewModel>();
                 services.RegisterViewWithViewModel<RestoreBackupWindow, RestoreBackupWindowViewModel>();
                 services.RegisterViewWithViewModel<SshAgentWindow, SshAgentWindowViewModel>();
+                services.RegisterViewWithViewModel<KeyMapWindow, KeyMapViewModel>();
                 services.RegisterViewWithViewModel<SmartcardWindow, SmartcardWindowViewModel>();
                 services.RegisterViewWithViewModel<HealthCheckWindow, HealthCheckWindowViewModel>();
 

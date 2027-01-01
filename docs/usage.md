@@ -297,6 +297,20 @@ Open it with the purple button in the main window. The window lists the keys tha
 
 The Windows service stores its keys permanently, so they are still there after a restart. The agents on Linux and macOS forget them when they end. PuTTY's Pageant is not supported.
 
+### Map of keys and servers
+
+![Map of keys and servers](images/key-map.png)
+
+From version 4.1.0. Open it with the button with the connected dots in the main window. Lines connect every key with the servers that have it in `authorized_keys`. Point to a key or a server to highlight its connections, or click it to keep them highlighted.
+
+- **Where the information comes from:** when you connect to a server, and when the application reads or changes `authorized_keys` during the connection, it remembers the keys in this file and the time. Servers that you never connected to are missing, and changes since the last connection are not visible. Dashed lines and the clock mark information that is older than 30 days.
+- **Git hosts:** GitHub, GitLab and your other Git hosts appear after a successful **Test the login** in the Git menu of a key. They do not tell which keys an account has, so the map only shows keys that you tested. If the host rejects the key in a later test, the line disappears. Keys of several accounts at the same host are on one card.
+- **Not seen on any known server:** none of the servers on the map had the key. It can still be in use elsewhere, for example at a Git host that you did not test.
+- **Number on a server:** how many of its keys are not on this computer. The tooltip lists them.
+- **Forget server:** the red button removes a server from the map. Nothing changes on the server, and the next connection adds it again.
+
+The information is in `server-keys.json` next to the [settings file](#settings-file) and never leaves your computer. It contains the names of servers and accounts and the fingerprints, types and comments of public keys, no private keys.
+
 ### Add new SSH key
 
 ![Window for a new key](images/add-key.png)
@@ -371,6 +385,7 @@ Shows all files associated with the key (e.g. `id_ed25519` + `id_ed25519.pub`). 
 - **Rename** — moves both halves, prompts for overwrite if a conflict is detected
 - **Delete** — removes all associated files from disk, after a question with the name of the key
 - **Convert format** — the SplitButton converts to the default target; the dropdown allows choosing any other available format
+- **Last seen on** — from version 4.1.0, the servers that had the key at the last connection or login test, see the [map](#map-of-keys-and-servers)
 - **Password field** — shows masked passphrase with a toggle-visibility eye button and a copy-to-clipboard button. The clipboard history of Windows and KDE does not keep a copied passphrase
 
 ### Application settings

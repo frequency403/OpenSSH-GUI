@@ -1033,6 +1033,57 @@ eval "$(ssh-agent)"</value>
     <data name="ActivityConnecting" xml:space="preserve">
         <value>Connecting to {0}</value>
     </data>
+    <data name="MainWindowOpenKeyMap" xml:space="preserve">
+        <value>Map of keys and servers</value>
+    </data>
+    <data name="KeyMapWindowTitle" xml:space="preserve">
+        <value>Map of keys and servers</value>
+    </data>
+    <data name="KeyMapWindowDescription" xml:space="preserve">
+        <value>As of the last connection or login test. Dashed lines are older than 30 days.</value>
+    </data>
+    <data name="KeyMapWindowEmpty" xml:space="preserve">
+        <value>No server yet. When you connect to a server, the application remembers on this computer which keys are in its authorized_keys. The login test in the Git menu of a key adds Git hosts.</value>
+    </data>
+    <data name="KeyMapWindowComputer" xml:space="preserve">
+        <value>This computer</value>
+    </data>
+    <data name="KeyMapWindowKeys" xml:space="preserve">
+        <value>Keys</value>
+    </data>
+    <data name="KeyMapWindowServers" xml:space="preserve">
+        <value>Servers</value>
+    </data>
+    <data name="KeyMapWindowUnseen" xml:space="preserve">
+        <value>Not seen on any known server</value>
+    </data>
+    <data name="KeyMapWindowSeen" xml:space="preserve">
+        <value>Seen {0}</value>
+    </data>
+    <data name="KeyMapWindowOtherKeys" xml:space="preserve">
+        <value>Keys that are not on this computer:</value>
+    </data>
+    <data name="KeyMapWindowForgetServer" xml:space="preserve">
+        <value>Forget server</value>
+    </data>
+    <data name="KeyMapWindowForgetServerQuestion" xml:space="preserve">
+        <value>Forget {0}? Nothing changes on the server. The next connection adds it again.</value>
+    </data>
+    <data name="ActivityServerForgotten" xml:space="preserve">
+        <value>{0} forgotten</value>
+    </data>
+    <data name="SeenToday" xml:space="preserve">
+        <value>today</value>
+    </data>
+    <data name="SeenYesterday" xml:space="preserve">
+        <value>yesterday</value>
+    </data>
+    <data name="SeenDaysAgo" xml:space="preserve">
+        <value>{0} days ago</value>
+    </data>
+    <data name="FileInfoWindowSeenOn" xml:space="preserve">
+        <value>Last seen on</value>
+    </data>
     <data name="MainWindowOpenHealthCheck" xml:space="preserve">
         <value>Health check: find problems with keys and SSH files</value>
     </data>

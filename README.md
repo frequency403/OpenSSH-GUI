@@ -39,6 +39,7 @@ Package repository hosting is graciously provided by [Cloudsmith](https://clouds
 - **Security keys:** create keys on a FIDO2 device such as a YubiKey and log in with them (from version 4.1.0)
 - **Smart cards and tokens:** see the keys of PIV cards and other PKCS#11 tokens, load them into the SSH agent and log in with them (from version 4.1.0)
 - **SSH agent:** see which keys the agent holds, add and remove them
+- **Map of keys and servers:** see which key is on which server, as of the last connection, and which Git host accepts it (from version 4.1.0)
 - **Known hosts and authorized keys:** edit both files locally or on a connected server
 
 ![Editor for the SSH config with a form for new hosts](docs/images/ssh-config-editor.png)

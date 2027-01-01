@@ -155,6 +155,16 @@
                     <materialIcons:MaterialIcon Foreground="{DynamicResource NavigationActiveBrush}" Kind="KeyChainVariant" />
                 </Button>
 
+                <!-- Open Key Map Window -->
+
+                <Button Name="KeyMapButton" Classes="quiet" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowOpenKeyMap}"
+                        Command="{Binding OpenKeyMapWindowCommand}">
+                    <ToolTip.Tip>
+                        <Label Content="{x:Static openSshGui:StringsAndTexts.MainWindowOpenKeyMap}" />
+                    </ToolTip.Tip>
+                    <materialIcons:MaterialIcon Foreground="{DynamicResource PrimaryBrush}" Kind="GraphOutline" />
+                </Button>
+
                 <!-- Open Smart Card Window -->
 
                 <Button Name="SmartcardButton" Classes="quiet" AutomationProperties.Name="{x:Static openSshGui:StringsAndTexts.MainWindowOpenSmartcards}"

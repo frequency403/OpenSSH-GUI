@@ -261,6 +261,7 @@ public sealed class ConnectToServerUiTests : IDisposable
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
         services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
+        services.AddSingleton(Substitute.For<IServerKeyStore>());
         services.AddSingleton<ServerConnectionService>();
         services.AddSingleton(agent ?? Substitute.For<ISshAgentService>());
         services.AddSingleton<SshKeyManager>();

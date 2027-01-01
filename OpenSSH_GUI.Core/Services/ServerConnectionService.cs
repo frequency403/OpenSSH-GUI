@@ -4,9 +4,11 @@ using Microsoft.Extensions.Logging;
 using OpenSSH_GUI.Core.Enums;
 using OpenSSH_GUI.Core.Interfaces;
 using OpenSSH_GUI.Core.Lib.Agent;
+using OpenSSH_GUI.Core.Lib.AuthorizedKeys;
 using OpenSSH_GUI.Core.Lib.HostKeys;
 using OpenSSH_GUI.Core.Lib.Keys;
 using OpenSSH_GUI.Core.Lib.Misc;
+using OpenSSH_GUI.Core.Lib.ServerKeys;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Disposables;
@@ -37,6 +39,8 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
 
     private readonly ILogger<ServerConnectionService> _logger;
 
+    private readonly IServerKeyStore _serverKeyStore;
+
     private long? _lastRefresh;
 
     /// <summary>
@@ -55,12 +59,13 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     private ServerConnection? _serverConnection;
 
     public ServerConnectionService(ILogger<ServerConnectionService> logger, IKnownHostKeyStore knownHostKeyStore,
-        IHostKeyTrustPrompt hostKeyTrustPrompt, ISshAgentService agentService)
+        IHostKeyTrustPrompt hostKeyTrustPrompt, ISshAgentService agentService, IServerKeyStore serverKeyStore)
     {
         _agentService = agentService;
         _logger = logger;
         _knownHostKeyStore = knownHostKeyStore;
         _hostKeyTrustPrompt = hostKeyTrustPrompt;
+        _serverKeyStore = serverKeyStore;
 
         _isConnectedHelper = this.WhenAnyValue(vm => vm.ServerConnection)
             .SwitchMap(connection => connection is null ? Signal.Return(false) : connection.WhenAnyValue(server => server.IsConnected))
@@ -99,7 +104,12 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
             CloseCurrentConnection();
             var (connection, usable) = await ConnectWithPromptAsync(
                 connectionCredentials, (connection, timeout) => connection.ConnectToServerAsync(timeout), token);
-            if (usable) await ReadAuthorizedKeysAsync(connection, token);
+            if (usable)
+            {
+                connection.AuthorizedKeysSeen = keys => RememberAuthorizedKeysAsync(connectionCredentials, keys);
+                await ReadAuthorizedKeysAsync(connection, token);
+            }
+
             if (usable && !token.IsCancellationRequested)
             {
                 ServerConnection = connection;
@@ -145,6 +155,27 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
         }
     }
 
+    /// <summary>Remembers which keys the server has.</summary>
+    private ValueTask RememberAuthorizedKeysAsync(ConnectionCredentials server, IReadOnlyList<AuthorizedKey> keys) =>
+        RememberAsync(() => _serverKeyStore.SaveAsync(CreateRecord(server, keys, false)));
+
+    private static ServerKeyRecord CreateRecord(ConnectionCredentials server, IReadOnlyList<AuthorizedKey> keys, bool isGitHost) => new(
+        server.Hostname.ToLowerInvariant(), server.Port, server.Username, DateTimeOffset.Now,
+        [..keys.DistinctBy(key => key.Blob).Select(key => new ServerKey(key.Fingerprint, key.KeyType, key.Comment))], isGitHost);
+
+    /// <summary>An error must not disturb the work with the server.</summary>
+    private async ValueTask RememberAsync(Func<ValueTask> save)
+    {
+        try
+        {
+            await save();
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "The keys of the server could not be remembered");
+        }
+    }
+
     /// <summary>
     ///     Tests a login at a server that offers neither a shell nor SFTP, such as GitHub. It uses a connection of its own,
     ///     <see cref="ServerConnection" /> stays as it is.
@@ -154,10 +185,26 @@ public sealed partial class ServerConnectionService : ReactiveObject, IDisposabl
     /// <exception cref="HostKeyVerificationException">The host key is not trusted.</exception>
     public async ValueTask<string> GetLoginMessageAsync(ConnectionCredentials credentials, CancellationToken token = default)
     {
-        var (connection, message) = await ConnectWithPromptAsync(
-            credentials, (connection, timeout) => connection.GetLoginMessageAsync(timeout), token);
-        connection.Dispose();
-        return message;
+        try
+        {
+            var (connection, message) = await ConnectWithPromptAsync(
+                credentials, (connection, timeout) => connection.GetLoginMessageAsync(timeout), token);
+            connection.Dispose();
+            await RememberLoginTestAsync(credentials, true);
+            return message;
+        }
+        catch (SshAuthenticationException)
+        {
+            await RememberLoginTestAsync(credentials, false);
+            throw;
+        }
+    }
+
+    /// <summary>Remembers whether the Git host accepts the key. With several keys it is unknown which one it accepted.</summary>
+    private async ValueTask RememberLoginTestAsync(ConnectionCredentials server, bool accepted)
+    {
+        if (server.Keys is not [{ AuthorizedKey: var key }]) return;
+        await RememberAsync(() => _serverKeyStore.SaveLoginTestAsync(CreateRecord(server, [key], true), accepted));
     }
 
     /// <summary>

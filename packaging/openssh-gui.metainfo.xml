@@ -79,6 +79,9 @@
                     the current session.
                 </p>
                 <p>
+                    A map shows which key is on which server or Git host, as of the last connection or login test.
+                </p>
+                <p>
                     A health check lists keys that SSH ignores, missing passphrases, short or outdated keys and orphaned
                     entries on one page, and corrects most of them with one button.
                 </p>

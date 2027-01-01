@@ -50,6 +50,7 @@ public sealed class FileInfoWindowUiTests : IDisposable
         services.AddSingleton<ISshKeyFactory, SshKeyFactory>();
         services.AddSingleton<ISshKeyGenerator, SshKeyGenerator>();
         services.AddSingleton<IKeyFileWriterService, KeyFileWriterService>();
+        services.AddSingleton(Substitute.For<IServerKeyStore>());
         services.AddSingleton<SshKeyManager>();
         services.AddTransient<SshKeyFile>();
         services.RegisterViewWithViewModel<FileInfoWindow, FileInfoWindowViewModel>();

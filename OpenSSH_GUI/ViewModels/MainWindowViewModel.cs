@@ -286,6 +286,9 @@ public partial class MainWindowViewModel : ViewModelBase
     private Task OpenSmartcardWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<SmartcardWindow, SmartcardWindowViewModel>(cancellationToken);
 
     [ReactiveCommand]
+    private Task OpenKeyMapWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<KeyMapWindow, KeyMapViewModel>(cancellationToken);
+
+    [ReactiveCommand]
     private Task OpenHealthCheckWindowAsync(CancellationToken cancellationToken = default) => OpenWindow<HealthCheckWindow, HealthCheckWindowViewModel>(cancellationToken);
 
     [ReactiveCommand]
